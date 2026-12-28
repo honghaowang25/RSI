@@ -78,6 +78,12 @@ Developer 每次收到相同的顶层字段。`round` 和 `objective` 给出轮�
 
 Python 控制器负责角色调度、隔离、保存状态、检查交付格式和导出结果。`passed` 必须对每个有效需求（含回归项）提交一条通过记录，引用存在且非空的脚本与当轮证据。控制器还检查意见裁决是否完整、采纳项是否映射到新需求。**正式任务的验收脚本由 Developer 编写、发起并判定，控制器不另行执行项目验收。** 仅有文件和通过标记无法证明数值正确，Reviewer 需要核对证据。
 
+### Reviewer 如何独立检视
+
+初审和复审都会加载 [Reviewer](.agents/skills/rsi-reviewer/SKILL.md) 内置的 [independent-code-review](.agents/skills/rsi-reviewer/independent-code-review/SKILL.md)。Reviewer 先独立分析预期行为、寻找反例，再核对交付证据和历史意见。它通过原有的 `report` 和 `findings` 返回结果，由 Intake 裁决。
+
+部署时请完整复制 `.agents/skills/rsi-reviewer/` 及其子目录。控制器将主规则写入 Reviewer 的指令，并在其只读技能目录中提供专题资料和工具。无需在容器内全局安装该技能，Intake 和 Developer 不会收到它。
+
 ### Developer 遇到阻塞时
 
 Developer 先自行排查、修复并重测。源码缺少必要能力或拒绝目标配置时，Developer 负责补齐实现，在保留指定配置的前提下验证行为，不能仅删除检查。若确实需要裁决，报告应分别列出已完成的验证、仍能推进的源码或测试工作，以及实际缺少的外部条件，附上失败证据与尝试记录。

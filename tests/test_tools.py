@@ -24,6 +24,26 @@ class TemporaryCase(unittest.TestCase):
 
 
 class SessionEvents(TemporaryCase):
+    def test_reviewer_bundle_is_private_and_refreshed(self):
+        bundle = Path("rsi-reviewer/independent-code-review")
+        source = agents.SKILLS / bundle
+        guide = (source / "SKILL.md").read_text(encoding="utf-8")
+        for role in ("intake", "developer", "reviewer"):
+            root = self.root / role
+            instructions = agents._role_instructions(root)
+            local = root / ".agents/skills" / bundle
+            if role != "reviewer":
+                self.assertFalse(local.exists())
+                self.assertNotIn(guide, instructions)
+                continue
+            self.assertIn(guide, instructions)
+            for name in ("references/risk-analysis.md", "references/domains/distributed-training.md",
+                         "scripts/collect-review-context.py", "agents/openai.yaml"):
+                self.assertEqual((local / name).read_bytes(), (source / name).read_bytes())
+            (local / "SKILL.md").write_text("stale")
+            self.assertEqual(agents._role_instructions(root), instructions)
+            self.assertEqual((local / "SKILL.md").read_text(encoding="utf-8"), guide)
+
     def test_all_roles_pin_model_and_effort_on_start_and_resume(self):
         ask = agents.Codex(timeout=10)
         for role, stages in (("intake", ("analyze", "triage", "decide")),
@@ -47,6 +67,9 @@ class SessionEvents(TemporaryCase):
                     process.return_value.communicate.side_effect = respond
                     process.return_value.returncode = 0
                     ask(stage, root, {}, {})
+                    prompt = process.return_value.communicate.call_args.args[0].decode()
+                    self.assertEqual("name: independent-code-review" in prompt, role == "reviewer")
+                    self.assertIn((root / "AGENTS.md").read_text(encoding="utf-8"), prompt)
                     cmd = process.call_args.args[0]
                     self.assertEqual(cmd[cmd.index("--model") + 1], "gpt-6.3-astra")
                     self.assertEqual(cmd[cmd.index("-c") + 1], 'model_reasoning_effort="ultra"')

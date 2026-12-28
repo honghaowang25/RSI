@@ -1,0 +1,7 @@
+interface:
+  display_name: "Independent Code Review"
+  short_description: "Review changes with counterexamples and evidence"
+  default_prompt: "Use $independent-code-review to examine these changes, test plausible failure cases, and report findings with evidence and a merge recommendation."
+
+policy:
+  allow_implicit_invocation: true
