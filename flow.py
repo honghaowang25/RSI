@@ -20,6 +20,7 @@ STR, BOOL = dict(type="string"), dict(type="boolean")
 REQ = obj(id=STR, description=STR, acceptance_criteria=many(STR), sources=many(STR))
 PLAN = dict(requirements=many(REQ), constraints=many(STR))
 CHECK = obj(id=STR, passed=BOOL, script=STR, evidence=STR, detail=STR)
+ACCEPTANCE_REVIEW = obj(objective_covered=BOOL, summary=STR, checks=many(obj(id=STR, passed=BOOL, evidence=STR)))
 FINDING = obj(id=STR, location=STR, issue=STR, evidence=STR, suggestion=STR)
 BLOCKER = obj(kind=dict(type="string", enum=["implementation", "resource", "information"]),
               detail=STR, evidence=STR, next_step=STR)
@@ -29,7 +30,8 @@ SCHEMAS = {
     "triage": obj(action=dict(type="string", enum=["continue", "pause"]), summary=STR,
                   blockers=many(BLOCKER), **PLAN),
     "review": obj(report=STR, findings=many(FINDING)),
-    "decide": obj(completed=BOOL, summary=STR, decisions=many(obj(id=STR, accept=BOOL, reason=STR)), **PLAN),
+    "decide": obj(completed=BOOL, summary=STR, acceptance_review=ACCEPTANCE_REVIEW,
+                  decisions=many(obj(id=STR, accept=BOOL, reason=STR)), **PLAN),
 }
 ROLES = dict(analyze="intake", develop="developer", triage="intake", review="reviewer", decide="intake")
 
@@ -142,9 +144,27 @@ def snapshot(dev, folder, number, base, answer, active):
     save(folder / "development.json", answer)
 
 
+def accepted_findings(deliveries, current_round):
+    """Carry forward only prior code findings accepted by Intake, scoped by round."""
+    history = []
+    for n in range(1, current_round):
+        folder = deliveries / f"round-{n:03d}"
+        decisions = load(folder / "decision.json")["decisions"]
+        accepted = {row["id"] for row in decisions if row["accept"]}
+        history.extend(dict(round=n, **row) for row in load(folder / "review.json")["findings"]
+                       if row["id"] in accepted)
+    return history
+
+
 def schedule(state, answer, findings=None, *, extend=False):
     accepted = set()
     if findings is not None:
+        audit = answer["acceptance_review"]
+        if ids(audit["checks"]) != ids(state["registry"]):
+            raise ValueError("Intake must review every active requirement, including regressions")
+        passed = audit["objective_covered"] and all(c["passed"] for c in audit["checks"])
+        if answer["completed"] and not passed:
+            raise ValueError("Completion requires full objective coverage and passing Intake checks")
         if ids(answer["decisions"]) != ids(findings):
             raise ValueError("Every finding needs exactly one decision")
         accepted = {row["id"] for row in answer["decisions"] if row["accept"]}
@@ -290,9 +310,17 @@ def resume(out, ask, rounds):
                 delivery = inbox / "delivery"
                 if delivery.exists():
                     shutil.rmtree(delivery)
-                shutil.copytree(folder, delivery)
-                request.update(delivery="inbox/delivery/", requirements=state["requirements"],
-                               constraints=state["constraints"], regression_requirements=state["regression"])
+                request["delivery"] = "inbox/delivery/"
+                if stage == "review":
+                    # requirements.json can include the entire previous Developer report.
+                    delivery.mkdir()
+                    shutil.copytree(folder / "project", delivery / "project")
+                    shutil.copyfile(folder / "candidate.patch", delivery / "candidate.patch")
+                    request["accepted_findings"] = accepted_findings(deliveries, n)
+                else:
+                    shutil.copytree(folder, delivery)
+                    request.update(requirements=state["requirements"], constraints=state["constraints"],
+                                   regression_requirements=state["regression"])
                 if stage == "decide":
                     request["review"] = load(folder / "review.json")
             save(inbox / "request.json", request)

@@ -24,6 +24,25 @@ class TemporaryCase(unittest.TestCase):
 
 
 class SessionEvents(TemporaryCase):
+    def test_only_reviewer_has_baseline_only_public_mount(self):
+        public = self.root / "public"
+        (public / "baseline").mkdir(parents=True)
+        for role in ("reviewer", "intake", "developer"):
+            root = self.root / "agents" / role
+            (root / "public").mkdir(parents=True)
+            with self.subTest(role=role), patch("agents.shutil.which", return_value=sys.executable), \
+                 patch("agents.os.geteuid", return_value=0, create=True):
+                cmd = agents._mounts(root, self.root / "call", self.root / "assets", False)
+                binds = [(flag, src, dest) for flag, src, dest in zip(cmd, cmd[1:], cmd[2:])
+                         if flag in ("--ro-bind", "--bind") and dest.startswith("/work/public")]
+                if role == "reviewer":
+                    self.assertEqual(binds, [("--ro-bind", str(public / "baseline"), "/work/public/baseline")])
+                    self.assertTrue((root / "public/baseline").is_dir())
+                    self.assertNotIn("/resources", cmd)
+                    self.assertNotIn("/work/jobs", cmd)
+                else:
+                    self.assertEqual(binds, [("--ro-bind", str(public), "/work/public")])
+
     def test_reviewer_bundle_is_private_and_refreshed(self):
         bundle = Path("rsi-reviewer/independent-code-review")
         source = agents.SKILLS / bundle

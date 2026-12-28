@@ -36,6 +36,12 @@ def decide(*, accepted=(), rejected=(), more=()):
                 requirements=list(more), constraints=[])
 
 
+def audit(*keys, covered=True, failed=()):
+    return dict(objective_covered=covered, summary="Independently checked the original goal",
+                checks=[dict(id=key, passed=key not in failed, evidence="check.py and result.log")
+                        for key in keys])
+
+
 def triage(action, *kinds, more=(), constraints=()):
     return dict(action=action, summary="Intake diagnosis", blockers=[
         dict(kind=kind, detail=f"{kind} problem", evidence="see development report",
@@ -58,6 +64,7 @@ class Workflow(unittest.TestCase):
         self.task = dict(requirement="Change the value")
         self.calls = []
         self.requests = []
+        self.reviews = []
         self.marker = self.root / "controller-ran-script"
         self.state = self.out / "controller/state.json"
 
@@ -85,6 +92,17 @@ class Workflow(unittest.TestCase):
         self.assertTrue((delivery / "candidate.patch").is_file())
         self.assertFalse((delivery / "project/private.md").exists())
         self.assertNotIn("developer private note", json.dumps(request))
+        if stage == "review":
+            self.assertEqual(root.name, "reviewer")
+            self.assertEqual(set(request), {"round", "objective", "delivery", "accepted_findings"})
+            self.assertEqual(request["objective"], self.task["requirement"])
+            self.assertEqual({f.name for f in delivery.iterdir()}, {"project", "candidate.patch"})
+            self.assertEqual({f.name for f in (root / "inbox").iterdir()}, {"request.json", "delivery"})
+            self.reviews.append(request)
+            write(root / "memory/private.md", "reviewer private note")
+            return self.inspect(delivery)
+        self.assertEqual(root.name, "intake")
+        self.assertEqual(read(delivery / "requirements.json"), self.requests[-1])
         result = read(delivery / "development.json")
         if stage == "triage":
             self.assertEqual((root / "memory/private.md").read_text(), "intake private note")
@@ -96,12 +114,12 @@ class Workflow(unittest.TestCase):
         self.assertEqual(result["status"], "passed")
         self.assertTrue((delivery / "acceptance/scripts/check.py").is_file())
         self.assertTrue(any(path.is_file() for path in (delivery / "evidence").rglob("*")))
-        if stage == "review":
-            write(root / "memory/private.md", "reviewer private note")
-            return self.inspect(delivery)
         self.assertEqual(stage, "decide")
         self.assertEqual((root / "memory/private.md").read_text(), "intake private note")
-        return self.decide(read(delivery / "review.json"))
+        self.assertEqual(request["review"], read(delivery / "review.json"))
+        answer = self.decide(request["review"])
+        answer.setdefault("acceptance_review", audit(*(c["id"] for c in result["checks"])))
+        return answer
 
     def develop(self, root, request):
         n = request["round"]
@@ -126,11 +144,14 @@ class Workflow(unittest.TestCase):
     def test_no_findings_still_requires_intake_and_never_executes_developer_scripts(self):
         self.start()
         self.assertEqual(self.calls, ["analyze", "develop", "review", "decide"])
+        self.assertEqual(self.reviews[0]["accepted_findings"], [])
         self.assertEqual(read(self.state)["status"], "completed")
         self.assertFalse(self.marker.exists())
         self.assertFalse((self.out / "accept.py").exists())
         self.assertEqual((self.repo / "value").read_text(), "original")
         final = self.out / "final"
+        decision = read(final / "review_history/round-001/decision.json")
+        self.assertEqual(decision["acceptance_review"], audit("R1"))
         self.assertEqual((final / "project/value").read_text(), "1")
         self.assertTrue((final / "acceptance/scripts/check.py").is_file())
         self.assertTrue((final / "summary.md").is_file())
@@ -165,6 +186,8 @@ class Workflow(unittest.TestCase):
         flow.resume(self.out, self.ask, 2)
         self.assertEqual(self.calls, ["analyze", "develop", "review", "decide",
                                       "develop", "review", "decide"])
+        self.assertEqual(self.reviews[1]["accepted_findings"],
+                         [dict(round=1, **review("F1")["findings"][0])])
         one, two = self.requests
         self.assertEqual(set(one), {"round", "objective", "requirements", "regression_requirements",
                                     "constraints", "previous_result"})
@@ -180,6 +203,65 @@ class Workflow(unittest.TestCase):
         self.assertEqual((old / "candidate.patch").read_bytes(), first_patch)
         self.assertEqual((self.out / "final/project/value").read_text(), "2")
         self.assertFalse(self.marker.exists())
+
+    def test_intake_can_require_acceptance_rework_without_code_findings(self):
+        fix = requirement("R2")
+        first = dict(decide(more=[fix]), acceptance_review=audit("R1", failed=["R1"]))
+        self.decide = lambda _: first if len(self.requests) == 1 else decide()
+        self.start(rounds=2)
+        self.assertEqual(self.calls, ["analyze", "develop", "review", "decide",
+                                      "develop", "review", "decide"])
+        self.assertEqual(self.requests[1]["requirements"], [fix])
+        self.assertEqual(self.requests[1]["regression_requirements"], ["R1"])
+        self.assertEqual(self.reviews[1]["accepted_findings"], [])
+        history = self.out / "final/review_history"
+        self.assertEqual(read(history / "round-001/decision.json"), first)
+        self.assertEqual(read(history / "round-002/decision.json")["acceptance_review"], audit("R1", "R2"))
+
+    def test_review_history_preserves_rounds_and_excludes_intake_only_tasks(self):
+        def rule(_):
+            n = len(self.requests)
+            if n == 3:
+                return decide()
+            changes = [requirement(f"Code{n}", "F1"), requirement(f"Acceptance{n}")]
+            return decide(accepted=["F1"], rejected=["F2"], more=changes)
+
+        self.inspect = lambda _: review("F1", "F2") if len(self.requests) < 3 else review()
+        self.decide = rule
+        self.start(rounds=3)
+        finding = review("F1")["findings"][0]
+        self.assertEqual(self.reviews[2]["accepted_findings"], [dict(round=n, **finding) for n in (1, 2)])
+        self.assertNotIn("Acceptance1", json.dumps(self.reviews))
+        self.assertEqual(self.calls, ["analyze"] + ["develop", "review", "decide"] * 3)
+
+    def test_invalid_intake_audit_cannot_complete_even_with_no_findings(self):
+        missing_evidence = audit("R1")
+        missing_evidence["checks"][0]["evidence"] = " "
+        cases = [audit(), audit("R1", "R1"), audit("unknown"), missing_evidence,
+                 audit("R1", covered=False), audit("R1", failed=["R1"])]
+        for i, record in enumerate(cases):
+            with self.subTest(record=record):
+                self.decide = lambda _: dict(decide(), acceptance_review=record)
+                with self.assertRaises(ValueError):
+                    if i:
+                        flow.resume(self.out, self.ask, 1)
+                    else:
+                        self.start()
+                self.assertEqual(read(self.state)["stage"], "decide")
+                self.assertFalse((self.out / "final").exists())
+        self.decide = lambda _: decide()
+        flow.resume(self.out, self.ask, 1)
+        self.assertEqual(self.calls, ["analyze", "develop", "review"] + ["decide"] * (len(cases) + 1))
+        self.assertEqual(read(self.state)["status"], "completed")
+
+    def test_intake_cannot_skip_regression_on_re_review(self):
+        self.inspect = lambda _: review("F1") if len(self.requests) == 1 else review()
+        self.decide = lambda report: (decide(accepted=["F1"], more=[requirement("R2", "F1")])
+                                      if report["findings"] else dict(decide(), acceptance_review=audit("R2")))
+        with self.assertRaisesRegex(ValueError, "including regressions"):
+            self.start(rounds=2)
+        self.assertEqual(read(self.state)["stage"], "decide")
+        self.assertFalse((self.out / "final").exists())
 
     def test_intake_pause_resumes_same_round_with_work_in_place(self):
         develop = self.develop

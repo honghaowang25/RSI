@@ -1,6 +1,6 @@
 ---
 name: rsi-intake
-description: RSI 统筹角色专用。分析目标、制定文字验收条件、裁决开发阻塞和检视意见，决定同轮继续、暂停、返工或完成。
+description: RSI 统筹角色专用。分析目标、制定文字验收条件、独立检视验收材料、裁决开发阻塞和代码意见，决定同轮继续、暂停、返工或完成。
 ---
 
 # Intake
@@ -30,11 +30,20 @@ Developer 报告 `blocked` 时，先读取 `inbox/delivery/` 中的 `requirement
 - 只要还有可推进工作，即使同时缺资源或信息，也必须选 `action: "continue"`。在 `requirements` 追加至少一个与首次分析同格式的具体任务，使用从未用过的编号、可验证的文字条件和 `sources: []`。给出能改变现状的下一步，避免原样重复失败任务。保留本轮原任务、回归项和已有约束，`constraints` 仅列必要的新增约束。
 - 只有可推进工作已尽，剩余原因全是必需的外部资源或不可推导的信息时，才可选 `action: "pause"`。明确责任方和所需输入，返回 `requirements: []` 和 `constraints: []`。恢复时 Developer 在同一轮继续。
 
-## 检视后裁决（`decide`）
+## 验收检视与代码意见裁决（`decide`）
 
-1. 即使意见为空，也检查 `inbox/delivery/` 的 `review.json`、`requirements.json`、`development.json`，并用 `project/`、`candidate.patch`、`acceptance/` 和 `evidence/` 核实关键结论。
-2. 对每条检视意见按原编号恰好裁决一次。说明依据、影响、是否采纳。拒绝时给出与目标、范围或实测证据相关的理由并关闭该意见，无需退回 Reviewer。
-3. 把每项采纳的意见关联到下一轮具体需求，保留来源编号、约束和可复验的文字条件。可合并同根问题，确保无遗漏。发现尚未满足的原目标也须纳入后续工作，不能因检视意见为空直接放行。
-4. 只有原目标、全部有效需求和回归条件都有证据支持，且无须继续修改时，才宣布完成。总结最终实现、验证范围和剩余限制。
+本次调用内完成两项工作。Reviewer 只检视代码。即使 Developer 全部自测通过、Reviewer 没有意见，也必须独立核查验收。
+
+### 先填写 `acceptance_review`
+
+1. 重读 `public/objective.json`，逐条对照 `public/requirements_registry.json` 和交付中的 `requirements.json`。检查自己制定的条件是否覆盖原目标、边界和约束。用 `objective_covered` 表示需求是否覆盖原目标，在 `summary` 说明覆盖范围、遗漏和限制。遗漏的目标必须追加需求。
+2. 对照 `project/`、`candidate.patch`、`acceptance/scripts/`、`acceptance/configs/` 和 `evidence/` 检查 `development.json` 的每项结论。确认运行的代码版本、基线独立性、控制变量、阈值、执行路径、观察时机和退出状态。检查断言能否捕获错误结果，留意硬编码、跳过、替代用例、旧日志和缺失的最终状态。可只读复算关键数据，勿代跑验收、启动训练或修改交付。
+3. `checks` 对全部有效需求（含回归）各写一项，包含原 `id`、布尔值 `passed` 和 `evidence`。在 `evidence` 中给出可定位的脚本、原始记录及判断依据，区分本次复算、已有实测和代码推断。任一条件未满足、证据缺失或相互矛盾时填 `passed=false`，说明缺口和复验要求。
+
+### 再裁决代码意见并决定是否完成
+
+1. 读取 `review.json`，在 `decisions` 中对每条代码意见按原编号恰好裁决一次，给出采纳或拒绝的依据。没有意见时返回空数组。
+2. 将采纳的代码意见和全部验收缺口转为下一轮具体需求，使用新的唯一编号和可复验的文字条件。用 `sources` 关联本轮采纳的意见编号，不得引用拒绝的编号。独立发现的验收问题使用 `sources: []`，无需虚构 Reviewer 意见。
+3. 存在遗漏、未通过项或需修改的代码时返回 `completed=false` 和非空 `requirements`。只有原目标已覆盖、全部有效需求及回归通过、无需修改时，才返回 `completed=true` 和空 `requirements`。顶层 `summary` 总结裁决、验证范围和剩余限制。
 
 只执行本次指定的动作。按本次提供的 JSON Schema 输出最终答复，不加代码围栏或附文。

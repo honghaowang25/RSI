@@ -1,6 +1,6 @@
 # RSI · 固定目标的自主开发与检视
 
-用户提供一条开发目标。Intake 拆解目标并制定文字验收条件，Developer 自行写脚本、实现、运行验收和修复，Reviewer 检视通过自测的交付物。每轮都由 Intake 对照原始目标裁决检视意见。只有 Intake 确认无需继续修改，才生成 `final/`。
+用户提供一条开发目标。Intake 拆解目标并制定文字验收条件，Developer 自行写脚本、实现、运行验收和修复，Reviewer 专注独立代码检视。Intake 在同一次裁决中检视验收材料、裁决代码意见。只有原始目标和全部有效需求通过验收，且 Intake 确认无需继续修改，才生成 `final/`。
 
 ## 快速启动
 
@@ -71,18 +71,30 @@ python /npu.py --baseline --ranks 8 --timeout 1800 train.py
 | `analyze` · Intake | 固定的原始目标 | 提炼需求编号、描述、文字验收条件和约束，初始 `sources` 为空。保留明确约束，避免将参考背景、示例或估算自行升级为硬性要求 |
 | `develop` · Developer | 本轮任务、历史回归项、累计约束、上次结果及持续保留的项目副本 | 代码、验收脚本和配置、实测证据、逐项报告。全部自测通过后送审，有未解阻塞时用 `blocked` 请求 Intake 裁决 |
 | `triage` · Intake（仅阻塞时） | 原始目标、部分交付快照及阻塞依据 | 将仍可推进的工作发回 Developer，或明确所需外部条件后暂停。两种情况均保留当前轮次 |
-| `review` · Reviewer | 当轮交付快照、原始基线、有效需求 | 检视累计代码、脚本、证据和回归情况，给出带编号、位置、依据和建议的问题清单。零意见也交回 Intake |
-| `decide` · Intake | 原始目标、交付快照和检视意见 | 逐条决定采纳或拒绝并说明理由。将采纳项转化为新需求和文字验收条件，用 `sources` 关联意见编号。无需修改时确认完成 |
+| `review` · Reviewer | 原始目标、基线、候选项目、累计补丁、历轮已采纳代码意见 | 独立检视代码及项目自身测试，报告触发条件、位置、依据、影响和建议。零意见也交回 Intake |
+| `decide` · Intake | 原始目标、全部有效需求、完整交付快照和代码意见 | 独立检视验收，逐条裁决代码意见，给出下一轮需求或确认完成 |
+
+无阻塞时，首轮依次调用 `analyze → develop → review → decide`，后续每轮为 `develop → review → decide`。验收检视在原有的 `decide` 内完成。阻塞仍由 `triage` 在同轮裁决。
 
 Developer 每次收到相同的顶层字段。`round` 和 `objective` 给出轮次与固定目标，`requirements` 是本轮需求，`regression_requirements` 列出历史回归编号，`constraints` 为累计约束。`previous_result` 首次调用为 `null`，后续包含上次报告和工作区位置，阻塞裁决后还包含 `previous_result.triage`。完整需求可查 `public/requirements_registry.json`。被拒绝的意见保留在裁决记录里，Developer 不接收原始检视报告。
 
-Python 控制器负责角色调度、隔离、保存状态、检查交付格式和导出结果。`passed` 必须对每个有效需求（含回归项）提交一条通过记录，引用存在且非空的脚本与当轮证据。控制器还检查意见裁决是否完整、采纳项是否映射到新需求。**正式任务的验收脚本由 Developer 编写、发起并判定，控制器不另行执行项目验收。** 仅有文件和通过标记无法证明数值正确，Reviewer 需要核对证据。
+Python 控制器负责角色调度、隔离、保存状态、检查交付格式和导出结果。`passed` 必须对每个有效需求（含回归项）提交一条通过记录，引用存在且非空的脚本与当轮证据。正式任务的验收脚本由 Developer 编写和执行。Intake 核查脚本与实测结果，控制器不另行执行项目验收。
 
 ### Reviewer 如何独立检视
 
-初审和复审都会加载 [Reviewer](.agents/skills/rsi-reviewer/SKILL.md) 内置的 [independent-code-review](.agents/skills/rsi-reviewer/independent-code-review/SKILL.md)。Reviewer 先独立分析预期行为、寻找反例，再核对交付证据和历史意见。它通过原有的 `report` 和 `findings` 返回结果，由 Intake 裁决。
+初审和复审都会加载 [Reviewer](.agents/skills/rsi-reviewer/SKILL.md) 内置的 [independent-code-review](.agents/skills/rsi-reviewer/independent-code-review/SKILL.md)。Reviewer 从 `inbox/request.json` 读取原始目标，比较基线、候选项目和累计补丁，寻找高风险路径和反例。复审时按轮次和编号复核 `accepted_findings` 中历轮采纳的代码意见。Reviewer 通过 `report` 和 `findings` 返回结果。
+
+控制器按白名单准备 Reviewer 快照，不传递 Developer 报告、自测结论、验收脚本、配置、实测证据或包含上轮报告的任务书。项目自身的源码和测试仍完整保留。
 
 部署时请完整复制 `.agents/skills/rsi-reviewer/` 及其子目录。控制器将主规则写入 Reviewer 的指令，并在其只读技能目录中提供专题资料和工具。无需在容器内全局安装该技能，Intake 和 Developer 不会收到它。
+
+### Intake 如何检视验收
+
+即使 Reviewer 没有意见，Intake 也须重新对照原始目标，检查需求是否遗漏、验收断言是否有效、基线和配置是否可比、观测范围与原始证据能否支持结论。可只读复算关键数据。裁决写入当轮 `decision.json`。
+
+- `acceptance_review.objective_covered` 表示需求是否覆盖原始目标，`summary` 说明覆盖范围和缺口。
+- `acceptance_review.checks` 对每个有效需求（含回归）恰好记录一次 `id`、`passed` 和 `evidence`。缺证、冲突或不满足条件时标记失败。控制器拒绝漏项、重复或未知编号，原目标未覆盖或任何一项未通过时禁止完成。
+- `decisions` 逐条裁决本轮代码意见。将采纳项关联到新需求的 `sources`。Intake 独立发现的验收缺口也能触发返工，使用新需求编号和空 `sources`，无需额外调用 Reviewer。
 
 ### Developer 遇到阻塞时
 
@@ -99,17 +111,19 @@ Developer 先自行排查、修复并重测。源码缺少必要能力或拒绝�
 
 | 路径 | 可见性与用途 |
 | --- | --- |
-| `public/` | 三方只读。`objective.json`、`requirements_registry.json`、`resources.json` 和无 Git 元数据的 `baseline/` |
+| `public/` | 三方只读无 Git 元数据的 `baseline/`。仅 Intake 和 Developer 另可读 `objective.json`、`requirements_registry.json` 和 `resources.json` |
 | `inbox/request.json` | 当前角色只读，控制器为每次调用写入 |
-| `inbox/delivery/` | Intake 在 `triage` 读取部分交付快照，Reviewer 在 `review` 读取送审快照，Intake 在 `decide` 还可读取 `review.json`。均为只读 |
+| `inbox/delivery/` | Reviewer 只读 `project/` 和 `candidate.patch`。Intake 在 `triage` 读取部分交付快照，在 `decide` 读取完整交付快照及 `review.json` |
 | `memory/`、`outbox/` | 各自私有可写。角色可保存笔记，控制器将角色的结构化回复存入对应 `outbox/` |
 | `workspace/project/` | 仅 Developer 可修改项目文件，`.git` 只读。其他角色通过快照检视 |
-| `acceptance/scripts/`、`acceptance/configs/`、`experiments/round-NNN/` | Developer 写入验收脚本、配置和本轮证据。交付后其他角色可读对应快照 |
+| `acceptance/scripts/`、`acceptance/configs/`、`experiments/round-NNN/` | Developer 写入验收脚本、配置和本轮证据。交付后仅 Intake 可读对应快照 |
 | `/resources`、`/work/jobs/` | 配置资产时仅 Developer 可读资产，wln 模式下还可读本次运行的训练作业 |
 
 角色之间不共享私有笔记、会话和正在修改的工作区。控制器的运行目录包含日志、会话和项目副本，请限制访问，避免向外分发整个目录。Codex CLI 使用启动用户的登录信息，角色隔离不提供独立的登录身份。训练环境为兼容 wln 驱动保留容器内的 root 身份，使用独立挂载、进程、IPC 和网络命名空间并限制系统调用。建议仅在受控环境中运行可信项目，避免挂载无关数据或凭据。
 
 ## 查看结果和恢复
+
+首次验证本版分工请新建运行。旧版 Reviewer 会话可能已读取验收材料，恢复旧会话无法消除这些上下文。
 
 将 `RUN` 设为正式运行第一行打印的目录。以下路径随阶段推进生成。若正在裁决阻塞或已经暂停，先查 `blockers/` 中对应轮次最近一次尝试。通过自测后再查 `deliveries/` 中的送审记录。
 
@@ -164,8 +178,8 @@ deliveries/round-001/
   acceptance/           Developer 编写的 scripts/ 和 configs/ 快照
   evidence/             Developer 收集的当轮证据快照
   development.json      Developer 报告与逐项验收记录
-  review.json           Reviewer 的检视报告
-  decision.json         Intake 的裁决与下一轮要求
+  review.json           Reviewer 的独立代码检视报告
+  decision.json         Intake 的验收检视、代码意见裁决与下一轮要求
 final/
   summary.md            Intake 最终总结
   project/              最终项目快照

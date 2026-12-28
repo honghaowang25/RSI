@@ -29,8 +29,11 @@ POLICY = {
               "新增具体任务、唯一 ID 和文字验收条件，sources=[]。原任务和回归继续有效，不重复下发旧 ID。"
               "只有全部剩余阻塞都依赖外部资源或不可推导信息时才可 pause，明确恢复所需条件，"
               "此时 requirements=[]、constraints=[]。两种裁决都必须填写非空 blockers，每项包含事实依据和下一步。",
-    "review": "对整个交付快照和证据进行检视。逐项覆盖所有生效条件。每个问题有唯一编号，零意见也返回 Intake。",
-    "decide": "REVIEW。逐条裁决。采纳的 ID 必须全部在新需求的 sources 中出现，不得引用拒绝的 ID。"
+    "review": "只做独立代码检视。对照原始目标、基线、候选项目和累计补丁，追踪高风险路径，复核 accepted_findings。"
+              "不要索取或评判 Developer 的验收材料。每个问题有唯一编号，零意见也返回 Intake。",
+    "decide": "REVIEW。独立核查原始目标及全部有效需求（含回归）的验收脚本、配置和实测证据，填写 acceptance_review。"
+              "Reviewer 零意见时也必须核验。存在验收缺口时追加需求，纯验收问题用 sources=[]。"
+              "逐条裁决代码意见。采纳的 ID 必须全部在新需求的 sources 中出现，不得引用拒绝的 ID。"
               "有任何需要修改的内容则 completed=false，给出新的需求 ID 和文字验收条件。完成时 requirements=[]。",
     "preflight": "环境预检。只按预检请求执行，不进入正式任务。",
 }
@@ -115,7 +118,12 @@ def _mounts(root, call, assets, npu):
         mount(auth.resolve(strict=True), "/cli/auth.json")
     mount(call, "/call", True)
     mount(root, "/work")
-    mount(out / "public", "/work/public")
+    if role == "reviewer":
+        # Only expose the baseline. The original objective is in the review request.
+        (root / "public/baseline").mkdir(exist_ok=True)
+        mount(out / "public/baseline", "/work/public/baseline")
+    else:
+        mount(out / "public", "/work/public")
     for name in ["memory", "outbox"]:
         mount(root / name, "/work/" + name, True)
     if role == "developer":
