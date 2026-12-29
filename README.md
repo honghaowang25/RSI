@@ -2,6 +2,100 @@
 
 用户提供一条开发目标。Intake 拆解目标并制定文字验收条件，Developer 自行写脚本、实现、运行验收和修复，Reviewer 专注独立代码检视。Intake 在同一次裁决中检视验收材料、裁决代码意见。只有原始目标和全部有效需求通过验收，且 Intake 确认无需继续修改，才生成 `final/`。
 
+## 仓库文件树与 Agent 产物
+
+仓库共 **57 个文件**。[DSV4.1 八卡案例](examples/dsv41-mfu/README.md)占 23 个文件，包含 1 份说明、1 份原始任务和 **21 份运行产物**。运行产物中有 9 份不同的 Agent 输入、10 份输出和 2 份性能测量结果。所选 JSON 保留运行时的相对路径、文件名和完整内容。同一份输入或答复在不同位置出现时，只收录一份。
+
+```text
+RSI/
+└── examples/dsv41-mfu/
+    ├── README.md                               10 次调用的输入输出索引、实验配置和结果
+    ├── task.json                               用户提交的原始目标
+    └── runs/rsi-woo2onbk/
+        ├── agents/
+        │   ├── intake/outbox/
+        │   │   └── 001-analyze-bcc13dde90.json  首次需求分析、验收条件和约束
+        │   └── developer/outbox/
+        │       └── 002-develop-b5111594bc.json  第二轮另一次自测答复
+        ├── controller/logs/
+        │   ├── 001-analyze-bcc13dde90/request.json  首轮 Intake 分析请求
+        │   ├── 001-triage-4893353669/request.json   首轮阻塞、已完成工作和裁决请求
+        │   ├── 001-review-a0a4d1260a/request.json   首轮 Reviewer 检视范围
+        │   ├── 001-decide-49287455c4/request.json   首轮需求、约束和检视意见
+        │   ├── 002-review-daaa29a6a7/request.json   复审范围与已采纳的历史意见
+        │   └── 002-decide-74116684ca/request.json   第二轮需求、回归项和检视意见
+        ├── blockers/round-001/attempt-001/
+        │   ├── requirements.json               Developer 首次收到的 6 项需求
+        │   ├── development.json                训练中断前的自测记录和阻塞报告
+        │   └── triage.json                     Intake 继续本轮的理由和 3 项追加要求
+        └── deliveries/
+            ├── round-001/
+            │   ├── requirements.json           同轮恢复后的 9 项需求和阻塞裁决
+            │   ├── development.json            参数预取方案和逐项自测结果
+            │   ├── review.json                 Reviewer 的 1 条 P3 意见及复现依据
+            │   ├── decision.json               接受预取的依据、意见裁决和下轮需求
+            │   └── evidence/verdict.json       首轮 8 对测量的收益、噪声和判定
+            └── round-002/
+                ├── requirements.json           2 项新需求和 9 项历史回归要求
+                ├── development.json            键表优化、补充复核和送审结果
+                ├── review.json                 Reviewer 的 2 条 P2 意见及复现依据
+                ├── decision.json               未通过项、裁决理由和后续修复要求
+                └── evidence/series.json        增量、累计和独立复测共 15 对测量
+```
+
+[逐次查看 Agent 输入和输出](examples/dsv41-mfu/README.md#按调用查看原始输入和输出)，或直接查看[第二轮裁决](examples/dsv41-mfu/runs/rsi-woo2onbk/deliveries/round-002/decision.json)。案例截至第二轮，独立复测的整网 MFU 提升为 9.922190%，尚未达到 10% 目标。自己启动任务后，可对照[实际运行的 Agent 产物文件树](#实际运行的-agent-产物文件树)查找完整记录。
+
+<details>
+<summary>展开查看仓库其余 34 个文件的用途，包括 23 个角色技能及配套文件</summary>
+
+```text
+RSI/
+├── README.md                           启动、角色分工、产物和恢复说明
+├── .gitignore                          排除本地任务、运行目录、缓存和日志
+├── task.example.json                   最小功能开发任务示例
+├── rsi.py                              命令行入口、环境检查、预检和恢复
+├── agents.py                           Codex 调用、会话复用和角色隔离
+├── flow.py                             阶段调度、交付校验、裁决记录和最终导出
+├── npu.py                              Developer 训练命令、设备占用检查和作业管理
+├── training_box.py                     训练进程的挂载、网络隔离和系统调用限制
+├── preflight.py                        八卡 HCCL 通信及前向、反向、参数更新预检
+├── tests/
+│   ├── test_flow.py                    用模拟角色和真实 Git 快照验证开发流程
+│   └── test_tools.py                   验证会话、训练命令和预检工具
+└── .agents/skills/
+    ├── rsi-intake/                     Intake，3 个文件
+    │   ├── SKILL.md                    需求分析、阻塞处理、验收和裁决规则
+    │   ├── performance-planning/SKILL.md   性能基线、阶段门槛和总目标确认
+    │   └── graph-opportunities/SKILL.md    从计算图和 Prof 设计优化实验
+    ├── rsi-developer/                  Developer，4 个文件
+    │   ├── SKILL.md                    开发、自测、报告和返工规则
+    │   ├── training-optimization/SKILL.md  训练优化实现与对照实验
+    │   ├── ascend-profiling/SKILL.md       Ascend Prof 采集和关键路径分析
+    │   └── memory-optimization/SKILL.md    显存峰值、张量生命周期和优化验证
+    └── rsi-reviewer/                   Reviewer，16 个文件
+        ├── SKILL.md                    独立检视范围、复审和意见格式
+        └── independent-code-review/
+            ├── SKILL.md                独立检视流程与证据要求
+            ├── agents/openai.yaml      技能名称、说明和默认调用提示
+            ├── scripts/collect-review-context.py  收集 Git 变更范围并输出 JSON
+            └── references/
+                ├── review-standards.md         检视标准
+                ├── risk-analysis.md            风险分析与优先级
+                ├── counterexample-design.md    反例设计与验证
+                ├── severity-classification.md  意见严重度分级
+                └── domains/
+                    ├── api-compatibility.md      API 与配置兼容性
+                    ├── compiler.md               编译器与运行时
+                    ├── concurrency.md            并发与同步
+                    ├── data-persistence.md       数据持久化与恢复
+                    ├── distributed-systems.md    分布式系统
+                    ├── distributed-training.md   分布式训练
+                    ├── memory-management.md      内存管理与资源生命周期
+                    └── numerical-computing.md    数值计算与精度
+```
+
+</details>
+
 ## 快速启动
 
 Intake、Developer 和 Reviewer 的每次 Codex 调用都由 `agents.py` 指定模型 `gpt-6.3-astra` 和推理强度 `ultra`，包括预检与会话恢复。运行环境的 Codex CLI 和账号需要支持这组设置。控制器不会在调用失败后改用其他模型或强度。
@@ -63,6 +157,13 @@ python /npu.py --baseline --ranks 8 --timeout 1800 train.py
 默认用本轮代码，`--baseline` 切换到原始基线。`--ranks` 支持 1、2、4、8 个本机分布式进程，0 表示直接运行 Python 并保留八卡可见。脚本参数放在文件名之后。单次作业超时为 1 至 7200 秒，默认 1800 秒。
 
 训练进程在单独的命名空间中运行，仅启用本机回环网络。`/project`（工作目录）、`/acceptance`、`/resources` 和 `/jobs` 只读。持久输出写入 `/output`（`$RSI_OUTPUT`），临时文件写入 `/tmp`。Developer 可从 `/work/jobs/<作业编号>/` 读取命令、退出状态、日志和输出，再挑选必要证据放进当轮实验目录。分卡占用检查在进入训练环境前执行。训练环境内可能无法调用 `npu-smi info`，可用框架内的逐卡峰值统计等接口记录资源用量。作业退出码仅表示进程执行结果。
+
+### 训练性能优化示例
+
+在 `requirement` 中写明目标网络、比较基线、整网目标和每轮接受阈值即可。[DSV4.1 八卡案例](examples/dsv41-mfu/README.md)展示了三个角色如何处理训练中断、验证两轮优化，并在独立复测未达标时安排返工。案例包含原始任务、各次调用的输入与输出，以及两轮配对测量结果。
+
+- Intake 用[性能需求与裁决](.agents/skills/rsi-intake/performance-planning/SKILL.md)明确比较口径，结合[计算图与 Prof 分析](.agents/skills/rsi-intake/graph-opportunities/SKILL.md)给出可验证的阶段需求。
+- Developer 按[性能实验与实现](.agents/skills/rsi-developer/training-optimization/SKILL.md)开展对照实验，按需使用 [Ascend Prof 采集与分析](.agents/skills/rsi-developer/ascend-profiling/SKILL.md)和[显存诊断与优化](.agents/skills/rsi-developer/memory-optimization/SKILL.md)。
 
 ## 一轮如何流转
 
@@ -160,34 +261,64 @@ python rsi.py --resume "$RUN" --rounds 1 --timeout 14400 --wln --assets "$ASSETS
 python rsi.py --resume "$RUN" --rounds 3 --timeout 14400 --wln --assets "$ASSETS"
 ```
 
-控制器把每轮的交付材料和最终结果分别保存，文件内容的来源如下。
+### 实际运行的 Agent 产物文件树
+
+下图以正式运行目录 `$RUN` 为根。每次阻塞裁决完成后有 **3 个 JSON 和 1 个补丁**，每轮送审并裁决后有 **4 个 JSON 和 1 个补丁**。文件数只统计对应目录的顶层文件。项目代码、脚本、配置和实测证据随任务变化，单独存放在子目录中。
 
 ```text
-blockers/round-001/attempt-001/   每次请求阻塞裁决单独留档
-  requirements.json     当次 Developer 输入
-  development.json      Developer 的阻塞报告
-  project/              控制器保存的当次部分项目快照
-  candidate.patch       当次相对初始 HEAD 的累计补丁
-  acceptance/           当次脚本和配置
-  evidence/             当次实测证据
-  triage.json           Intake 的阻塞分类、依据、行动和追加任务
-deliveries/round-001/
-  requirements.json     控制器组装的 Developer 输入，需求和条件由 Intake 提出
-  project/              控制器导出的 Developer 项目快照
-  candidate.patch       控制器生成的相对初始 HEAD 的累计补丁
-  acceptance/           Developer 编写的 scripts/ 和 configs/ 快照
-  evidence/             Developer 收集的当轮证据快照
-  development.json      Developer 报告与逐项验收记录
-  review.json           Reviewer 的独立代码检视报告
-  decision.json         Intake 的验收检视、代码意见裁决与下一轮要求
-final/
-  summary.md            Intake 最终总结
-  project/              最终项目快照
-  accepted.patch        最终累计补丁
-  acceptance/           最终脚本和配置
-  evidence/             最后一轮交付的证据
-  review_history/       历轮 JSON 记录，含各轮 attempt-NNN/ 下的阻塞记录
+$RUN/
+├── public/
+│   ├── objective.json                原始任务目标
+│   ├── requirements_registry.json    Intake 历轮下发的需求和验收条件
+│   ├── resources.json                本次可用的运行资源说明
+│   └── baseline/                     启动时的项目源码快照
+├── agents/<角色>/outbox/
+│   └── <调用编号>.json                该角色一次调用的结构化答复
+├── controller/
+│   ├── state.json                    当前状态、轮次、阶段和错误信息
+│   ├── sessions.json                 各角色恢复会话所用的标识
+│   ├── logs/<调用编号>/
+│   │   ├── request.json              本次发给角色的请求
+│   │   ├── events.jsonl              Codex 逐条执行事件
+│   │   ├── stderr.log                本次调用的标准错误输出
+│   │   └── call/
+│   │       ├── schema.json           角色答复需满足的 JSON 格式
+│   │       └── answer.json           Codex 返回的原始结构化答复
+│   └── jobs/<作业编号>/              启用 wln 训练工具时生成
+│       ├── command.json              启动脚本、进程数、参数和超时设置
+│       ├── status.json               作业退出状态或错误
+│       ├── run.log                   训练进程日志
+│       └── output/                   训练脚本写出的指标和其他结果
+├── blockers/round-001/attempt-001/   每次阻塞单独留档，裁决后有 4 个顶层文件
+│   ├── requirements.json             当次 Developer 收到的任务书
+│   ├── development.json              Developer 已完成的工作和阻塞依据
+│   ├── triage.json                   Intake 的阻塞分类、行动和追加任务
+│   ├── candidate.patch               阻塞时相对初始 HEAD 的累计补丁
+│   ├── project/                      阻塞时的部分项目快照
+│   ├── acceptance/                   当次脚本和配置快照
+│   └── evidence/                     当次已有的实测证据
+├── deliveries/round-001/             每轮单独留档，裁决后有 5 个顶层文件
+│   ├── requirements.json             本轮需求、回归项、约束和上次结果
+│   ├── development.json              Developer 的开发报告与逐项自测记录
+│   ├── review.json                   Reviewer 的独立检视报告和代码意见
+│   ├── decision.json                 Intake 的验收结论、逐条裁决和下轮要求
+│   ├── candidate.patch               送审时相对初始 HEAD 的累计补丁
+│   ├── project/                      送审项目快照
+│   ├── acceptance/
+│   │   ├── scripts/                  Developer 编写的验收脚本
+│   │   └── configs/                  验收脚本使用的配置
+│   └── evidence/                     Developer 收集的当轮实测证据
+└── final/                            任务完成后导出，含 2 个顶层文件
+    ├── summary.md                    Intake 最终总结
+    ├── accepted.patch                最终接受的累计补丁
+    ├── project/                      最终项目快照
+    ├── acceptance/                   最终验收脚本和配置
+    ├── evidence/                     最后一轮交付的证据
+    └── review_history/round-001/     每轮保留送审目录的 4 个 JSON
+        └── attempt-001/              每次阻塞另存对应的 3 个 JSON
 ```
+
+任务完成后，`final/review_history/` 的 JSON 文件数为 **4 × 送审轮数 + 3 × 阻塞裁决次数**。例如，任务在第 3 轮完成，期间有 1 次阻塞裁决，历史目录就有 15 个 JSON。仓库中的案例仅供阅读与复核，未包含恢复运行所需的全部文件。
 
 `development.json` 中的证据路径相对于 Developer 工作目录。查看交付快照时，将 `experiments/round-001/` 前缀替换为同轮的 `evidence/`。完整作业日志保留在 `controller/jobs/`。RSI 不会自动修改源仓库、提交或推送。对于非空补丁，可先在与基线一致的干净仓库中检查能否应用。
 

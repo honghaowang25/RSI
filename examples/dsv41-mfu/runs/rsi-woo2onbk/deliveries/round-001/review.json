@@ -1,0 +1,12 @@
+{
+  "report": "第 1 轮独立检视完成。基线、候选快照与累计补丁一致，变更仅涉及训练示例 YAML、README 和测试夹具。未发现候选配置引入的运行正确性缺陷，发现一项测试覆盖不足。\n\n已追踪配置解析、模型构造、EP 路由、mHC 后端选择、Token 掩码传递、Indexer KL 与路由辅助损失、GraphCompiler 输入复用及 FSDP 前反向预取。确认候选采用四层、16 个路由专家、Top-6、4096 序列长度，保留 BF16、Muon、全重计算及 FSDP4+TP2/SP+EP2。基线 YAML 默认有 96 个专家，验证了通过覆盖参数可构造同为 16 个专家的基线配置。\n\n隔离 CPU 验证中，50 项相关单测通过，原生 mHC 的 BF16、FP32 前向及梯度精度检查通过。交替输入满长、文档内补齐、仅行尾补齐的批次，候选的图输入结构、张量别名和输入守卫保持一致，掩码正确排除填充位置。模拟 FX 图验证了前反向预取预算边界、未知大小回退及关闭预取的路径。FP16 精度用例因本机 cpuinfo 初始化失败未完成，目标配置使用 BF16。\n\naccepted_findings 为空，无历轮意见需要复核。未启动训练或访问训练设备。真实八卡上的集合通信执行、峰值显存及整网 MFU 增益仍由 Intake 核查，CPU 验证不能确认性能阈值。",
+  "findings": [
+    {
+      "id": "R1-01",
+      "location": "tests/ut/models/fixtures/deepseek_v41_recipes.yaml:77-98；tests/ut/models/test_deepseek_v41_recipes.py:299-313",
+      "issue": "P3 本轮测试夹具只补充了 mHC 后端，未覆盖示例的 16 专家配置、FSDP 预取和固定输出有效 Token 掩码。上述三个配置发生回退时，现有配方单测仍可通过，导致目标网络或图复用行为的回归难以及时发现。",
+      "evidence": "亲自复现：在内存中用仅增加 mhc_post=native 的基线 YAML 替代候选配方，保留 96 个专家、关闭预取且不显式输出掩码，test_graph_recipes_keep_expert_dispatch_and_local_engram 仍通过。源码显示 _load_recipe 仅比较 accelerator、plan_overrides、ops。系统测试 _test_deepseek_v41_graph_training.py:75、133-150 又将模型替换为 8 专家小模型，使用等长文档，未覆盖交替补齐的反例。",
+      "suggestion": "增加针对训练示例 YAML 的 CPU 回归用例，解析实际配置并断言专家数为 16、预取开启、梯度通信重叠关闭。使用该配置构建 collator，连续输入自然对齐和需要补齐的样本，检查两个辅助掩码始终存在、填充值为 false 且图输入结构一致。"
+    }
+  ]
+}

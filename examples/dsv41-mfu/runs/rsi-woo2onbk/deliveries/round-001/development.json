@@ -1,0 +1,69 @@
+{
+  "status": "passed",
+  "report": "第 1 轮九项阶段条件均已通过自测，申请阶段核验。P=B0，候选仅启用 GraphCompiler 参数预取，保持默认 0.25 GiB 预算。\n\n真实八卡正式测量完成两对 AA 和六对性能比较。相对 MFU 收益中位数为 1.071565%，超过 0.5% 阶段门槛及 0.432464% 噪声带。AC、CA 中位收益分别为 1.207110% 和 0.554420%。全部有效配对均已纳入，包括原负收益对。\n\n本轮直接累计收益为 1.071565%，距 10% 总目标仍差 8.928435 个百分点，折算尚需缩短约 248.015 毫秒/步。尚未触发最终独立确认。\n\n恢复后连续八次作业均完成八卡 30 步并正常退出。历史 SIGKILL 来源仍未查明，已保留异常现场和排除依据。精度审计与 79 项项目回归通过。修正后的四个统计入口可脱离 jobs 目录独立复算，23 个反例验证通过。\n\n完整报告见 experiments/round-001/report.md，最终复核见 experiments/round-001/resume/final_review.json。未提交或推送。",
+  "checks": [
+    {
+      "id": "DSV41-001",
+      "passed": true,
+      "script": "acceptance/scripts/baseline.py",
+      "evidence": "experiments/round-001/baseline.json",
+      "detail": "原始快照 2648 个文件摘要核验一致，无可验证提交号。目标八卡网络完成 30 步，初测平均步时 3.076396 秒，确认全部模型维度与并行布局。"
+    },
+    {
+      "id": "DSV41-002",
+      "passed": true,
+      "script": "acceptance/scripts/graph.py",
+      "evidence": "experiments/round-001/graph_B0.json",
+      "detail": "每卡一次联合图编译、60 次执行和 30 次更新。确认 full AC、102 个分片参数、真实专家替换及辅助分支。每个正式窗口有效监督量为 653279，采用同工作量相对 MFU。"
+    },
+    {
+      "id": "DSV41-003",
+      "passed": true,
+      "script": "acceptance/scripts/mechanism.py",
+      "evidence": "experiments/round-001/mechanism.json",
+      "detail": "八卡独立 Prof 定位参数收集、梯度归约及 EP 暴露中位数分别为 194.653、62.287、44.475 毫秒，完成关键路径归因和独立方案筛选。"
+    },
+    {
+      "id": "DSV41-004",
+      "passed": true,
+      "script": "acceptance/scripts/verdict.py",
+      "evidence": "experiments/round-001/verdict.json",
+      "detail": "每微批提前 84 次前向和 88 次反向参数收集。专家下投影收集暴露从 18.523 降至 5.465 毫秒。六对正式收益中位数 1.071565%，严格超过噪声且两个次序均为正。"
+    },
+    {
+      "id": "DSV41-005",
+      "passed": true,
+      "script": "acceptance/scripts/final_review.py",
+      "evidence": "experiments/round-001/resume/final_review.json",
+      "detail": "30 步精度审计最大损失绝对差 9.58119e-7，受检梯度、更新和状态样本一致。79 项回归通过。候选最坏卡显存增加约 2.48 MiB，在途峰值 188907520 B，恢复后八次作业均正常退出。"
+    },
+    {
+      "id": "DSV41-006",
+      "passed": true,
+      "script": "acceptance/scripts/series.py",
+      "evidence": "experiments/round-001/series.json",
+      "detail": "完成固定父版的增量及累计测量，两者均为 1.071565%。阶段目标达标，距总目标仍差 8.928435 个百分点，未触发独立确认。"
+    },
+    {
+      "id": "DSV41-007",
+      "passed": true,
+      "script": "acceptance/scripts/test_ledger.py",
+      "evidence": "experiments/round-001/resume/offline.json",
+      "detail": "历史 17 次正式启动复算为 8 次异常、1 次孤立成功及 8 次有效配对。四个入口统一判定，前十个有效成员不能提前通过。23 个离线反例全部拒绝，交付内独立复算通过。"
+    },
+    {
+      "id": "DSV41-008",
+      "passed": true,
+      "script": "acceptance/scripts/resource_drift.py",
+      "evidence": "experiments/round-001/resume/drift.json",
+      "detail": "核实指定慢步的可用显存变化，未删除慢步。恢复后补齐 AC、CA、AC、CA，八次作业全部正常退出，各卡跨步可用显存最大极差 5877760 B，未发现实质环境变化。历史终止原因仍无宿主侧确证。"
+    },
+    {
+      "id": "DSV41-009",
+      "passed": true,
+      "script": "acceptance/scripts/separate.py",
+      "evidence": "experiments/round-001/resume/separation.json",
+      "detail": "逐项核对九个新增预取锚点。反向专家收集暴露从 19.139 降至 6.215 毫秒，输出投影未明显改善。离线验证 576 MiB 可分离专家组合与输出权重。原候选已通过正式复测，按裁决保留该备选分析，未将预测作为设备实测。"
+    }
+  ]
+}

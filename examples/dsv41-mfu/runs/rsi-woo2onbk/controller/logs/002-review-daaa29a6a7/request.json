@@ -1,0 +1,15 @@
+{
+  "round": 2,
+  "objective": "基于本次最新 upstream/master，在 HyperParallel GraphCompiler 上优化 DeepSeek V4.1（DSV4.1）16 个路由专家裁剪网络的整图训练。整网 MFU 相对原始基线提升至少 10%，每个优化小轮的接受阈值为整网 MFU 相对上一已接受版本提升至少 0.5%。在真实八卡 NPU 上完成验收。",
+  "delivery": "inbox/delivery/",
+  "accepted_findings": [
+    {
+      "round": 1,
+      "id": "R1-01",
+      "location": "tests/ut/models/fixtures/deepseek_v41_recipes.yaml:77-98；tests/ut/models/test_deepseek_v41_recipes.py:299-313",
+      "issue": "P3 本轮测试夹具只补充了 mHC 后端，未覆盖示例的 16 专家配置、FSDP 预取和固定输出有效 Token 掩码。上述三个配置发生回退时，现有配方单测仍可通过，导致目标网络或图复用行为的回归难以及时发现。",
+      "evidence": "亲自复现：在内存中用仅增加 mhc_post=native 的基线 YAML 替代候选配方，保留 96 个专家、关闭预取且不显式输出掩码，test_graph_recipes_keep_expert_dispatch_and_local_engram 仍通过。源码显示 _load_recipe 仅比较 accelerator、plan_overrides、ops。系统测试 _test_deepseek_v41_graph_training.py:75、133-150 又将模型替换为 8 专家小模型，使用等长文档，未覆盖交替补齐的反例。",
+      "suggestion": "增加针对训练示例 YAML 的 CPU 回归用例，解析实际配置并断言专家数为 16、预取开启、梯度通信重叠关闭。使用该配置构建 collator，连续输入自然对齐和需要补齐的样本，检查两个辅助掩码始终存在、填充值为 false 且图输入结构一致。"
+    }
+  ]
+}

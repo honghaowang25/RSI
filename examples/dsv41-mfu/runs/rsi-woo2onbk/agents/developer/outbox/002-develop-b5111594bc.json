@@ -1,0 +1,83 @@
+{
+  "status": "passed",
+  "report": "第 2 轮阶段自测通过，申请阶段核验。DSV41-001 至 DSV41-011 均完成本轮要求。10% 总目标尚未通过独立确认。\n\n本轮优化采用有容量限制的 FP32 键表，分散无效索引的重复读取，保留原梯度累积语义。相对已接受父版 P，三对正式 MFU 增量中位数为 8.551472%，超过 0.5% 门槛及 0.237805% 噪声带，两种次序均为正。\n\n相对 B0 的直接累计收益为 10.155315%。全新独立确认结果为 9.922190%，噪声带为 0.601212%，距总目标仍差 0.077810 个百分点，折算约 1.987 毫秒/步。未重复挑选样本。建议下一轮验证稀疏注意力去除 sink 列及精度转换的物化开销。\n\n30 次正式八卡作业均完成 30 步并正常退出。94 项 CPU 回归、5 项独立配置及掩码反例、完整精度审计和离线台账复核均通过。候选逐卡峰值 allocated 与 P 一致。共享磁盘后期报告可用容量为零，证据写入及最终读回复核成功。\n\n完整报告见 experiments/round-002/report.md，最终复核见 experiments/round-002/final.json，源码差异见 experiments/round-002/candidate.patch。未提交或推送。",
+  "checks": [
+    {
+      "id": "DSV41-001",
+      "passed": true,
+      "script": "acceptance/scripts/r2_final.py",
+      "evidence": "experiments/round-002/history/baseline.json",
+      "detail": "复核原始快照 2648 个文件摘要及八卡 B0 运行记录。无可直接核验的 upstream 提交号。固定目标网络、资产、初始化及并行布局保持一致。"
+    },
+    {
+      "id": "DSV41-002",
+      "passed": true,
+      "script": "acceptance/scripts/r2_graph.py",
+      "evidence": "experiments/round-002/graph.json",
+      "detail": "候选联合图 14060 个节点，2470 个重算节点，102 个分片参数。确认学习路由、EP 替换、辅助分支及图外优化器更新。每个正式窗口有效监督量为 653279。"
+    },
+    {
+      "id": "DSV41-003",
+      "passed": true,
+      "script": "acceptance/scripts/r2_final.py",
+      "evidence": "experiments/round-002/history/mechanism.json",
+      "detail": "复核 B0 的参数收集、梯度归约及 EP 暴露中位数分别为 194.653、62.287、44.475 毫秒。保留首轮关键路径证据。"
+    },
+    {
+      "id": "DSV41-004",
+      "passed": true,
+      "script": "acceptance/scripts/r2_history.py",
+      "evidence": "experiments/round-002/replay.json",
+      "detail": "隔离复算首轮全部有效配对，固定父版 B0 的增量为 1.071565%，超过 0.432464% 噪声带。当前候选仍保持每微批前向 84 次、反向 88 次预取。"
+    },
+    {
+      "id": "DSV41-005",
+      "passed": true,
+      "script": "acceptance/scripts/r2_regression.py",
+      "evidence": "experiments/round-002/regression.json",
+      "detail": "八卡 30 步审计通过。相对 B0 的最大归一化损失绝对差为 1.434101e-6，梯度范数和受检梯度、更新样本差异均为零。预取在途峰值 188907520 B，候选最坏卡峰值 allocated 为 17573078016 B。"
+    },
+    {
+      "id": "DSV41-006",
+      "passed": true,
+      "script": "acceptance/scripts/r2_series.py",
+      "evidence": "experiments/round-002/series.json",
+      "detail": "完成增量、直接累计及独立确认三组测量。阶段增量成立。累计为 10.155315%，独立确认仅为 9.922190%，已记录缺口，总目标未通过。"
+    },
+    {
+      "id": "DSV41-007",
+      "passed": true,
+      "script": "acceptance/scripts/r2_test_ledger.py",
+      "evidence": "experiments/round-002/offline.json",
+      "detail": "保留首轮 23 项反例复算。本轮拒绝 13 类错误或不完整记录，并验证追加批次缺失时不能通过。台账、测量、汇总和裁决使用同一批有效样本。"
+    },
+    {
+      "id": "DSV41-008",
+      "passed": true,
+      "script": "acceptance/scripts/r2_final.py",
+      "evidence": "experiments/round-002/history/resume/drift.json",
+      "detail": "复核首轮指定慢步的显存变化及异常排除依据，未删除慢步。历史 SIGKILL 来源仍无宿主确证。本轮 30 次正式作业全部正常退出，无设备 OOM 或分配重试。"
+    },
+    {
+      "id": "DSV41-009",
+      "passed": true,
+      "script": "acceptance/scripts/r2_final.py",
+      "evidence": "experiments/round-002/history/resume/separation.json",
+      "detail": "复核九个新增预取锚点及 576 MiB 离线分离分析。保留已接受的 0.25 GiB 参数预取版本，未采用失败的 1 GiB 方案。"
+    },
+    {
+      "id": "DSV41-010",
+      "passed": true,
+      "script": "acceptance/scripts/r2_tests.py",
+      "evidence": "experiments/round-002/unit.json",
+      "detail": "实际 Muon YAML 字段检查、连续六批交替补齐、辅助掩码和动态输入守卫测试通过。训练环境内 94 项 CPU 测试全部通过，5 个独立反例全部被发现，退出码为 0。"
+    },
+    {
+      "id": "DSV41-011",
+      "passed": true,
+      "script": "acceptance/scripts/r2_recheck.py",
+      "evidence": "experiments/round-002/final.json",
+      "detail": "冻结候选摘要 78ccb50af2bcb3e5cf6951eedb067caa80382adb2f3bee3546f41028146f4ccb。KL 目标算子独占时间中位数从 177.119 降至 11.437 毫秒。正式增量为 8.551472%，AC、CA 中位收益分别为 8.637283% 和 8.537940%，超过噪声及阶段门槛。独立确认未达到总目标，已如实保留结果。"
+    }
+  ]
+}

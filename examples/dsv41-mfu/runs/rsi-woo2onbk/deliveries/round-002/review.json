@@ -1,0 +1,19 @@
+{
+  "report": "第 2 轮独立检视完成。基线与候选的六个差异文件均与累计补丁的文件哈希一致。核查了 16 专家配方、原生 mHC 后端、FSDP 预取、辅助损失掩码，以及新增 KL 键缓存的分块读取、掩码、归约、梯度回写和动态图复用路径。\n隔离 CPU 环境下，42 项定向测试通过。另有 27 组 BF16 基线差分用例通过，覆盖重复索引、全无效行、非连续键张量、混合类型回退及尾块，损失和三项学生梯度逐值一致。复现了动态压缩块数量跨越缓存选择阈值时的图复用失败，以及独立部署单测时的配方路径错误。\n复核第 1 轮 R1-01。原反例为仅更新 mHC 后端而保留 96 专家、关闭预取、缺少固定掩码时单测仍通过。新增测试已能识别该反例及各配置的独立回退，并验证自然对齐、内部填充、尾部填充交替出现时的掩码和输入结构。原覆盖问题在源码布局下已解决，新增测试的部署兼容性问题列于 R2-02。\nFP16 验证因隔离环境的 cpuinfo 初始化失败而未完成，基线也触发相同错误。未启动训练或访问设备，真实八卡 MFU 和各优化小轮的性能阈值由 Intake 裁决。",
+  "findings": [
+    {
+      "id": "R2-01",
+      "location": "hyper_parallel/components/ops/impl/dsa/indexer_kl.py:511-519,558-559",
+      "issue": "P2 新增 KL 缓存选择分支对符号形状执行 Python 条件判断。在受支持的 Indexed 动态文档打包路径中，仅改变文档边界就可能使压缩键数量跨越缓存阈值，导致已编译的联合图拒绝后续批次，训练中断。",
+      "evidence": "亲自复现。使用项目 test_document_layout.py 中的完整 DSA 层、DeepseekV41Runtime 和 IndexedBoundaryResolver，设置 BF16、CP1、压缩比 2、序列长度 512、TopK 2、查询分块 256、KL 系数 0.001。单文档产生 256 个压缩键，边界 [0,63,126,189,252,315,378,441,512] 产生 252 个。基线联合图在两种捕获顺序下均可复用。候选分别生成 K≥254 和 K≤253 的形状约束，交换批次后均在 dynamic_shapes.py:165 抛出 ValueError。根因是第 519 行在该配置下等价于判断 K≥254。现有新增测试仅比较固定形状下的优化和回退结果，未覆盖跨调用阈值变化。目标示例的固定在线打包配置未证实触发此问题。",
+      "suggestion": "当缓存选择依赖无法静态确定的符号维度时，保留原分块路径，或使用不会特化动态维度的静态可证明条件选择优化。增加 BF16 Indexed 图复用测试，使用上述两组边界按相反顺序分别捕获，验证单次编译即可重放并与基线损失和梯度一致。"
+    },
+    {
+      "id": "R2-02",
+      "location": "tests/ut/models/test_deepseek_v41_recipes.py:305,313",
+      "issue": "P2 两项新增配方测试直接从测试文件所在目录推导源码根路径。项目将单测与已安装 wheel 分开部署时，该路径不存在，两项测试都会在执行断言前失败。",
+      "evidence": "亲自复现。将测试模块及其夹具复制到隔离的独立测试目录，保持 hyper_parallel 包可正常导入，原 test_graph_recipes_keep_expert_dispatch_and_local_engram 通过，两项新增测试均抛出 FileNotFoundError。包资源接口可以找到对应 YAML。tests/ut/auto_models/test_import_boundaries.py:26-30 明确说明门禁使用此类分离布局，原 _load_recipe 在第 368-373 行也仅在源码存在时读取源码文件。",
+      "suggestion": "复用已导入的 importlib.resources.files，通过 hyper_parallel.compile 包资源读取 examples/dsv41_graph/train_demo_graph_muon.yaml，参照 tests/torch/compile/_test_deepseek_v41_graph_training.py:145-146。将读取逻辑提取为共享函数，并在独立部署测试目录、包可导入但源码根目录不存在的环境下运行两项用例，保留对真实配方和交替填充的断言。"
+    }
+  ]
+}

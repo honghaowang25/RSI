@@ -1,0 +1,48 @@
+{
+  "status": "blocked",
+  "report": "第 1 轮已完成 DSV41-001、002、003。DSV41-004、005、006 尚未满足全部验收条件。P 仍为 B0，未接受候选，累计 10% 目标未达成。\n\n已完成原始快照核验、两项必要共同适配、八卡整网复现、Prof 分析、参数预取优化及精度回归。最终候选仅打开参数预取，保留默认 0.25 GiB 预算。79 项回归测试通过，30 步精度审计通过。完整报告见 experiments/round-001/report.md。\n\n正式测量的两对 AA 噪声带为 0.432464%。已完成 AC、CA 的收益分别为 +1.207110%、−0.090859%。两对暂测中位数为 +0.558126%，存在次序反转，不能认定增量通过。\n\n首次正式中断发生于 3ef2ea3192f426f30d88，第 13 步后 rank 0 收到 SIGKILL。累计 8 次正式启动及 1 次独立诊断因 SIGKILL 异常退出。重新启动、间隔复测和主机资源诊断均未解决。未发现 NPU OOM 或显存分配重试，现有日志无法确定终止来源。全部异常记录及排除依据见 experiments/round-001/interruptions.json 和 exclusions.md。\n\n请求 Intake 协调训练环境提供方核查相关作业的宿主调度、容器限制及终止记录，提供稳定的八卡运行窗口。当前无需补充模型资产。恢复后按原配置补足 AC，再追加预先登记的 CA、AC、CA，合并全部有效配对。若环境变化则重新校准噪声。若合并收益仍未通过，将恢复 B0 并继续优化剩余反向参数收集和梯度归约暴露。",
+  "checks": [
+    {
+      "id": "DSV41-001",
+      "passed": true,
+      "script": "acceptance/scripts/baseline.py",
+      "evidence": "experiments/round-001/baseline.json",
+      "detail": "原始快照与初始工作区 2648 个文件摘要一致，未获得可核验的 upstream 提交号。八卡目标网络完成 30 步，稳态平均 3.076396 秒，每卡 1327.20 有效 token/s。确认全部模型维度及并行布局。"
+    },
+    {
+      "id": "DSV41-002",
+      "passed": true,
+      "script": "acceptance/scripts/graph.py",
+      "evidence": "experiments/round-001/graph_B0.json",
+      "detail": "每卡一次联合图编译、60 次执行和 30 次优化器更新。确认 full AC、102 个分片参数、实际 EP 替换和辅助分支，B0 无实际成桶且两个重叠开关关闭。有效工作量另见 workload.json，采用同工作量相对 MFU。"
+    },
+    {
+      "id": "DSV41-003",
+      "passed": true,
+      "script": "acceptance/scripts/mechanism.py",
+      "evidence": "experiments/round-001/mechanism.json",
+      "detail": "八卡独立稳态 Prof 验证 B0 参数收集暴露中位数 194.653 毫秒，梯度归约 62.287 毫秒，EP 44.475 毫秒。定位参数预取机会，完成独立筛选与实际时间线复核。"
+    },
+    {
+      "id": "DSV41-004",
+      "passed": false,
+      "script": "acceptance/scripts/series.py",
+      "evidence": "experiments/round-001/series.json",
+      "detail": "最终候选每微批提前 84 次前向及 88 次反向参数收集，专家下投影收集暴露中位数从 18.523 降至 5.465 毫秒。正式配对尚缺第三对及追加批次，已有 CA 收益为负，未接受候选。"
+    },
+    {
+      "id": "DSV41-005",
+      "passed": false,
+      "script": "acceptance/scripts/interruptions.py",
+      "evidence": "experiments/round-001/interruptions.json",
+      "detail": "accuracy.json 记录 30 步归一化损失最大绝对差 9.58119e-7，受检梯度、更新及优化器状态样本完全相同。79 项测试通过，候选最坏卡峰值增加约 2.48 MiB，在途峰值低于预算。后续作业反复异常退出，稳定性仍未验收通过。"
+    },
+    {
+      "id": "DSV41-006",
+      "passed": false,
+      "script": "acceptance/scripts/ledger.py",
+      "evidence": "experiments/round-001/ledger.json",
+      "detail": "17 次正式启动中 8 次异常、1 次无配对，余下 8 次组成两对 AA 和两对有效性能比较。暂测增量及累计中位数均为 +0.558126%，距总目标约 9.442 个百分点。尚缺 AC、CA、AC、CA，未触发最终独立确认。"
+    }
+  ]
+}

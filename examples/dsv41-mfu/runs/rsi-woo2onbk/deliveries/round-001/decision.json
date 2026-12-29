@@ -1,0 +1,91 @@
+{
+  "completed": false,
+  "summary": "接受首轮默认 0.25 GiB 的 FSDP 参数预取优化，将该完整版本作为下一轮父版 P。独立复算六对真实八卡测量，整网 MFU 相对 B0 提升 1.071565%，超过 0.5% 小轮门槛和 0.432464% 噪声带。距 10% 总目标仍差 8.928435 个百分点，尚未触发最终独立确认。采纳 R1-01，补充配方回归测试。下一轮优先验证原生 Indexer KL 重复收集及精度转换的优化机会。",
+  "acceptance_review": {
+    "objective_covered": true,
+    "summary": "原始目标、需求登记表和交付要求一致，九项有效需求覆盖目标网络、真实八卡联合图训练、精度与资源、分轮收益、累计收益及最终独立确认。本轮九项阶段条件通过。公开快照缺少可直接核验的上游提交号，版本身份以源码摘要及交付差异核实。历史 SIGKILL 来源仍未查明，恢复后的完整测量满足本轮稳定性要求。累计收益尚未达到总目标，阶段通过不能作为最终完成依据。",
+    "checks": [
+      {
+        "id": "DSV41-001",
+        "passed": true,
+        "evidence": "独立核对 public/baseline/、project/、candidate.patch 和 evidence/freeze.json，原始 2648 个文件摘要为 51453b83ea771d71fa68a4d91ef26a0bd056e2e62e9b297734404940b16adc6a。acceptance/scripts/baseline.py 和 evidence/f167d032613d814e3f39 的资产、解析配置、逐卡记录及退出状态证明八卡 Ascend910_9362 完成 30 步。确认四层、宽度 5120、序列长 4096、16 路由专家、Top-6、一个共享专家及规定并行布局。f5c641761f9eae764113 和 07725a0e82d067a10e37 的失败日志支持共同采用 native mHC post 和持续输出有效 token 掩码。复算初测稳态步时为 3.076396 秒，每卡约 1327.20 个有效 token/s。"
+      },
+      {
+        "id": "DSV41-002",
+        "passed": true,
+        "evidence": "核对 acceptance/scripts/train.py、graph.py、workload.py 与 project/hyper_parallel/trainer/text_trainer.py 的实际调用路径。evidence/a9f12716f8e69b07b0c9、graph_B0.json、workload.json 显示每卡首次编译一次、联合图执行 60 次、更新 30 次，full AC 有 2470 个重算节点，FSDP 分片参数 102 个，分桶 Pass 未实际成桶，B0 两项重叠关闭。确认四层 EP 替换、学习路由、共享专家、压缩布局、Engram 和辅助损失执行。正式窗口有效监督量均为 653279，现有 FLOPs 估算覆盖不足，采用同工作量同算力的窗口总耗时反比计算相对 MFU 合理。"
+      },
+      {
+        "id": "DSV41-003",
+        "passed": true,
+        "evidence": "核对 acceptance/scripts/timeline.py、mechanism.py、consumer.py 和 evidence/hypothesis.md、screens.json、overlap.md。由 40a92f74b06623e0132c/timeline 的八卡第 8、9 步记录复算，参数收集、梯度归约和 EP 暴露中位数分别为 194.653、62.287、44.475 毫秒。初测达到小轮门槛约需节省 15.305 毫秒/步，总目标对应 2.796724 秒/步。已有独立筛选显示梯度提前归约短测收益约 0.33%，1 GiB 预取存在可复现梯度差异，选择较小预算具有实测依据。"
+      },
+      {
+        "id": "DSV41-004",
+        "passed": true,
+        "evidence": "evidence/Prefetch.yaml.diff 相对 B0 仅打开 fsdp_allgather_prefetch。核对 7d253b96013e033f19a0 的 FX 通信记录、时间线和 graph_Prefetch.json，每微批前向提前 84 次、反向提前 88 次，峰值在途 188907520 B，低于 268435456 B 预算。专家 down_proj 收集暴露中位数由 18.523 降至 5.465 毫秒。4b85997ebec7f6f27888 的测试覆盖预算不足、未知大小及关闭路径。独立复算六对正式收益中位数为 1.071565%，高于 0.5% 和噪声带，两种次序均为正，正确性及资源条件同时通过。"
+      },
+      {
+        "id": "DSV41-005",
+        "passed": true,
+        "evidence": "核对 acceptance/scripts/observe.py、accuracy.py、replicas.py 与 evidence/calibrate.json、tolerance.json、accuracy.json、replicas.json。比较 395c5793359d6ca88209、46dbf133cfab15afdbb0 和 d33f6b88ad2a2af79f4a 的逐卡记录，八卡各 60 个微批的输入、边界、掩码及路由工作量一致。30 步审计最大归一化损失绝对差为 9.581187e-7，低于 8e-6，梯度范数一致。前四步抽查 34 个代表参数的梯度、更新和优化器状态样本一致，跨卡副本及分片检查通过。最坏卡峰值从 17570478080 增至 17573078016 B，增加约 2.48 MiB，预算及设备容量充足。4b85997ebec7f6f27888 的 79 项回归通过，恢复后完整作业正常退出。"
+      },
+      {
+        "id": "DSV41-006",
+        "passed": true,
+        "evidence": "依据 evidence/launches.json、ledger.json、series.json、verdict.json 和逐作业 r0 至 r7 记录，独立按第 11 至 30 步的八卡最大完整步时复算。两对 AA 变化为 −0.101241%、−0.432464%，六对收益依次为 +1.207110%、−0.090859%、+0.936021%、+1.406049%、+1.216361%、+0.554420%。首轮 P=B0，增量与直接累计收益均为 1.071565%，AC、CA 中位数分别为 1.207110%、0.554420%。按正式基线参考步时 3.088334 秒折算，距总目标仍需节省约 248.015 毫秒/步。本阶段累计报告完整，独立确认尚未触发。"
+      },
+      {
+        "id": "DSV41-007",
+        "passed": true,
+        "evidence": "核对 acceptance/scripts/ledger.py、measure.py、series.py、verdict.py、test_ledger.py 和 evidence/history/launches.json、resume/offline.json、resume/portable.json。原 17 次正式启动复算为 8 次异常、1 次孤立成功和 8 次有效配对成员，保留了 49a50989e3ae60f1f65b 已完成 30 步但外层退出失败的反例。原两对性能结果与噪声均可复现。追加批次未完成时判定失败，完整批次四个入口结果一致，23 个隔离反例通过，启动顺序及排除依据可由交付内记录复核。"
+      },
+      {
+        "id": "DSV41-008",
+        "passed": true,
+        "evidence": "核对 acceptance/scripts/resource_drift.py、interruptions.py 及 evidence/resume/steps.csv、drift.json、resources.md、interruptions.json。6239d38edeeeb1457664 的 rank 0 在第 19、20、30 步 reserved 均为 19960692736 B，可用量依次为 38906294272、35976216576、35298557952 B。历史慢步和负收益对均保留。八次正式 SIGKILL 和一次诊断异常的外部来源未获证实。恢复后的 AC、CA、AC、CA 共八次作业保持原配置，均八卡完成 30 步并正常退出，未发现实质环境变化或分配重试。合并全部有效配对后满足阶段门槛。"
+      },
+      {
+        "id": "DSV41-009",
+        "passed": true,
+        "evidence": "核对 acceptance/scripts/separate.py、evidence/resume/separation.json、budget.md 以及 7d253b96013e033f19a0 和 11f1ab197bc04d0d024a 的图与设备时间线。九个新增锚点对应四层前反向 gate_up_proj 和前向 lm_head。反向 gate_up 暴露由 19.139 降至 6.215 毫秒，前向输出投影由 8.091 变为 8.141 毫秒。576 MiB 可容纳合计 566231040 B 的专家权重且排除 661913600 B 输出权重，属于可验证的离线分离假设。原 0.25 GiB 候选已通过，按本项条件无需额外接受替代优化。1 GiB 的梯度失败记录已保留。"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "id": "R1-01",
+      "accept": true,
+      "reason": "核对 tests/ut/models/test_deepseek_v41_recipes.py 的 _load_recipe，当前仅比较 accelerator、plan_overrides 和 ops。夹具确实不能发现专家数、预取开关或持续输出掩码发生回退。小模型系统测试也未覆盖目标配方及交替补齐情形。该缺口需要补充自动化回归，现有八卡实测仍足以支持首轮性能收益。"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "DSV41-010",
+      "description": "为 hyper_parallel/compile/examples/dsv41_graph/train_demo_graph_muon.yaml 增加针对实际训练配方及辅助掩码稳定性的 CPU 回归测试，覆盖当前配方单测遗漏的字段和交替补齐输入。",
+      "acceptance_criteria": [
+        "从实际训练示例 YAML 解析配置，核对全局路由专家数为 16、参数预取开启、梯度归约重叠关闭及 emit_token_valid_mask 开启。保留已有 EP 替换和后端检查。",
+        "使用该配方对应的 collator 和 DeepSeek V4.1 运行时输入处理路径，连续交替输入自然对齐、文档内补齐和仅行尾补齐的批次。每批均应产生 kl_token_valid_mask 和 router_token_mask，类型与形状正确，真实 token 有效，补齐处为 false，图输入结构及守卫保持一致。",
+        "验证专家数回退、预取关闭、梯度重叠误开和掩码不再持续输出等独立反例能够被测试发现。提供测试源码、执行配置、结果及退出状态，既有相关单测继续通过。该测试补充不单独增加性能门槛。"
+      ],
+      "sources": [
+        "R1-01"
+      ]
+    },
+    {
+      "id": "DSV41-011",
+      "description": "完成第二项可归因的整图训练优化。本项固定父版 P 为首轮已接受的 0.25 GiB 参数预取完整版本，源码摘要 b6b43ca98dc1b95911a22b1df4336439b3c71078d2384c2f4f7ac215bb2b608c，差异见首轮 candidate.patch、evidence/B0.diff 和 Prefetch.yaml.diff。保持四层、宽度 5120、序列长 4096、16 路由专家、Top-6、BF16、full AC、八卡 FSDP4+TP2/SP+EP2 及共同适配。该版相对 B0 的六对收益中位数为 1.071565%，噪声为 0.432464%，精度及资源回归通过。优先依据首轮 7d253b96013e033f19a0 的 FX 图与慢卡时间线，验证 hyper_parallel/components/ops/impl/dsa/indexer_kl.py 中 _SharedCompressedIndexerKLLoss.forward 的重复键收集及精度转换能否减少大中间张量读写。若实测机会不足，转向 sparse_attention.py 的 reference_sparse_attention 中 FP32 softmax 后去除 sink 列及转换精度的路径，或有更强实测依据的等价实现。",
+      "acceptance_criteria": [
+        "保留首轮 B0、已接受 P 的可恢复差异、正式配对原始记录及排除依据，复核历史增量。分别冻结本轮 P 和 C，调整首轮脚本中固定源码摘要、14066 节点及尚未触发确认的特定判定，使其能够验证本轮实际版本、合法图变化和独立确认状态，同时继续拒绝错误版本、缺失样本及异常退出。",
+        "从已接受 P 的 fx_FsdpOverlapPass.jsonl.gz 中核对节点 2679、2708 附近的 index_select、转换链和实际分块次数。结合第 8、9 步慢卡及其他 rank 的设备记录，补足必要的独立 Prof，区分 GatherV3、转换、重算、通信重叠和其他等待。按关键路径区间并集估计可节省时间，依据本轮 P 实测步时 T 核算 T×0.005/1.005，不能将筛选后的长 kernel 时长直接视为可节省时间。",
+        "优先检验紧凑键张量在受限内存条件下提前转换一次并跨分块复用，或等价收集与转换融合。核对 _sparse_lightning_indexer_kl_loss_grad.py 的 gather_selected_keys、gather_selected_keys_fp32 及现有容量判断，比较变换前后的真实 kernel、转换次数、中间读写、存活区间及慢卡暴露时间。验证不适合提前转换时的安全行为，覆盖重复索引、负索引、全无效行、尾块、文档隔离、TP 归约、教师分支和键梯度累积语义。",
+        "若主方案未命中、收益上限不足或精度与显存不满足要求，保留反证并转向备选。稀疏注意力备选须核对 _softmax_24、slice_189、_to_copy_335 等对应链及设备实际物化，保持 FP32 softmax、可学习 sink、有效位置去重、矩阵乘精度及反向梯度。其他替代方案提供同等强度的机制与边界证据。只需交付一项通过验收的可归因优化，紧耦合改动给出消融依据。",
+        "在完整候选上按既有条件重做八卡训练语义、数值、分布式一致性及显存回归，核实预取仍实际生效且在途预算满足。沿用冻结的精度判据，检查全部训练分支、有效更新、各卡峰值和最坏卡余量，保留项目回归测试及完整退出状态。",
+        "在真实八卡无 Prof 的正式测量中，分别以 P/P 和 B0/B0 校准对应噪声，独立完成 P/C 增量及 B0/C 直接累计对照。按既定窗口、顺序、追加批次及全部有效配对规则计算未舍入收益。本项 C 相对固定 P 的整网 MFU 提升至少 0.5%，严格超过相应噪声带且两种次序中位收益均为正。不通过的候选保留失败记录并在本轮修复或更换方案。",
+        "报告相对 B0 的累计收益、是否显著回退、距 10% 的时间及收益差距。累计达到 10% 时冻结最终版本，以全新独立进程重做 B0/B0 和 B0/C 确认，按原总目标及噪声条件判定。后续本项核对本次固定父版的原始证据、版本链和当前回归，影响既有收益的修改须重测相关比较。"
+      ],
+      "sources": []
+    }
+  ],
+  "constraints": []
+}

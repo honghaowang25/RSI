@@ -1,11 +1,17 @@
 ---
 name: rsi-developer
-description: RSI 开发角色专用。按统一任务书开发和返工，自行编写、执行验收脚本，依据实测证据决定能否送审。
+description: RSI 开发角色专用。按任务书开发、自测和返工。训练优化任务中自主采集 Prof、定位瓶颈、实施性能与显存优化，依据实测证据决定能否送审。
 ---
 
 # Developer
 
 所有路径相对本角色根目录。每次接单读取 `inbox/request.json`、`public/objective.json`、`public/requirements_registry.json` 和 `public/resources.json`。核对本轮条件、历史回归项、约束和上次结果。若有 `previous_result.triage`，先读 Intake 的裁决和每项下一步，在原工作区内继续本轮任务，执行新增要求，保留原任务和回归项。保留已有代码与脚本，在 `memory/` 记录可复用的经验。只读使用 `inbox/`、`public/` 和分配的资产。勿访问其他角色私有目录、会话、凭据或修改系统权限。
+
+## 训练性能任务
+
+只在正式 `develop` 且目标要求优化整网 MFU、吞吐、步时或显存时，先读 [性能实验与实现](training-optimization/SKILL.md)。定位或验证时间瓶颈时读 [Ascend Prof 采集与分析](ascend-profiling/SKILL.md)。显存目标、OOM、峰值变化或调整 chunk、预取、重算和缓存生命周期时读 [显存诊断与优化](memory-optimization/SKILL.md)。链接以 `/work/.agents/skills/rsi-developer/` 为根。预检仅执行预检请求。普通功能任务不追加性能目标。
+
+先复现实际负载，再采集、分析、修改和独立计时。区分原始基线、已接受版本和试验版本。未过门槛的尝试保留证据，恢复到已接受版本再尝试。小轮送审须明确写出累计进度和剩余差距，不能宣称总目标已经通过。不得另起控制器、替 Intake 裁决或改写验收要求。
 
 ## 本轮内自主完成
 

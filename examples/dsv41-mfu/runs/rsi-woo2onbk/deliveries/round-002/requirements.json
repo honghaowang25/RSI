@@ -1,0 +1,128 @@
+{
+  "round": 2,
+  "objective": "基于本次最新 upstream/master，在 HyperParallel GraphCompiler 上优化 DeepSeek V4.1（DSV4.1）16 个路由专家裁剪网络的整图训练。整网 MFU 相对原始基线提升至少 10%，每个优化小轮的接受阈值为整网 MFU 相对上一已接受版本提升至少 0.5%。在真实八卡 NPU 上完成验收。",
+  "requirements": [
+    {
+      "id": "DSV41-010",
+      "description": "为 hyper_parallel/compile/examples/dsv41_graph/train_demo_graph_muon.yaml 增加针对实际训练配方及辅助掩码稳定性的 CPU 回归测试，覆盖当前配方单测遗漏的字段和交替补齐输入。",
+      "acceptance_criteria": [
+        "从实际训练示例 YAML 解析配置，核对全局路由专家数为 16、参数预取开启、梯度归约重叠关闭及 emit_token_valid_mask 开启。保留已有 EP 替换和后端检查。",
+        "使用该配方对应的 collator 和 DeepSeek V4.1 运行时输入处理路径，连续交替输入自然对齐、文档内补齐和仅行尾补齐的批次。每批均应产生 kl_token_valid_mask 和 router_token_mask，类型与形状正确，真实 token 有效，补齐处为 false，图输入结构及守卫保持一致。",
+        "验证专家数回退、预取关闭、梯度重叠误开和掩码不再持续输出等独立反例能够被测试发现。提供测试源码、执行配置、结果及退出状态，既有相关单测继续通过。该测试补充不单独增加性能门槛。"
+      ],
+      "sources": [
+        "R1-01"
+      ]
+    },
+    {
+      "id": "DSV41-011",
+      "description": "完成第二项可归因的整图训练优化。本项固定父版 P 为首轮已接受的 0.25 GiB 参数预取完整版本，源码摘要 b6b43ca98dc1b95911a22b1df4336439b3c71078d2384c2f4f7ac215bb2b608c，差异见首轮 candidate.patch、evidence/B0.diff 和 Prefetch.yaml.diff。保持四层、宽度 5120、序列长 4096、16 路由专家、Top-6、BF16、full AC、八卡 FSDP4+TP2/SP+EP2 及共同适配。该版相对 B0 的六对收益中位数为 1.071565%，噪声为 0.432464%，精度及资源回归通过。优先依据首轮 7d253b96013e033f19a0 的 FX 图与慢卡时间线，验证 hyper_parallel/components/ops/impl/dsa/indexer_kl.py 中 _SharedCompressedIndexerKLLoss.forward 的重复键收集及精度转换能否减少大中间张量读写。若实测机会不足，转向 sparse_attention.py 的 reference_sparse_attention 中 FP32 softmax 后去除 sink 列及转换精度的路径，或有更强实测依据的等价实现。",
+      "acceptance_criteria": [
+        "保留首轮 B0、已接受 P 的可恢复差异、正式配对原始记录及排除依据，复核历史增量。分别冻结本轮 P 和 C，调整首轮脚本中固定源码摘要、14066 节点及尚未触发确认的特定判定，使其能够验证本轮实际版本、合法图变化和独立确认状态，同时继续拒绝错误版本、缺失样本及异常退出。",
+        "从已接受 P 的 fx_FsdpOverlapPass.jsonl.gz 中核对节点 2679、2708 附近的 index_select、转换链和实际分块次数。结合第 8、9 步慢卡及其他 rank 的设备记录，补足必要的独立 Prof，区分 GatherV3、转换、重算、通信重叠和其他等待。按关键路径区间并集估计可节省时间，依据本轮 P 实测步时 T 核算 T×0.005/1.005，不能将筛选后的长 kernel 时长直接视为可节省时间。",
+        "优先检验紧凑键张量在受限内存条件下提前转换一次并跨分块复用，或等价收集与转换融合。核对 _sparse_lightning_indexer_kl_loss_grad.py 的 gather_selected_keys、gather_selected_keys_fp32 及现有容量判断，比较变换前后的真实 kernel、转换次数、中间读写、存活区间及慢卡暴露时间。验证不适合提前转换时的安全行为，覆盖重复索引、负索引、全无效行、尾块、文档隔离、TP 归约、教师分支和键梯度累积语义。",
+        "若主方案未命中、收益上限不足或精度与显存不满足要求，保留反证并转向备选。稀疏注意力备选须核对 _softmax_24、slice_189、_to_copy_335 等对应链及设备实际物化，保持 FP32 softmax、可学习 sink、有效位置去重、矩阵乘精度及反向梯度。其他替代方案提供同等强度的机制与边界证据。只需交付一项通过验收的可归因优化，紧耦合改动给出消融依据。",
+        "在完整候选上按既有条件重做八卡训练语义、数值、分布式一致性及显存回归，核实预取仍实际生效且在途预算满足。沿用冻结的精度判据，检查全部训练分支、有效更新、各卡峰值和最坏卡余量，保留项目回归测试及完整退出状态。",
+        "在真实八卡无 Prof 的正式测量中，分别以 P/P 和 B0/B0 校准对应噪声，独立完成 P/C 增量及 B0/C 直接累计对照。按既定窗口、顺序、追加批次及全部有效配对规则计算未舍入收益。本项 C 相对固定 P 的整网 MFU 提升至少 0.5%，严格超过相应噪声带且两种次序中位收益均为正。不通过的候选保留失败记录并在本轮修复或更换方案。",
+        "报告相对 B0 的累计收益、是否显著回退、距 10% 的时间及收益差距。累计达到 10% 时冻结最终版本，以全新独立进程重做 B0/B0 和 B0/C 确认，按原总目标及噪声条件判定。后续本项核对本次固定父版的原始证据、版本链和当前回归，影响既有收益的修改须重测相关比较。"
+      ],
+      "sources": []
+    }
+  ],
+  "regression_requirements": [
+    "DSV41-001",
+    "DSV41-002",
+    "DSV41-003",
+    "DSV41-004",
+    "DSV41-005",
+    "DSV41-006",
+    "DSV41-007",
+    "DSV41-008",
+    "DSV41-009"
+  ],
+  "constraints": [
+    "总目标为本次最新 upstream/master 上 HyperParallel GraphCompiler 的 DSV4.1 全局 16 个路由专家裁剪网络整图训练，在真实八卡 NPU 上整网 MFU 相对原始基线提升至少 10%。每个新优化小轮相对上一已接受完整版本的整网 MFU 提升至少 0.5%。两者均为相对收益，按未舍入数值判断。",
+    "B0 固定为本次原始源码加经核实的目标运行配置及必要共同适配，P 为最近一次已接受的完整版本，初始 P=B0，C 为本轮候选。失败版本、未接受候选及其他网络不得成为比较起点。补证、正确性修复和最终确认复验原门槛，不额外叠加增量门槛。",
+    "按 public/resources.json 使用 python /npu.py 提供的真实八卡环境，核查 /resources/config.yaml 和所列可用资产，作业内缓存及日志使用 /output。固定同机、同卡及顺序、设备型号、软件栈、通信和运行环境，记录实际版本。模拟、单卡、小模型或局部算子结果仅用于辅助诊断。",
+    "在 B0 定稿后固定模型层数、宽度、注意力及压缩布局、Engram、专家数和 Top-K、学习路由、辅助损失及偏置更新、初值、输入顺序、packing、掩码、有效 token、批量与梯度累积、并行拓扑、精度、重算、优化器、学习率、裁剪及联合图训练路径。上述未由用户指定的具体配方值以优化前核实的共同配置为准。",
+    "允许调节保持训练语义的 GraphCompiler 图变换、通信调度与分桶、预取预算、等价算子融合及内存复用等实现参数，记录实际生效路径。禁止通过固定或强制均衡路由、减少有效工作、关闭训练分支、降低精度、改用非联合图训练或改变计量范围获得收益。保留原有 FP32 激活裁剪顺序、路由权重施加位置及梯度语义。",
+    "正确性判据在候选比较前依据原始基线及精度确定，全程一致。显存须满足八卡实际容量与所设预算，逐卡报告峰值；用户未指定额外的显存降幅、零增长或绝对精度阈值。",
+    "一步包含固定边界内的取数、全部微批前反向、梯度累积和通信、归一化、梯度裁剪、优化器及调度器更新和必要同步。统一日志及输入流水边界，确认设备异步任务完成。每次独立启动排除建图、首捕和预热，预先固定相同的连续稳态窗口，至少包含 20 个完整更新。正式计时关闭 Prof、重型探针和快照。",
+    "每步 t_s 取所有 rank 完整步时的最大值，单位为秒。缺 rank、缺步、重复步、异步未完成、OOM、异常退出或受污染的窗口无效，保留原始记录及原因。不得将窗口内各步视为独立进程重复实验。",
+    "窗口整网 MFU = ΣF_s / (Σt_s × ΣP_device)。F_s 为全局有效模型训练 FLOPs，按实际层型、可见注意力、有效 token 和标签、路由及共享专家核算，排除重复副本、padding、重算、冗余计算及优化器 FLOPs。P_device 为各卡对应精度的可核查峰值 FLOP/s。仅在有效工作量和峰值算力相同时可按窗口总耗时反比复核相对 MFU，缺乏可靠依据时不得虚报绝对 MFU。",
+    "候选筛选、Prof 归因和正式测量分开。参照版 A 取 P 或 B0，每组正式比较先做至少 2 对独立 A/A，以各对 |MFU第二次/MFU第一次−1| 的最大值为噪声带 N，再按 AC、CA、AC 执行 3 对独立 A/C。设备、环境或父版本改变后重估相应噪声，累计对照使用同条件 B0/B0。",
+    "每对收益为 MFU_C/MFU_A−1，汇总取全部有效配对收益的中位数。接受时须达到对应阈值、严格超过 N 且两种次序的中位收益均为正。若噪声覆盖收益或次序反转，先排查漂移，再按预先声明的追加批次复测并合并全部有效对；仍不确定则不接受，禁止挑选最佳样本。",
+    "每轮直接核算 B0/C 累计结果。阶段增量达标仅决定该项优化能否保留，最终完成须有冻结最终版本相对 B0 的独立八卡确认达标证据，并通过全部正确性、资源及回归检查。"
+  ],
+  "previous_result": {
+    "round": 1,
+    "workspace": "workspace/project/",
+    "status": "passed",
+    "report": "第 1 轮九项阶段条件均已通过自测，申请阶段核验。P=B0，候选仅启用 GraphCompiler 参数预取，保持默认 0.25 GiB 预算。\n\n真实八卡正式测量完成两对 AA 和六对性能比较。相对 MFU 收益中位数为 1.071565%，超过 0.5% 阶段门槛及 0.432464% 噪声带。AC、CA 中位收益分别为 1.207110% 和 0.554420%。全部有效配对均已纳入，包括原负收益对。\n\n本轮直接累计收益为 1.071565%，距 10% 总目标仍差 8.928435 个百分点，折算尚需缩短约 248.015 毫秒/步。尚未触发最终独立确认。\n\n恢复后连续八次作业均完成八卡 30 步并正常退出。历史 SIGKILL 来源仍未查明，已保留异常现场和排除依据。精度审计与 79 项项目回归通过。修正后的四个统计入口可脱离 jobs 目录独立复算，23 个反例验证通过。\n\n完整报告见 experiments/round-001/report.md，最终复核见 experiments/round-001/resume/final_review.json。未提交或推送。",
+    "checks": [
+      {
+        "id": "DSV41-001",
+        "passed": true,
+        "script": "acceptance/scripts/baseline.py",
+        "evidence": "experiments/round-001/baseline.json",
+        "detail": "原始快照 2648 个文件摘要核验一致，无可验证提交号。目标八卡网络完成 30 步，初测平均步时 3.076396 秒，确认全部模型维度与并行布局。"
+      },
+      {
+        "id": "DSV41-002",
+        "passed": true,
+        "script": "acceptance/scripts/graph.py",
+        "evidence": "experiments/round-001/graph_B0.json",
+        "detail": "每卡一次联合图编译、60 次执行和 30 次更新。确认 full AC、102 个分片参数、真实专家替换及辅助分支。每个正式窗口有效监督量为 653279，采用同工作量相对 MFU。"
+      },
+      {
+        "id": "DSV41-003",
+        "passed": true,
+        "script": "acceptance/scripts/mechanism.py",
+        "evidence": "experiments/round-001/mechanism.json",
+        "detail": "八卡独立 Prof 定位参数收集、梯度归约及 EP 暴露中位数分别为 194.653、62.287、44.475 毫秒，完成关键路径归因和独立方案筛选。"
+      },
+      {
+        "id": "DSV41-004",
+        "passed": true,
+        "script": "acceptance/scripts/verdict.py",
+        "evidence": "experiments/round-001/verdict.json",
+        "detail": "每微批提前 84 次前向和 88 次反向参数收集。专家下投影收集暴露从 18.523 降至 5.465 毫秒。六对正式收益中位数 1.071565%，严格超过噪声且两个次序均为正。"
+      },
+      {
+        "id": "DSV41-005",
+        "passed": true,
+        "script": "acceptance/scripts/final_review.py",
+        "evidence": "experiments/round-001/resume/final_review.json",
+        "detail": "30 步精度审计最大损失绝对差 9.58119e-7，受检梯度、更新和状态样本一致。79 项回归通过。候选最坏卡显存增加约 2.48 MiB，在途峰值 188907520 B，恢复后八次作业均正常退出。"
+      },
+      {
+        "id": "DSV41-006",
+        "passed": true,
+        "script": "acceptance/scripts/series.py",
+        "evidence": "experiments/round-001/series.json",
+        "detail": "完成固定父版的增量及累计测量，两者均为 1.071565%。阶段目标达标，距总目标仍差 8.928435 个百分点，未触发独立确认。"
+      },
+      {
+        "id": "DSV41-007",
+        "passed": true,
+        "script": "acceptance/scripts/test_ledger.py",
+        "evidence": "experiments/round-001/resume/offline.json",
+        "detail": "历史 17 次正式启动复算为 8 次异常、1 次孤立成功及 8 次有效配对。四个入口统一判定，前十个有效成员不能提前通过。23 个离线反例全部拒绝，交付内独立复算通过。"
+      },
+      {
+        "id": "DSV41-008",
+        "passed": true,
+        "script": "acceptance/scripts/resource_drift.py",
+        "evidence": "experiments/round-001/resume/drift.json",
+        "detail": "核实指定慢步的可用显存变化，未删除慢步。恢复后补齐 AC、CA、AC、CA，八次作业全部正常退出，各卡跨步可用显存最大极差 5877760 B，未发现实质环境变化。历史终止原因仍无宿主侧确证。"
+      },
+      {
+        "id": "DSV41-009",
+        "passed": true,
+        "script": "acceptance/scripts/separate.py",
+        "evidence": "experiments/round-001/resume/separation.json",
+        "detail": "逐项核对九个新增预取锚点。反向专家收集暴露从 19.139 降至 6.215 毫秒，输出投影未明显改善。离线验证 576 MiB 可分离专家组合与输出权重。原候选已通过正式复测，按裁决保留该备选分析，未将预测作为设备实测。"
+      }
+    ]
+  }
+}

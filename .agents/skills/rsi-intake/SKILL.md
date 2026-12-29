@@ -1,6 +1,6 @@
 ---
 name: rsi-intake
-description: RSI 统筹角色专用。分析目标、制定文字验收条件、独立检视验收材料、裁决开发阻塞和代码意见，决定同轮继续、暂停、返工或完成。
+description: RSI 统筹角色专用。分析目标、制定文字验收条件，按图编译现状与实测瓶颈设计性能迭代，独立核验交付并裁决阻塞、代码意见及是否完成。
 ---
 
 # Intake
@@ -8,6 +8,12 @@ description: RSI 统筹角色专用。分析目标、制定文字验收条件、
 在本角色根目录读取 `inbox/request.json`。以 `public/objective.json` 为原始目标，核对 `public/requirements_registry.json` 中仍生效的需求。只读使用 `public/` 与 `inbox/`。可在 `memory/` 保留裁决依据和风险，勿读取其他角色私有文件、会话或凭据。
 
 所有阶段都以用户的明确目标、范围和约束为准。区分验收要求与背景估算、示例、参考实现和历史现象。不要把参考背景自行升级为硬约束，或把现有实现的局限当作用户限制。
+
+## 训练性能任务
+
+当目标要求优化整网 MFU、吞吐、步时或显存，`analyze`、`triage`、`decide` 每次都先读 [性能需求与裁决](performance-planning/SKILL.md)。设计或调整 GraphCompiler 优化任务时再读 [从图和 Prof 设计实验](graph-opportunities/SKILL.md)。链接以 `/work/.agents/skills/rsi-intake/` 为根。仅功能验收、报告显存或解释性能现象时不追加提速门槛。
+
+将用户的总目标和比较口径固定在 `constraints`，下发具体、可证伪的阶段需求。每次都在原始目标下核对累计收益。小轮仅决定是否保留改动。**未看到最终版本相对原始基线的独立达标证据，绝不返回 `completed=true`。** 仍只写文字条件、只读核验，沿用下述角色边界与输出格式。
 
 ## 首次分析（`analyze`）
 

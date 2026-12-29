@@ -1,0 +1,756 @@
+{
+  "comparisons": {
+    "increment": {
+      "noise": 0.0023780462537257296,
+      "gain": 0.08551471888309892,
+      "by_order": {
+        "AC": 0.08637282976474292,
+        "CA": 0.08537940451995119
+      },
+      "time_gate": true,
+      "extra": false,
+      "complete": true,
+      "initial_gain": 0.08551471888309892,
+      "initial_orders": {
+        "AC": 0.08637282976474292,
+        "CA": 0.08537940451995119
+      },
+      "plan": [
+        "AA",
+        "AA",
+        "AC",
+        "CA",
+        "AC"
+      ],
+      "missing": [],
+      "pairs": [
+        {
+          "order": "AA",
+          "jobs": [
+            "a059c15aa379f45048ff",
+            "f6246d9f8a1d525bea31"
+          ],
+          "ratio": -0.00016416678866060241,
+          "ref_s": 3.0761528317,
+          "other_s": 3.0766579167500003
+        },
+        {
+          "order": "AA",
+          "jobs": [
+            "13fb34de11f2a13eb616",
+            "94304f739edc810cdccb"
+          ],
+          "ratio": 0.0023780462537257296,
+          "ref_s": 3.05736454235,
+          "other_s": 3.05011123675
+        },
+        {
+          "order": "AC",
+          "jobs": [
+            "1f6dab607100bd34fab5",
+            "1a931c31a1e81e8f7c6c"
+          ],
+          "ratio": 0.08551471888309892,
+          "ref_s": 3.0602594083500003,
+          "other_s": 2.8191781789
+        },
+        {
+          "order": "CA",
+          "jobs": [
+            "3f2ef0895aea55af0d29",
+            "c9e9351fd30441ca0c39"
+          ],
+          "ratio": 0.08537940451995119,
+          "ref_s": 3.05142312955,
+          "other_s": 2.8113884572
+        },
+        {
+          "order": "AC",
+          "jobs": [
+            "78a7d9dedb28c04941ca",
+            "ed58092ad3e2c573de3f"
+          ],
+          "ratio": 0.08723094064638692,
+          "ref_s": 3.06719204315,
+          "other_s": 2.82110444845
+        }
+      ]
+    },
+    "cumulative": {
+      "noise": 0.0031086600965505307,
+      "gain": 0.1015531471631248,
+      "by_order": {
+        "AC": 0.09787685606102925,
+        "CA": 0.10183441191434861
+      },
+      "time_gate": true,
+      "extra": false,
+      "complete": true,
+      "initial_gain": 0.1015531471631248,
+      "initial_orders": {
+        "AC": 0.09787685606102925,
+        "CA": 0.10183441191434861
+      },
+      "plan": [
+        "AA",
+        "AA",
+        "AC",
+        "CA",
+        "AC"
+      ],
+      "missing": [],
+      "pairs": [
+        {
+          "order": "AA",
+          "jobs": [
+            "dd2ad1ab9b71dcfd5f72",
+            "f4ff4afcf5f6b339d8ca"
+          ],
+          "ratio": -0.0031086600965505307,
+          "ref_s": 3.0905620409,
+          "other_s": 3.1001995074
+        },
+        {
+          "order": "AA",
+          "jobs": [
+            "74b78a3209d5d9e168ef",
+            "2bd1336639dc33d60c8b"
+          ],
+          "ratio": 0.0007373675815811609,
+          "ref_s": 3.08584059825,
+          "other_s": 3.083566876
+        },
+        {
+          "order": "AC",
+          "jobs": [
+            "ed5c7d82c3234e207dd1",
+            "a4b1b38c1add669d97d6"
+          ],
+          "ratio": 0.1015531471631248,
+          "ref_s": 3.0999207041999997,
+          "other_s": 2.8141363058
+        },
+        {
+          "order": "CA",
+          "jobs": [
+            "b0e31237dc53a79ead36",
+            "ce317c872c6d289f9419"
+          ],
+          "ratio": 0.10183441191434861,
+          "ref_s": 3.09232847,
+          "other_s": 2.80652740245
+        },
+        {
+          "order": "AC",
+          "jobs": [
+            "3ace6c587bb252c8a656",
+            "762ff66e41fef31ac22b"
+          ],
+          "ratio": 0.0942005649589337,
+          "ref_s": 3.0860017418999997,
+          "other_s": 2.8203254876
+        }
+      ],
+      "reference_seconds": 3.09232847,
+      "target_seconds": 2.8112076999999998,
+      "equivalent_seconds": 2.807244006304917,
+      "gap_seconds": 0,
+      "gap_gain": 0
+    },
+    "confirmation": {
+      "noise": 0.006012122690046362,
+      "gain": 0.09922189576516782,
+      "by_order": {
+        "AC": 0.0978028390085448,
+        "CA": 0.10204796486328616
+      },
+      "time_gate": true,
+      "extra": false,
+      "complete": true,
+      "initial_gain": 0.09922189576516782,
+      "initial_orders": {
+        "AC": 0.0978028390085448,
+        "CA": 0.10204796486328616
+      },
+      "plan": [
+        "AA",
+        "AA",
+        "AC",
+        "CA",
+        "AC"
+      ],
+      "missing": [],
+      "pairs": [
+        {
+          "order": "AA",
+          "jobs": [
+            "599705a130cc242bd19d",
+            "ba23f21f2a6ab88d542d"
+          ],
+          "ratio": -0.006012122690046362,
+          "ref_s": 3.0860487505,
+          "other_s": 3.10471467605
+        },
+        {
+          "order": "AA",
+          "jobs": [
+            "76447cbbaabc1d204ec2",
+            "0958042e46f200590919"
+          ],
+          "ratio": 0.0007389722708761592,
+          "ref_s": 3.08728764405,
+          "other_s": 3.0850079087499997
+        },
+        {
+          "order": "AC",
+          "jobs": [
+            "7cd5ec3907f3197cee4b",
+            "1ec76a22db619585ebe0"
+          ],
+          "ratio": 0.09638378225192179,
+          "ref_s": 3.0878072323000003,
+          "other_s": 2.81635617225
+        },
+        {
+          "order": "CA",
+          "jobs": [
+            "7dbf1da03ded59f73896",
+            "1609b9c497a81b84698c"
+          ],
+          "ratio": 0.10204796486328616,
+          "ref_s": 3.0935141069,
+          "other_s": 2.80705940715
+        },
+        {
+          "order": "AC",
+          "jobs": [
+            "e1fb004f5f9664ba44c8",
+            "eec17424f3fb42349ada"
+          ],
+          "ratio": 0.09922189576516782,
+          "ref_s": 3.08447683725,
+          "other_s": 2.80605476395
+        }
+      ],
+      "reference_seconds": 3.0878072323000003,
+      "target_seconds": 2.8070974839090908,
+      "equivalent_seconds": 2.8090845389779826,
+      "gap_seconds": 0.001987055068891852,
+      "gap_gain": 0.0007781042348321832
+    }
+  },
+  "jobs": [
+    "a059c15aa379f45048ff",
+    "f6246d9f8a1d525bea31",
+    "13fb34de11f2a13eb616",
+    "94304f739edc810cdccb",
+    "1f6dab607100bd34fab5",
+    "1a931c31a1e81e8f7c6c",
+    "3f2ef0895aea55af0d29",
+    "c9e9351fd30441ca0c39",
+    "78a7d9dedb28c04941ca",
+    "ed58092ad3e2c573de3f",
+    "dd2ad1ab9b71dcfd5f72",
+    "f4ff4afcf5f6b339d8ca",
+    "74b78a3209d5d9e168ef",
+    "2bd1336639dc33d60c8b",
+    "ed5c7d82c3234e207dd1",
+    "a4b1b38c1add669d97d6",
+    "b0e31237dc53a79ead36",
+    "ce317c872c6d289f9419",
+    "3ace6c587bb252c8a656",
+    "762ff66e41fef31ac22b",
+    "599705a130cc242bd19d",
+    "ba23f21f2a6ab88d542d",
+    "76447cbbaabc1d204ec2",
+    "0958042e46f200590919",
+    "7cd5ec3907f3197cee4b",
+    "1ec76a22db619585ebe0",
+    "7dbf1da03ded59f73896",
+    "1609b9c497a81b84698c",
+    "e1fb004f5f9664ba44c8",
+    "eec17424f3fb42349ada"
+  ],
+  "window_tokens": 653279,
+  "completed": true,
+  "increment_pass": true,
+  "prior_gain": 0.010715654222050564,
+  "significant_regression": false,
+  "remaining_gain": 0.0007781042348321832,
+  "remaining_seconds": 0.001987055068891852,
+  "confirmation_required": true,
+  "confirmed": false,
+  "stage": true,
+  "resources": {
+    "P": {
+      "peak": [
+        {
+          "rank": 0,
+          "allocated": 17555554304,
+          "reserved": 19960692736,
+          "capacity": 65787658240,
+          "margin": 45826965504,
+          "min_free": 34785509376
+        },
+        {
+          "rank": 1,
+          "allocated": 17562166272,
+          "reserved": 19960692736,
+          "capacity": 65796046848,
+          "margin": 45835354112,
+          "min_free": 35297406976
+        },
+        {
+          "rank": 2,
+          "allocated": 17550109696,
+          "reserved": 19960692736,
+          "capacity": 65787658240,
+          "margin": 45826965504,
+          "min_free": 37490683904
+        },
+        {
+          "rank": 3,
+          "allocated": 17568943104,
+          "reserved": 19960692736,
+          "capacity": 65796046848,
+          "margin": 45835354112,
+          "min_free": 35254542336
+        },
+        {
+          "rank": 4,
+          "allocated": 17545427456,
+          "reserved": 19960692736,
+          "capacity": 65787658240,
+          "margin": 45826965504,
+          "min_free": 34937532416
+        },
+        {
+          "rank": 5,
+          "allocated": 17563051520,
+          "reserved": 19960692736,
+          "capacity": 65796046848,
+          "margin": 45835354112,
+          "min_free": 35268943872
+        },
+        {
+          "rank": 6,
+          "allocated": 17560088064,
+          "reserved": 19960692736,
+          "capacity": 65787658240,
+          "margin": 45826965504,
+          "min_free": 37654859776
+        },
+        {
+          "rank": 7,
+          "allocated": 17573078016,
+          "reserved": 19960692736,
+          "capacity": 65796046848,
+          "margin": 45835354112,
+          "min_free": 35273965568
+        }
+      ],
+      "worst": {
+        "rank": 7,
+        "allocated": 17573078016,
+        "reserved": 19960692736,
+        "capacity": 65796046848,
+        "margin": 45835354112,
+        "min_free": 35273965568
+      },
+      "worst_reserved": {
+        "rank": 0,
+        "allocated": 17555554304,
+        "reserved": 19960692736,
+        "capacity": 65787658240,
+        "margin": 45826965504,
+        "min_free": 34785509376
+      },
+      "rates": [
+        {
+          "job": "a059c15aa379f45048ff",
+          "t": 3.0761528317,
+          "effective_labels_s_device": 1327.3052326673837
+        },
+        {
+          "job": "f6246d9f8a1d525bea31",
+          "t": 3.0766579167500003,
+          "effective_labels_s_device": 1327.0873332297642
+        },
+        {
+          "job": "13fb34de11f2a13eb616",
+          "t": 3.05736454235,
+          "effective_labels_s_device": 1335.4618637860124
+        },
+        {
+          "job": "94304f739edc810cdccb",
+          "t": 3.05011123675,
+          "effective_labels_s_device": 1338.6376538681823
+        },
+        {
+          "job": "1f6dab607100bd34fab5",
+          "t": 3.0602594083500003,
+          "effective_labels_s_device": 1334.1985776955514
+        },
+        {
+          "job": "c9e9351fd30441ca0c39",
+          "t": 3.05142312955,
+          "effective_labels_s_device": 1338.0621358146839
+        },
+        {
+          "job": "78a7d9dedb28c04941ca",
+          "t": 3.06719204315,
+          "effective_labels_s_device": 1331.1829492772072
+        }
+      ],
+      "max_errors": {
+        "loss": [
+          1.436297340617898e-06,
+          "13fb34de11f2a13eb616",
+          7,
+          4
+        ],
+        "grad_norm": [
+          0.0,
+          "f6246d9f8a1d525bea31",
+          7,
+          30
+        ]
+      },
+      "delta_c": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "C": {
+      "peak": [
+        {
+          "rank": 0,
+          "allocated": 17555554304,
+          "reserved": 19960692736,
+          "capacity": 65787658240,
+          "margin": 45826965504,
+          "min_free": 43758080000
+        },
+        {
+          "rank": 1,
+          "allocated": 17562166272,
+          "reserved": 19960692736,
+          "capacity": 65796046848,
+          "margin": 45835354112,
+          "min_free": 44240310272
+        },
+        {
+          "rank": 2,
+          "allocated": 17550109696,
+          "reserved": 19960692736,
+          "capacity": 65787658240,
+          "margin": 45826965504,
+          "min_free": 43750047744
+        },
+        {
+          "rank": 3,
+          "allocated": 17568943104,
+          "reserved": 19960692736,
+          "capacity": 65796046848,
+          "margin": 45835354112,
+          "min_free": 44256632832
+        },
+        {
+          "rank": 4,
+          "allocated": 17545427456,
+          "reserved": 19960692736,
+          "capacity": 65787658240,
+          "margin": 45826965504,
+          "min_free": 43976093696
+        },
+        {
+          "rank": 5,
+          "allocated": 17563051520,
+          "reserved": 19960692736,
+          "capacity": 65796046848,
+          "margin": 45835354112,
+          "min_free": 44274192384
+        },
+        {
+          "rank": 6,
+          "allocated": 17560088064,
+          "reserved": 19960692736,
+          "capacity": 65787658240,
+          "margin": 45826965504,
+          "min_free": 43976171520
+        },
+        {
+          "rank": 7,
+          "allocated": 17573078016,
+          "reserved": 19960692736,
+          "capacity": 65796046848,
+          "margin": 45835354112,
+          "min_free": 44273659904
+        }
+      ],
+      "worst": {
+        "rank": 7,
+        "allocated": 17573078016,
+        "reserved": 19960692736,
+        "capacity": 65796046848,
+        "margin": 45835354112,
+        "min_free": 44273659904
+      },
+      "worst_reserved": {
+        "rank": 0,
+        "allocated": 17555554304,
+        "reserved": 19960692736,
+        "capacity": 65787658240,
+        "margin": 45826965504,
+        "min_free": 43758080000
+      },
+      "rates": [
+        {
+          "job": "1a931c31a1e81e8f7c6c",
+          "t": 2.8191781789,
+          "effective_labels_s_device": 1448.2921940014169
+        },
+        {
+          "job": "3f2ef0895aea55af0d29",
+          "t": 2.8113884572,
+          "effective_labels_s_device": 1452.3050841812355
+        },
+        {
+          "job": "ed58092ad3e2c573de3f",
+          "t": 2.82110444845,
+          "effective_labels_s_device": 1447.3032901150896
+        },
+        {
+          "job": "a4b1b38c1add669d97d6",
+          "t": 2.8141363058,
+          "effective_labels_s_device": 1450.8869885175268
+        },
+        {
+          "job": "b0e31237dc53a79ead36",
+          "t": 2.80652740245,
+          "effective_labels_s_device": 1454.8205538401976
+        },
+        {
+          "job": "762ff66e41fef31ac22b",
+          "t": 2.8203254876,
+          "effective_labels_s_device": 1447.7030285871322
+        },
+        {
+          "job": "1ec76a22db619585ebe0",
+          "t": 2.81635617225,
+          "effective_labels_s_device": 1449.7433919155465
+        },
+        {
+          "job": "7dbf1da03ded59f73896",
+          "t": 2.80705940715,
+          "effective_labels_s_device": 1454.5448306508956
+        },
+        {
+          "job": "eec17424f3fb42349ada",
+          "t": 2.80605476395,
+          "effective_labels_s_device": 1455.0655968853903
+        }
+      ],
+      "max_errors": {
+        "loss": [
+          1.911782698371667e-06,
+          "a4b1b38c1add669d97d6",
+          6,
+          3
+        ],
+        "grad_norm": [
+          0.0,
+          "eec17424f3fb42349ada",
+          7,
+          30
+        ]
+      }
+    },
+    "B0": {
+      "peak": [
+        {
+          "rank": 0,
+          "allocated": 17560194048,
+          "reserved": 19960692736,
+          "capacity": 65787658240,
+          "margin": 45826965504,
+          "min_free": 41374371840
+        },
+        {
+          "rank": 1,
+          "allocated": 17560335872,
+          "reserved": 19960692736,
+          "capacity": 65796046848,
+          "margin": 45835354112,
+          "min_free": 41878589440
+        },
+        {
+          "rank": 2,
+          "allocated": 17546458624,
+          "reserved": 19960692736,
+          "capacity": 65787658240,
+          "margin": 45826965504,
+          "min_free": 41424977920
+        },
+        {
+          "rank": 3,
+          "allocated": 17570478080,
+          "reserved": 19960692736,
+          "capacity": 65796046848,
+          "margin": 45835354112,
+          "min_free": 41880461312
+        },
+        {
+          "rank": 4,
+          "allocated": 17543384576,
+          "reserved": 19960692736,
+          "capacity": 65787658240,
+          "margin": 45826965504,
+          "min_free": 43974103040
+        },
+        {
+          "rank": 5,
+          "allocated": 17559553024,
+          "reserved": 19960692736,
+          "capacity": 65796046848,
+          "margin": 45835354112,
+          "min_free": 44271730688
+        },
+        {
+          "rank": 6,
+          "allocated": 17564293632,
+          "reserved": 19958595584,
+          "capacity": 65787658240,
+          "margin": 45829062656,
+          "min_free": 43976785920
+        },
+        {
+          "rank": 7,
+          "allocated": 17569449984,
+          "reserved": 19960692736,
+          "capacity": 65796046848,
+          "margin": 45835354112,
+          "min_free": 44271570944
+        }
+      ],
+      "worst": {
+        "rank": 3,
+        "allocated": 17570478080,
+        "reserved": 19960692736,
+        "capacity": 65796046848,
+        "margin": 45835354112,
+        "min_free": 41880461312
+      },
+      "worst_reserved": {
+        "rank": 0,
+        "allocated": 17560194048,
+        "reserved": 19960692736,
+        "capacity": 65787658240,
+        "margin": 45826965504,
+        "min_free": 41374371840
+      },
+      "rates": [
+        {
+          "job": "dd2ad1ab9b71dcfd5f72",
+          "t": 3.0905620409,
+          "effective_labels_s_device": 1321.1169023518437
+        },
+        {
+          "job": "f4ff4afcf5f6b339d8ca",
+          "t": 3.1001995074,
+          "effective_labels_s_device": 1317.009998954624
+        },
+        {
+          "job": "74b78a3209d5d9e168ef",
+          "t": 3.08584059825,
+          "effective_labels_s_device": 1323.138256822304
+        },
+        {
+          "job": "2bd1336639dc33d60c8b",
+          "t": 3.083566876,
+          "effective_labels_s_device": 1324.1138960788344
+        },
+        {
+          "job": "ed5c7d82c3234e207dd1",
+          "t": 3.0999207041999997,
+          "effective_labels_s_device": 1317.1284492755124
+        },
+        {
+          "job": "ce317c872c6d289f9419",
+          "t": 3.09232847,
+          "effective_labels_s_device": 1320.3622414665413
+        },
+        {
+          "job": "3ace6c587bb252c8a656",
+          "t": 3.0860017418999997,
+          "effective_labels_s_device": 1323.069165698581
+        },
+        {
+          "job": "599705a130cc242bd19d",
+          "t": 3.0860487505,
+          "effective_labels_s_device": 1323.0490118921407
+        },
+        {
+          "job": "ba23f21f2a6ab88d542d",
+          "t": 3.10471467605,
+          "effective_labels_s_device": 1315.0946789077004
+        },
+        {
+          "job": "76447cbbaabc1d204ec2",
+          "t": 3.08728764405,
+          "effective_labels_s_device": 1322.5180873149227
+        },
+        {
+          "job": "0958042e46f200590919",
+          "t": 3.0850079087499997,
+          "effective_labels_s_device": 1323.4953915091808
+        },
+        {
+          "job": "7cd5ec3907f3197cee4b",
+          "t": 3.0878072323000003,
+          "effective_labels_s_device": 1322.2955459427174
+        },
+        {
+          "job": "1609b9c497a81b84698c",
+          "t": 3.0935141069,
+          "effective_labels_s_device": 1319.8561923131342
+        },
+        {
+          "job": "e1fb004f5f9664ba44c8",
+          "t": 3.08447683725,
+          "effective_labels_s_device": 1323.7232650578887
+        }
+      ],
+      "max_errors": {
+        "loss": [
+          1.914476504438767e-06,
+          "1609b9c497a81b84698c",
+          6,
+          5
+        ],
+        "grad_norm": [
+          0.0,
+          "f4ff4afcf5f6b339d8ca",
+          7,
+          30
+        ]
+      },
+      "delta_c": [
+        -4639744,
+        1830400,
+        3651072,
+        -1534976,
+        2042880,
+        3498496,
+        -4205568,
+        3628032
+      ]
+    }
+  }
+}
