@@ -1,0 +1,26 @@
+{
+  "report": "第 2 轮独立复审完成。累计补丁的 17 个文件逐一在内存中应用到基线，结果均与候选快照一致。重点检查了混精策略、Host 参数隔离、联合图捕获与复用、重计算、稀疏梯度、分片范数、优化器绑定和搬运统计。\n\n隔离 CPU 环境中，候选两个改动测试模块的 21 个用例、7 个相关编译器用例及基线对应的 15 个用例均通过。对照 16 行与 4096 行的小型 Engram，连续两个微批的损失、命中行、稀疏与稠密梯度、全局范数和裁剪结果逐值一致，基线与候选 eager 结果也一致。全量重计算使查表次数从 2 增至 4，反向写入保持 2 次。动态长度、空请求、重复行和逻辑边界验证通过。模拟 FSDP4、TP2、EP2 分片规划确认 Host 表未进入稠密分片或联合图输入。\n\n第 1 轮已采纳意见复核结果如下。\nR1-01 已修复。冻结与解冻均在重放前被拒绝，查表和梯度写入为零，正常权重原地更新仍可复用图。\nR1-02 原 Muon 触发条件已修复。优化器先构造和图先编译两种顺序均明确拒绝 Muon，另发现 R2-01 所述 Sinkhorn 配置。\nR1-03 已修复。空 Host 状态成功绑定布局，模拟两分片梯度 3、4 时选中两卡，范数为 5。\nR1-04 已修复。未消费的查表仍执行校验，模拟远端越界时调用一次归约并抛出 IndexError。\nR1-05 已修复。分别注入布局生成和绑定异常后，后续执行及新增钩子均被拒绝，没有查表写入。\nR1-06 已修复。优化器构造前替换同名参数后布局刷新，范数与对照组均为 30.6431，优化器绑定后的替换在执行前被拒绝。\nR1-07 代码层已修复。实际 CPU 查表不计跨设备搬运，模拟不同设备端点后，两个唯一行、宽度 2 的联合图 D2H 合计 40 字节，eager 为 24 字节，H2D 均为 8 字节，清零有效。真实设备流量尚未验证。\n\n另确认构建阶段冻结 Host 表后，普通 materialize 会重新开启 requires_grad，基线和候选均可复现，属于原有问题，未计入本轮新增意见。本轮未启动训练或访问训练设备，真实八卡通信、峰值显存、实际传输及 20 步整网更新一致性仍由 Intake 核查。以下 3 项新增意见提交 Intake 裁决。",
+  "findings": [
+    {
+      "id": "R2-01",
+      "location": "hyper_parallel/components/modules/engram/host_state.py:119-123,236-245；hyper_parallel/trainer/base.py:768-790；hyper_parallel/core/optimizer/sinkhorn.py:102-109,171-185",
+      "issue": "P1 Host 联合图仅拒绝 Muon。使用 Sinkhorn 构建器且实际叶优化器只有 Sinkhorn 和 AdamW 时，分片矩阵会被当作完整矩阵独立归一化，静默产生错误更新。指定的 AdamW 主配置不触发此问题。",
+      "evidence": "CPU 亲自复现。构造 Host 表、scale 和 lm_head，调用实际 BaseTrainer._build_optimizer 并模拟两卡 FSDP 编译。优化器叶为 adamw、sinkhorn、engram_sparse，图成功编译。lm_head 的逻辑形状为 (4,2)，实际优化器参数为普通 (2,2) 分片，Sinkhorn._norm_groups 返回两个空组。使用项目 Sinkhorn._update_parameter 对同一 BF16 梯度矩阵 [[1,1],[1,0],[2,1],[3,4]] 做受控计算，学习率和 correction 均设为 1，完整矩阵首元素更新约为 -0.7188，分片独立更新约为 -0.4082。构建器允许通过 param_patterns 将其他矩阵路由到 AdamW，因此没有 Muon 叶的组合可达。未执行真实多卡训练。",
+      "suggestion": "将需要全局矩阵布局的 Sinkhorn 纳入 Host 联合图兼容性检查，在缺少有效布局支持时明确拒绝，或为其绑定带全局形状、有效行数和分片通信组的优化器视图。增加仅含 Sinkhorn、AdamW 和 Host SparseAdam 的两分片回归用例，覆盖两种构造顺序，并对照完整矩阵更新。"
+    },
+    {
+      "id": "R2-02",
+      "location": "hyper_parallel/compile/tracer/graph_tracer.py:714-729,861-865,889-891；hyper_parallel/components/modules/engram/host_graph.py:45-55",
+      "issue": "P2 公开的 trace_model_graph 入口绕过 Host 联合图精度校验。VP1 表配置为 FP32 查表时，真实查表返回 FP32，捕图使用固定 BF16 的假实现，导致反向图静默降低行梯度精度。",
+      "evidence": "CPU 亲自复现。通过 hyper_parallel.compile.tracer 导出的 trace_model_graph 捕获 FP32 Host 表，再调用 run_traced_graph，输入 [3,3,4]，使用 FP32 scale 和 1.001 的损失系数。eager 行梯度为 [[2.0040,2.0060],[1.0020,1.0030]]，联合图为 [[2,2],[1,1]]。生成的 FX 图在 host_engram_backward 前插入了 BF16 转换。同一模型通过 GraphCompiler.compile 会被明确拒绝，基线直接追踪也无法成功。现有精度测试没有覆盖此公开入口。",
+      "suggestion": "提取不依赖编译器调度配置的 Host 表绑定校验，在进入追踪和重放上下文时统一检查查表 dtype、VP 及必要元数据，或让假实现准确表达受支持的实际 dtype。增加直接调用公开追踪入口的 FP32 负例和 BF16 正例，确认拒绝发生在任何查表或梯度写入之前。"
+    },
+    {
+      "id": "R2-03",
+      "location": "hyper_parallel/compile/tracer/graph_tracer.py:255-260,683-685,853-865,881",
+      "issue": "P2 将外部表从 FX 状态中排除时也移除了输入与 Host 参数之间的存储别名检查。捕图或重放传入 Host 权重的视图，图内对输入的原地操作可以绕过稀疏优化器直接改写表行。",
+      "evidence": "CPU 亲自复现。使用独立输入捕图，随后将 embed.weight.detach()[3] 作为同形状输入重放，在查表前执行输入 add_(1)，表第 3 行从 [6,7] 变为 [7,8]，损失为 354，独立副本对照损失为 324。首次捕图直接传入该视图也被接受。基线的公开追踪入口会拒绝这一 Host 存储别名，候选仍拒绝普通稠密参数的别名。现有 test_model_state_aliases 只验证普通参数和缓冲区。",
+      "suggestion": "在捕图和重放的 _reject_state_aliases 检查中同时纳入 external.parameters，继续将这些参数排除在 FX 输入和稠密梯度之外。增加直接传入 Host 参数及其 detach 切片的回归测试，验证捕图和重放均在执行前拒绝，表内容、统计及待累积梯度保持不变。"
+    }
+  ]
+}

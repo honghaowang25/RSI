@@ -1,0 +1,273 @@
+{
+  "round": 4,
+  "objective": "# DeepSeek V4.1 Host Engram 整图混精训练需求\n\n## 1. 需求背景与目标\n\n显存不足限制了 DeepSeek V4.1 的整图训练。以 Flash 模型为例，即使只保留前 4 层，仍包含一张原始规模的 Engram 表，共 384,006,168 行，每行 256 个元素。缩短序列能减少激活显存，但不会减少这张表的行数。\n\n在每卡 32 GiB 的八卡环境中，即使能将 BF16 表权重及其稠密梯度均匀切到 8 张卡上，两者同时驻留时，每卡仍需 45.78 GiB。\n\n设备侧张量容量估算：\n\n| 设备侧张量 | 整表容量 | 理想八等分后每卡 |\n|---|---:|---:|\n| BF16 权重 | 183.11 GiB | 22.89 GiB |\n| BF16 权重和同形状的 BF16 梯度 | 366.22 GiB | 45.78 GiB |\n\n以上按元素数量和数据类型估算，未计入优化器状态、模型其他参数、激活和通信缓冲。实际占用取决于分片方式与梯度表示。\n\n每个微批通常只访问表中的少量行。Host Engram 将整表保留在 CPU，按需传输命中行。前向对行号去重，将命中行转换为 BF16 后传到 NPU。反向只回传命中行的梯度，在 CPU 上以 FP32 累积。这样，查表所需的设备内存主要取决于当批请求量和命中行数。原表以 FP32 存储时，单份权重仍需约 366.22 GiB 主机内存。\n\n当前阻塞：\n\n为单独验证 Host 模式的整图训练流程，复现用例将表缩小到 100,776 行。在相同八卡配置下，eager 完成了 20 步，联合图在首步前就因混精策略校验失败退出。缩桶用例未发生显存溢出，当前阻塞发生在模型装配阶段。\n\n需求目标：\n\n在 HyperParallel 的 TextTrainer 中开启 GraphCompiler 联合图后，保留 Host 表、混精策略和并行配置。训练期间整表保持在 CPU，NPU 上不出现整表权重或整表稠密梯度。每一步的查表结果、稀疏梯度、全局梯度范数和参数更新与 eager 一致。\n\n## 2. 如何复现\n\n使用 DeepSeek V4.1 纯文本训练，对比以下两次运行。除编译开关和输出目录外，其余配置相同。\n\n### 模型与数据\n\n- 模型层数：4 层\n- 路由专家数：8\n- hidden size：5120\n- 序列长度：4096\n- 在线文本分词与 packing\n\n### Host 表\n\n- 保留 Engram 模块。\n- 使用缩桶资产 engram-b4096.json。\n- 模型配置及 plan_overrides 中的 Engram 模块均指定 engram_storage_backend: host。\n\n### 八卡并行配置\n\n- FSDP：4\n- TP：2\n- SP：开启\n- EP：2\n- EDP 分片：4\n- VP：1\n- PP：1\n- CP：1\n\n### 精度配置\n\n- model_init_dtype=bfloat16\n- fsdp_config.mix_precision.param_dtype=bfloat16\n- fsdp_config.mix_precision.reduce_dtype=bfloat16\n- fsdp_config.mix_precision.cast_forward_inputs=false\n- mixed_precision.enabled=false\n- 优化器 fp32_main_params=false\n- Host 表独立保持 CPU FP32\n\n### 训练配置\n\n- 优化器：AdamW\n- 学习率：0.0001\n- 梯度裁剪阈值：1.0\n- 全量激活重计算\n- 全局 batch：4\n- 微批：1\n- 确定性训练\n- 随机种子：42\n- 训练步数：20\n\n### 对比路径\n\neager：\n\n- compile.enabled=false\n- compile.use_joint_graph=false\n- 原复现结果为完成 20 步。\n\nGraphCompiler 联合图：\n\n- compile.enabled=true\n- compile.use_joint_graph=true\n- 原复现结果为在 _validate_external_state_build() 退出，尚未执行首步前向。\n\n原始错误信息：\n\nValueError: External Host state requires BF16 forward and bfloat16 reduction policy\n\n本例的 BF16 策略来自 fsdp_config.mix_precision。两组配置中顶层 mixed_precision.enabled 都为 false，仅凭这个顶层开关无法判断 FSDP 混精策略是否生效。\n\n以上为需求提出时的复现现象。请基于当前最新开发基线实际验证，以实测结果为准。\n\n## 3. 验收标准\n\n### 3.1 显存占用\n\n- 核对首次捕图和后续训练步的张量驻留位置。\n- 记录各卡峰值显存。\n- 固定输入和命中行数，增大哈希桶数后，NPU 上不得出现随整表行数增长的权重副本或稠密梯度。\n- 核对实际传输的行数和字节数。\n\n### 3.2 整网可用\n\n- 按第 2 节配置，eager 和 GraphCompiler 联合图均在真实八卡 NPU 环境完成 20 步。\n- 保留 Host 表和原有混精、并行、裁剪设置。\n- 另做关闭重计算的对照。\n\n### 3.3 动静精度一致\n\n- 采用同一份 eager 初始权重和逐步相同的输入。\n- 核对 8 卡 × 20 步的 loss 与全局梯度范数，要求逐值一致。\n- 检查裁剪前后梯度。\n- 检查命中行 ID。\n- 检查行梯度及更新后有效参数。\n- 确认非零梯度对应的表行确实更新。\n\n### 3.4 动态图无回归\n\n- 改动前后的 eager 使用相同初值和输入。\n- loss、全局梯度范数、梯度与更新后参数零误差。\n- 原有设备侧 Engram 训练行为保持不变。\n\n### 3.5 异常与统计正确\n\n- 覆盖连续微批。\n- 覆盖跨卡越界。\n- 覆盖 VP 分片边界。\n- 对照实际查表和搬运次数核验统计。\n- 确保重计算不重复累积梯度。\n\n## 4. 需求范围\n\n本需求聚焦 TextTrainer 的前反向联合图，VP=1、PP=1。\n\n独立词表并行、流水线并行、Host 稀疏优化器断点恢复和其他终端编译后端不在本次验收范围内。",
+  "requirements": [
+    {
+      "id": "R030",
+      "description": "保证同一次联合图前向中复用行号缓冲区时，每次 Host 查表的反向行号映射独立且正确。",
+      "acceptance_criteria": [
+        "在 VP=1、PP=1 的 Host 联合图中使用同一预分配行号缓冲区的两个不重叠切片，先填充并查询第一个切片，再填充并查询第二个切片。分别覆盖 int32 和 int64 行号，以及重复行和两次请求间重叠的行 ID。",
+        "联合图能够完成首次捕图、执行及后续重放，不因其他切片的写入触发已保存张量版本冲突。改变后续输入后，每次查表均使用其调用时的实际行号，输出、损失、普通梯度和 CPU FP32 稀疏梯度与对应 eager 一致。",
+        "提供两次查表各自的有效反向贡献及合并结果。以请求 [3,3,4]、[4,4,5] 和损失系数 1、3 的对照为例，对应单位行梯度应分别累积为 2、7、3，实际贡献无重复或遗漏。核对查表及搬运统计与真实调用一致。",
+        "保留 Host 权重存储别名保护、重计算反向唯一性及原有混精策略。保存行号或等效请求映射的额外开销应随请求规模变化，不得引入整表设备副本或稠密梯度。按最终交付版本复验受影响的联合图训练、显存、统计和既有回归条件。"
+      ],
+      "sources": [
+        "R3-01"
+      ]
+    }
+  ],
+  "regression_requirements": [
+    "R001",
+    "R002",
+    "R003",
+    "R004",
+    "R005",
+    "R006",
+    "R007",
+    "R008",
+    "R009",
+    "R010",
+    "R011",
+    "R012",
+    "R013",
+    "R014",
+    "R015",
+    "R016",
+    "R017",
+    "R018",
+    "R019",
+    "R020",
+    "R021",
+    "R022",
+    "R023",
+    "R024",
+    "R025",
+    "R026",
+    "R027",
+    "R028",
+    "R029"
+  ],
+  "constraints": [
+    "主验收使用真实八卡 NPU，资源清单列出设备 0 至 7。训练作业按资源配置使用 /resources 下的配置和可用资产，缓存及日志写入 /output。",
+    "整网使用 HyperParallel TextTrainer 和 DeepSeek V4.1 纯文本训练，4 层、8 个路由专家、hidden size 5120、序列长度 4096，保留在线文本分词与 packing。",
+    "Host 主对照使用 engram-b4096.json，保留 Engram 模块，模型配置与 plan_overrides 的 Engram 模块均指定 engram_storage_backend=host。扩桶、设备侧回归及针对性边界对照按各自验证目的调整相关变量。",
+    "主并行配置为 FSDP=4、TP=2、SP 开启、EP=2、EDP 分片=4、VP=1、PP=1、CP=1。",
+    "精度配置为 model_init_dtype=bfloat16、fsdp_config.mix_precision.param_dtype=bfloat16、fsdp_config.mix_precision.reduce_dtype=bfloat16、fsdp_config.mix_precision.cast_forward_inputs=false、mixed_precision.enabled=false、优化器 fp32_main_params=false，Host 表独立保持 CPU FP32。",
+    "主训练使用 AdamW，学习率 0.0001，梯度裁剪阈值 1.0，全量激活重计算，全局 batch=4，微批=1，确定性训练，随机种子 42，训练 20 步。Host 稀疏更新保持 eager 语义。",
+    "eager 的 compile.enabled 和 compile.use_joint_graph 均为 false，GraphCompiler 联合图两项均为 true。主对照除编译开关及输出目录外保持相同配置，不以缩小模型、降低序列长度、关闭裁剪或改变精度和并行策略替代目标验证。",
+    "原始大表规模、每卡 32 GiB 环境及容量估算属于背景，不要求实际装载原始规模整表，也不据此设置峰值显存上限或扩桶显存差值阈值。扩桶幅度和关闭重计算对照步数未指定，须记录实际选择及可比性。",
+    "动静对照的 loss 和全局梯度范数要求逐值一致，改动前后 eager 指定比较项要求零误差。其他动静张量按目标检查一致性并披露实际差异，原文未另给数值容差。",
+    "范围限于 TextTrainer 前反向联合图及相关回归和边界验证，不要求实现独立词表并行、流水线并行、Host 稀疏优化器断点恢复或其他终端编译后端。"
+  ],
+  "previous_result": {
+    "round": 3,
+    "workspace": "workspace/project/",
+    "status": "passed",
+    "report": "第 3 轮完成源码修复及全部回归复验，R001 至 R029 全部通过，可送审。\n\n新增 Sinkhorn 兼容性保护、公开联合图追踪与重放的 Host 绑定校验，以及外部权重存储别名保护。两卡专项覆盖两种优化器构建顺序、24 个绑定拒绝记录、70 个危险别名拒绝记录和 20 个独立输入正例。Host 联合图对缺少矩阵布局支持的 Sinkhorn 和 Muon 组合明确拒绝，已有 eager 和非 Host 优化器路径正常更新。\n\n真实八卡候选 eager 和联合图均完成连续 20 步，160 对 loss、全局范数、裁剪前后梯度及步末有效参数逐值一致。三组 eager 等效回归、关闭重计算、扩桶和设备侧回归均通过。项目单测 232 项通过。\n\n保留既有裁决认可的独立基线方式和 FP32 舍入判定。实际缩桶表为 100776×32。显存观测覆盖框架张量和 NPU 分配器，不包括驱动私有工作区。关闭重计算时峰值超过背景容量 32 GiB，实际训练正常完成。独立平方项导致 eager 整块重计算额外查表的情况已单独核实，统计与真实执行一致。\n\n最终复核 23 条子命令全部退出 0，12 个验收反例均被拒绝。已核验 20 个作业和 191 份原始文件摘要，所有作业均已退出。完整报告见 experiments/round-003/report.md，逐项结果及证据索引见 experiments/round-003/result.json 和 experiments/round-003/review.json。无未完成条件或外部依赖。",
+    "checks": [
+      {
+        "id": "R001",
+        "passed": true,
+        "script": "acceptance/scripts/origin.py",
+        "evidence": "experiments/round-003/baseline.json",
+        "detail": "核对基线版本 572604b3a6a20451423f76cc1218cb5325fad914、1133 个 Python 文件及资产。双声明基线均在装配阶段退出 1。直接构造基线提供完整 eager 初值，实际表为 100776×32。"
+      },
+      {
+        "id": "R002",
+        "passed": true,
+        "script": "acceptance/scripts/recheck.py",
+        "evidence": "experiments/round-003/joint_execution.json",
+        "detail": "联合图正确读取 FSDP BF16 策略，101 个可训练普通参数前向及归约符合配置，Host 保持 CPU FP32。8 个精度不匹配反例均被拒绝。"
+      },
+      {
+        "id": "R003",
+        "passed": true,
+        "script": "acceptance/scripts/train.py",
+        "evidence": "experiments/round-003/joint_execution.json",
+        "detail": "eager 作业 2d7b61675153190551d4 与联合图作业 cb6bf43987b8fecf042c 各完成八卡 20 步并正常退出。联合图包含 14196 个节点及 2462 个重计算节点。"
+      },
+      {
+        "id": "R004",
+        "passed": true,
+        "script": "acceptance/scripts/verify.py",
+        "evidence": "experiments/round-003/bucket.json",
+        "detail": "整表保持 CPU FP32，联合图首步峰值 13.13 至 13.15 GiB，后续最高 14.74 GiB。扩桶至 338686×32 后保持请求数及命中数不变，未发现设备整表或等分副本。"
+      },
+      {
+        "id": "R005",
+        "passed": true,
+        "script": "acceptance/scripts/compare.py",
+        "evidence": "experiments/round-003/main.json",
+        "detail": "160 对实际主前向及重计算查表一致。每次请求 49152 行，去重命中 18846 至 37599 行。请求 ID、命中 ID、BF16 还原输出、TP 区间及 packing 边界均已核对。"
+      },
+      {
+        "id": "R006",
+        "passed": true,
+        "script": "acceptance/scripts/verify.py",
+        "evidence": "experiments/round-003/norm.json",
+        "detail": "160 对原始 loss 和全局梯度范数均有限且逐值一致。局部合并、跨卡同步、CPU FP32 稀疏贡献、分片去重、归一化及阈值 1.0 联合裁剪全部通过。"
+      },
+      {
+        "id": "R007",
+        "passed": true,
+        "script": "acceptance/scripts/verify.py",
+        "evidence": "experiments/round-003/updates.json",
+        "detail": "160 对普通参数及 Host 整表更新一致。1938475 个非零梯度行次实际改变，3 个行次确认为 FP32 舍入。可表示更新遗漏及命中外误改均为 0。"
+      },
+      {
+        "id": "R008",
+        "passed": true,
+        "script": "acceptance/scripts/transfer_check.py",
+        "evidence": "experiments/round-003/transfers.json",
+        "detail": "两条主路径各实测 320 次查表、160 次反向。BF16 行值 H2D 为 728893056 字节，梯度 D2H 为 364446528 字节。行号与同步通信分别核算。"
+      },
+      {
+        "id": "R009",
+        "passed": true,
+        "script": "acceptance/scripts/supplements.py",
+        "evidence": "experiments/round-003/recompute.json",
+        "detail": "关闭重计算的 eager 和联合图各完成八卡两步。联合图重计算节点降至 0，每微批查表一次、有效反向一次。三组各 16 对比较全部一致。"
+      },
+      {
+        "id": "R010",
+        "passed": true,
+        "script": "acceptance/scripts/micro.py",
+        "evidence": "experiments/round-003/micro.json",
+        "detail": "两个优化器步分别连续执行 3 个和 2 个微批。重复、重叠、新增及动态命中集合均正确，逐微批稀疏累积、更新与跨步清理符合 eager。"
+      },
+      {
+        "id": "R011",
+        "passed": true,
+        "script": "acceptance/scripts/boundary.py",
+        "evidence": "experiments/round-003/vp.json",
+        "detail": "两卡 VP=2 实测逻辑 13 行、物理 16 行。合法首末行及 7、8 分界的映射、重复还原和梯度归属正确。单卡非法请求均被两卡一致拒绝。"
+      },
+      {
+        "id": "R012",
+        "passed": true,
+        "script": "acceptance/scripts/equivalence.py",
+        "evidence": "experiments/round-003/eager.json",
+        "detail": "按已有裁决完成未改基线直接构造、候选直接构造和候选双声明三组八卡 20 步 eager 对照。三组两两比较初值、输入、梯度、loss、范数和步末参数全部零误差。"
+      },
+      {
+        "id": "R013",
+        "passed": true,
+        "script": "acceptance/scripts/compare.py",
+        "evidence": "experiments/round-003/device.json",
+        "detail": "设备侧基线和候选各执行八卡两步。LocalRowEmbedding 保持设备驻留及普通优化器管理，16 对查表、梯度与更新一致。"
+      },
+      {
+        "id": "R014",
+        "passed": true,
+        "script": "acceptance/scripts/row_check.py",
+        "evidence": "experiments/round-003/row_replay.json",
+        "detail": "核验 320 次实际 SparseAdam 调用。首步行 31313、38315、46633 的 96 个元素经矩状态及独立 FP32、FP64 复算确认舍入后保持原值。两条路径各 7 个反例全部拒绝。"
+      },
+      {
+        "id": "R015",
+        "passed": true,
+        "script": "acceptance/scripts/recheck.py",
+        "evidence": "experiments/round-003/eager.json",
+        "detail": "保留双声明原配置基线失败及零训练步事实。直接构造仅去除重复 Engram 选择声明，主对照保留双声明。四组基线作业共 52 份原始文件的版本及摘要复核通过。"
+      },
+      {
+        "id": "R016",
+        "passed": true,
+        "script": "acceptance/scripts/final_parameters.py",
+        "evidence": "experiments/round-003/step_end.json",
+        "detail": "在 TextTrainer.on_step_end 原回调完成后采集 105 个普通参数和 CPU 整表。重建四个 gate.bias 的 eager 分片并核对联合图全部副本。四组 160 对及三组 16 对比较无差异，6 种采样反例全部拒绝。"
+      },
+      {
+        "id": "R017",
+        "passed": true,
+        "script": "acceptance/scripts/allocation_check.py",
+        "evidence": "experiments/round-003/allocator.json",
+        "detail": "四组联合图各八卡连续观测编译入口至首次执行完成。主配置各卡追踪记录 10315 个 fake 张量，真实执行前无 NPU 张量分配。首次执行记录 12245 次分配及 12141 次释放，无整表规模副本。释放后分配识别正对照通过。"
+      },
+      {
+        "id": "R018",
+        "passed": true,
+        "script": "acceptance/scripts/lifecycle.py",
+        "evidence": "experiments/round-003/lifecycle.json",
+        "detail": "冻结和解冻均在任何图节点执行前拒绝旧图，未新增查表、梯度或参数副作用。重捕后冻结表不更新，解冻表正常写入稀疏贡献，原地更新后同图可读取当前权重。"
+      },
+      {
+        "id": "R019",
+        "passed": true,
+        "script": "acceptance/scripts/distributed.py",
+        "evidence": "experiments/round-003/distributed.json",
+        "detail": "两卡分别持有 4×4 矩阵的两个 2×4 分片。Host 联合图在编译修改模型前明确拒绝 Muon，优化器状态和参数未变化。Host eager 与非 Host 联合图 Muon 正常更新。"
+      },
+      {
+        "id": "R020",
+        "passed": true,
+        "script": "acceptance/scripts/distributed.py",
+        "evidence": "experiments/round-003/distributed.json",
+        "detail": "空 Host 状态下两个不同逻辑分片梯度 3、4 的全局范数为 5，完整副本范数同样为 5。裁剪系数 0.19999995827674866，两片结果分别为 0.5999999046325684 和 0.7999998331069946。"
+      },
+      {
+        "id": "R021",
+        "passed": true,
+        "script": "acceptance/scripts/distributed.py",
+        "evidence": "experiments/round-003/distributed.json",
+        "detail": "消费与未消费结果、重计算开关四组均保留必要前向、协商及统计。未消费结果无虚假反向。额外独立平方项场景中 eager 和联合图分别实际查表 2 次、1 次，统计吻合且无稀疏贡献。"
+      },
+      {
+        "id": "R022",
+        "passed": true,
+        "script": "acceptance/scripts/lifecycle.py",
+        "evidence": "experiments/round-003/lifecycle.json",
+        "detail": "布局生成及绑定异常均保留首次原因，后续前反向与钩子登记均拒绝，模型、梯度和查表状态不变。正常初始化顺序及后续重放通过。"
+      },
+      {
+        "id": "R023",
+        "passed": true,
+        "script": "acceptance/scripts/focused.py",
+        "evidence": "experiments/round-003/distributed.json",
+        "detail": "同名同形状替换覆盖首次与已缓存范数计划。分片、副本和真实 Host 表均使用当前参数布局，范数及裁剪结果符合新建参考。已绑定优化器后替换被拒绝，原地更新正常。"
+      },
+      {
+        "id": "R024",
+        "passed": true,
+        "script": "acceptance/scripts/transfer_check.py",
+        "evidence": "experiments/round-003/transfers.json",
+        "detail": "四类搬运及方向总量逐表核验。两条主路径前向行号各 91111632 字节，eager 反向行号为 0，联合图为 45555816 字节。544 组逐步记录和 5 个连续微批的运行字段、日志、实际拷贝及清理结果一致。"
+      },
+      {
+        "id": "R025",
+        "passed": true,
+        "script": "acceptance/scripts/distributed.py",
+        "evidence": "experiments/round-003/distributed.json",
+        "detail": "两卡 HCCL、VP=1 阶段网格中交替由单卡注入 -1、13、14、15、16、21。消费及未消费路径结合重计算开关，每卡 24 次一致拒绝，无挂起、错误取行、梯度写入或参数误改。"
+      },
+      {
+        "id": "R026",
+        "passed": true,
+        "script": "acceptance/scripts/recheck.py",
+        "evidence": "experiments/round-003/review.json",
+        "detail": "核对最终源码树、完整补丁、运行模块、配置及 191 份原始文件摘要。20 个作业均已退出，12 个证据缺失或错误判定反例均被拒绝。23 条复核子命令与总复核全部退出 0。"
+      },
+      {
+        "id": "R027",
+        "passed": true,
+        "script": "acceptance/scripts/contracts.py",
+        "evidence": "experiments/round-003/sinkhorn.json",
+        "detail": "真实两卡构造 Sinkhorn、AdamW、Host SparseAdam 且无 Muon 叶的组合，核对两个 2×4 分片及重建的 4×4 矩阵。优化器先建和图先编译两种顺序均在可识别阶段拒绝，共 4 次无副作用拒绝。原有 Host eager 及非 Host 图 Sinkhorn 更新值一致。"
+      },
+      {
+        "id": "R028",
+        "passed": true,
+        "script": "acceptance/scripts/contracts.py",
+        "evidence": "experiments/round-003/bindings.json",
+        "detail": "两卡直接调用公开追踪、重放及 GraphCompiler。4 个 BF16 正例的实际精度、图元数据、重复行还原、稀疏梯度及写入次数与 eager 一致。FP32、VP=2 和缺失分区的捕图及重放共 24 次均在产生副作用前拒绝。"
+      },
+      {
+        "id": "R029",
+        "passed": true,
+        "script": "acceptance/scripts/contracts.py",
+        "evidence": "experiments/round-003/aliases.json",
+        "detail": "直接 Host 参数、detach 偏移切片、转置视图、普通参数及缓冲区别名共 70 次拒绝，覆盖捕图、重放、关闭普通输入校验及已有待处理贡献。完整权重、梯度、待累积行和计数未改变。20 个独立同值输入正例实际完成原地运算并与 eager 一致。"
+      }
+    ]
+  }
+}

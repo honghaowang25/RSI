@@ -4,7 +4,108 @@
 
 ## 仓库文件树与 Agent 产物
 
-仓库共 **57 个文件**。[DSV4.1 八卡案例](examples/dsv41-mfu/README.md)占 23 个文件，包含 1 份说明、1 份原始任务和 **21 份运行产物**。运行产物中有 9 份不同的 Agent 输入、10 份输出和 2 份性能测量结果。所选 JSON 保留运行时的相对路径、文件名和完整内容。同一份输入或答复在不同位置出现时，只收录一份。
+仓库共 **118 个文件**。两个案例均保留运行时的相对路径、文件名和 JSON 原文。相同内容只收录一次，点击案例名称可按调用顺序查看输入和输出。
+
+| 案例 | 覆盖范围 | 不同输入 | 不同输出 | 验收或测量结果 | 文件总数 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [DSV4.1 Host Engram 整图混精训练](examples/dsv41-host-engram/README.md) | 完整 8 轮，35 项通过 | 27 | 27 | 5 | 61 |
+| [DSV4.1 整网 MFU 优化](examples/dsv41-mfu/README.md) | 前 2 轮，独立复测未达标 | 9 | 10 | 2 | 23 |
+
+每个案例的文件总数另含 1 份原始任务和 1 份说明。其余 34 个文件是 RSI 代码、角色技能、测试和说明。
+
+### Host Engram 整图混精训练
+
+先看[首轮阻塞裁决](examples/dsv41-host-engram/runs/rsi-cet0fi7b/blockers/round-001/attempt-001/triage.json)，再看[第 8 轮最终裁决](examples/dsv41-host-engram/runs/rsi-cet0fi7b/deliveries/round-008/decision.json)。[八卡主对照](examples/dsv41-host-engram/runs/rsi-cet0fi7b/final/evidence/main.json)记录了 eager 和联合图在 8 张 NPU 上连续 20 步的 160 对 loss 和全局梯度范数，两项均逐值一致。
+
+<details>
+<summary>展开查看 Host Engram 文件树和每个文件的用途（60 个 JSON、1 份 README）</summary>
+
+```text
+RSI/
+└── examples/dsv41-host-engram/
+    ├── README.md                                     8 轮进展、27 次调用的输入输出索引和验收说明
+    ├── task.json                                     用户提交的 Host Engram 整图混精训练需求
+    └── runs/rsi-cet0fi7b/
+        ├── agents/intake/outbox/
+        │   └── 001-analyze-fac1f41cde.json           Intake 最初提出的 13 项需求和验收条件
+        ├── controller/logs/
+        │   ├── 001-analyze-fac1f41cde/request.json   第 1 轮首次需求分析请求和固定目标
+        │   ├── 001-triage-cd764ff3e9/request.json    第 1 轮的两项阻塞及 Intake 裁决请求
+        │   ├── 001-review-0bc765be8b/request.json    第 1 轮首轮独立检视请求
+        │   ├── 001-decide-46deb4bd34/request.json    第 1 轮裁决请求、本轮要求与检视意见
+        │   ├── 002-review-6cfd829994/request.json    第 2 轮复审请求及历轮已采纳意见
+        │   ├── 002-decide-130efac6d7/request.json    第 2 轮裁决请求、本轮要求与检视意见
+        │   ├── 003-review-ed5b93561f/request.json    第 3 轮复审请求及历轮已采纳意见
+        │   ├── 003-decide-8c75d33d29/request.json    第 3 轮裁决请求、本轮要求与检视意见
+        │   ├── 004-review-0c08d38bd3/request.json    第 4 轮复审请求及历轮已采纳意见
+        │   ├── 004-decide-197dc15053/request.json    第 4 轮裁决请求、本轮要求与检视意见
+        │   ├── 005-review-db723ca81d/request.json    第 5 轮复审请求及历轮已采纳意见
+        │   ├── 005-decide-2707c87cb7/request.json    第 5 轮裁决请求、本轮要求与检视意见
+        │   ├── 006-review-b3de179d0d/request.json    第 6 轮复审请求及历轮已采纳意见
+        │   ├── 006-decide-aff2b92d5d/request.json    第 6 轮裁决请求、本轮要求与检视意见
+        │   ├── 007-review-93aca48bbc/request.json    第 7 轮复审请求及历轮已采纳意见
+        │   ├── 007-decide-ee01f855d4/request.json    第 7 轮裁决请求、本轮要求与检视意见
+        │   ├── 008-review-8d1ea1b935/request.json    第 8 轮复审请求及历轮已采纳意见
+        │   └── 008-decide-576e07fa20/request.json    第 8 轮裁决请求、本轮要求与检视意见
+        ├── blockers/round-001/attempt-001/
+        │   ├── requirements.json                     首次开发的 13 项要求
+        │   ├── development.json                      FP32 舍入和基线回归的阻塞报告
+        │   └── triage.json                           继续本轮的依据和追加的 R014、R015
+        ├── deliveries/
+        │   ├── round-001/
+        │   │   ├── requirements.json                 R001 至 R015 和阻塞裁决
+        │   │   ├── development.json                  整图训练和首轮八卡自测
+        │   │   ├── review.json                       2 条 P1、5 条 P2
+        │   │   └── decision.json                     采纳 7 条意见，补充 R016 至 R026
+        │   ├── round-002/
+        │   │   ├── requirements.json                 11 项新需求和 15 项回归
+        │   │   ├── development.json                  采样、显存、搬运和跨卡异常复验
+        │   │   ├── review.json                       1 条 P1、2 条 P2
+        │   │   └── decision.json                     补充优化器、追踪入口和存储别名检查
+        │   ├── round-003/
+        │   │   ├── requirements.json                 3 项新需求和 26 项回归
+        │   │   ├── development.json                  优化器、追踪和存储别名修复
+        │   │   ├── review.json                       1 条 P2，行号缓冲区复用
+        │   │   └── decision.json                     追加 R030，要求复验共享缓冲区
+        │   ├── round-004/
+        │   │   ├── requirements.json                 R030 和 29 项回归
+        │   │   ├── development.json                  共享行号缓冲区的修复与验证
+        │   │   ├── review.json                       1 条 P2，非整除分片
+        │   │   └── decision.json                     追加 R031，要求核验范数和裁剪
+        │   ├── round-005/
+        │   │   ├── requirements.json                 R031 和 30 项回归
+        │   │   ├── development.json                  非整除分片修复与精度验证
+        │   │   ├── review.json                       2 条 P2，配置未生效
+        │   │   └── decision.json                     追加 R032、R033，要求处理不支持的配置
+        │   ├── round-006/
+        │   │   ├── requirements.json                 R032、R033 和 31 项回归
+        │   │   ├── development.json                  同步、参数复制和卸载配置检查
+        │   │   ├── review.json                       1 条 P2，冻结状态丢失
+        │   │   └── decision.json                     追加 R034，要求保留冻结设置
+        │   ├── round-007/
+        │   │   ├── requirements.json                 R034 和 33 项回归
+        │   │   ├── development.json                  冻结表修复和训练复验
+        │   │   ├── review.json                       1 条 P3，CPU 容量高估
+        │   │   └── decision.json                     追加 R035，要求修复容量统计
+        │   └── round-008/
+        │       ├── requirements.json                 R035 和 34 项回归
+        │       ├── development.json                  CPU 容量修复和最终回归结果
+        │       ├── review.json                       无新增意见，记录扩展测试限制
+        │       └── decision.json                     35 项通过，Intake 确认完成
+        └── final/evidence/
+            ├── main.json                             八卡 20 步的精度、梯度、显存及搬运记录
+            ├── recompute.json                        3 组重计算开关对照
+            ├── bucket.json                           扩桶前后的请求、命中行与显存对照
+            ├── device.json                           设备侧 Engram 回归结果
+            └── review.json                           验收汇总、作业索引、反例及证据哈希
+```
+
+</details>
+
+### DSV4.1 整网 MFU 优化
+
+<details>
+<summary>展开查看性能优化文件树和每个文件的用途（22 个 JSON、1 份 README）</summary>
 
 ```text
 RSI/
@@ -42,6 +143,8 @@ RSI/
                 ├── decision.json               未通过项、裁决理由和后续修复要求
                 └── evidence/series.json        增量、累计和独立复测共 15 对测量
 ```
+
+</details>
 
 [逐次查看 Agent 输入和输出](examples/dsv41-mfu/README.md#按调用查看原始输入和输出)，或直接查看[第二轮裁决](examples/dsv41-mfu/runs/rsi-woo2onbk/deliveries/round-002/decision.json)。案例截至第二轮，独立复测的整网 MFU 提升为 9.922190%，尚未达到 10% 目标。自己启动任务后，可对照[实际运行的 Agent 产物文件树](#实际运行的-agent-产物文件树)查找完整记录。
 

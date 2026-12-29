@@ -1,0 +1,32 @@
+{
+ "name": "device",
+ "jobs": [
+  "5d05e5b5badae0207ffe",
+  "56984063f9faa6c16b56"
+ ],
+ "exit": [
+  0,
+  0
+ ],
+ "steps": 2,
+ "ranks": 8,
+ "kind": "device",
+ "differences": [],
+ "coverage": {
+  "exit": 1,
+  "hccl": 16,
+  "done": 16,
+  "source": 16,
+  "device": 8,
+  "inputs": 16,
+  "device_update": 16,
+  "device_lookup": 16
+ },
+ "pairs": [],
+ "peaks": [],
+ "rounding": [],
+ "allocations": [],
+ "moves": [],
+ "graph": [],
+ "equal": true
+}

@@ -1,0 +1,178 @@
+{
+  "completed": false,
+  "summary": "第 3 轮独立复核确认 R001 至 R029 的指定验收场景全部通过，前两轮采纳的 10 项代码意见均已修复。真实八卡主对照完成 20 步，160 对 loss 和全局梯度范数逐值一致，步末有效参数及三组 eager 回归零差异。本轮采纳 R3-01，追加 R030。新增联合图查表实现对共享行号缓冲区存在捕图失败风险，标准 DeepSeek V4.1 哈希路径未观察到该问题。修复后须复验受影响路径。",
+  "acceptance_review": {
+    "objective_covered": true,
+    "summary": "已重新核对 public/objective.json、public/requirements_registry.json、inbox/request.json 和交付 requirements.json。R001 至 R026 为有效回归项，R027 至 R029 为本轮需求，合计覆盖原目标及约束。独立核对累计补丁、源码、脚本、配置及原始证据，并只读复算主对照、回归、舍入、分配、搬运和专项结果。以下路径相对 inbox/delivery，作业名称按 acceptance/configs/jobs.json 映射至 evidence 下的对应目录。未代跑训练或验收。显存结论限于框架张量和 NPU 分配器可见范围。原有验收场景全部通过，新增共享行号缓冲区问题仍需修复。",
+    "checks": [
+      {
+        "id": "R001",
+        "passed": true,
+        "evidence": "origin.py、train.py、equivalence.py 及 evidence/baseline.json、reuse.json 支持独立基线 572604b3a6a20451423f76cc1218cb5325fad914。复核 failed_eager、failed_joint 的 run.log，各有 8 条 replacement.py 第 872 行重复声明错误，均零步退出 1。资产记录确认缩桶表逻辑和物理行数均为 100776，实际宽度 32。direct_baseline 提供共同 eager 初值，逐卡 initial、input、boundary 记录一致。"
+      },
+      {
+        "id": "R002",
+        "passed": true,
+        "evidence": "models/_transformers/model_builder.py 的 _validate_external_state_build 保留 FSDP 精度校验。joint 的 run.log 记录 8 次跳过 FSDP2Manager，各卡 graph、run 记录确认 101 个可训练普通参数对应 BF16 前向及归约，顶层混精关闭，Host 独立保持 CPU FP32。micro.py 和 micro 原始日志记录有效配置放行及 8 个不匹配反例拒绝。原模型显式 FP32 存储例外已披露。"
+      },
+      {
+        "id": "R003",
+        "passed": true,
+        "evidence": "核对 acceptance/configs/main.yaml、train.py 及 2d7b61675153190551d4、cb6bf43987b8fecf042c 的 used.yaml、resolved.txt、status.json 和逐卡原始日志。两组配置仅有两个编译开关不同，双 Host 声明、模型、在线 packing、并行、混精、裁剪和全量重计算均保留。八卡 Ascend910_9362 使用 HCCL，各完成 20 步并退出 0。联合图包含 14196 个节点和 2462 个重计算节点，实际执行 Host 前向及反向。"
+      },
+      {
+        "id": "R004",
+        "passed": true,
+        "evidence": "audit.py、history.py、allocation_check.py、verify.py 和 evidence/allocator.json、bucket.json 覆盖装配、捕图、首次执行及后续训练。独立复算 eager 首步峰值约 12.636 GiB，联合图约 13.130 至 13.151 GiB，后续最高分别约 14.212、14.741 GiB。small 和 large 保持输入、49152 个请求及 72、143 个命中行不变，表由 100776×32 增至 338686×32。已观测阶段整表保持 CPU FP32，未发现整表或按表规模切分的设备权重及稠密梯度。"
+      },
+      {
+        "id": "R005",
+        "passed": true,
+        "evidence": "audit.py 第 110 至 150 行及 compare.py、evidence/main.json 核对每卡每步的 boundary、lookup 和 transfer。独立复核两路径各 320 次实际查表，每次请求 49152 行，去重命中 18846 至 37599 行。请求和唯一行摘要、还原输出一致，实际断言逐元素对照当前 CPU 表的 BF16 索引结果，并覆盖 packing 边界和 TP 本地 2048 token 区间。"
+      },
+      {
+        "id": "R006",
+        "passed": true,
+        "evidence": "audit.py、verify.py、evidence/norm.json 和主作业 backward、sync、pre、post、norm_check、end 原始事件相互印证。独立复算 160 对 loss 和裁剪前范数均有限且完全相等，范数范围约 1.659244 至 39.564476。101 个普通参数及 CPU FP32 稀疏梯度的裁剪前后摘要一致。分片代表数按卡为 101 或 28，每步只有一个 Host 范数代表。有效 token 除数一致，实际裁剪系数约为 0.025275 至 0.602684。"
+      },
+      {
+        "id": "R007",
+        "passed": true,
+        "evidence": "sparse_audit.py、row_check.py、final_parameters.py 及 evidence/updates.json、step_end.json 提供完整更新证据。独立复核 160 对主路径步末记录，每次包含 105 个普通参数和 Host 整表摘要，四层路由偏置完整副本一致。普通 AdamW 与 Host SparseAdam 管理范围分离，实际梯度安装、矩状态、权重变化掩码及下一步权重链一致，可表示更新遗漏和命中外误改均为 0。"
+      },
+      {
+        "id": "R008",
+        "passed": true,
+        "evidence": "transfer_check.py、audit.py 和 evidence/transfers.json 对照实际 transfer、backward_copy_event、run、sync_transport、runtime_stats、runtime_log。独立累加两条主路径各 320 次查表、160 次反向，BF16 权重 H2D 各 728893056 字节，梯度 D2H 各 364446528 字节，前向行号各 91111632 字节。联合图另有 45555816 字节反向行号。查表 D2H 总量分别为 455558160 和 501113976 字节，与运行时分类统计一致。"
+      },
+      {
+        "id": "R009",
+        "passed": true,
+        "evidence": "supplements.py、final_parameters.py、evidence/recompute.json 及 eager_off、joint_off 的八卡日志表明各完成 2 步并退出 0，联合图重计算节点降至 0。独立复核三组开关对照各 16 对，查表由两次降至一次，每微批反向一次，梯度、范数和步末参数一致。关闭重计算后峰值分别约 33.921、33.911 GiB，实际训练正常完成，背景中的 32 GiB 未作为硬上限。"
+      },
+      {
+        "id": "R010",
+        "passed": true,
+        "evidence": "micro.py、evidence/474bfb0f75d6304b8983/r0.jsonl 和 micro.json 覆盖两个优化器步连续执行 3 个和 2 个微批。去重命中数依次为 2、3、5 和 2、3，包含重复、重叠及新增行。逐微批查表、CPU FP32 稀疏累积和更新与 eager 相符，跨步 pending、梯度及统计清理正确。同一次前向共享行号缓冲区的新增问题另由 R030 处理。"
+      },
+      {
+        "id": "R011",
+        "passed": true,
+        "evidence": "boundary.py、distributed.py、evidence/vp.json 和 distributed.json 覆盖两种真实多卡路径。VP=2 专项逻辑 13 行、物理 16 行，合法 0、7、8、12 的梯度分别为 5、4、6、3，分区及重复还原正确。VP=1 联合图和直接 VP 分片路径的单卡非法请求均被相关 rank 一致拒绝，无错误更新或通信挂起。"
+      },
+      {
+        "id": "R012",
+        "passed": true,
+        "evidence": "按已裁决的等效基线方式，equivalence.py、compare.py、final_parameters.py 及 direct_baseline、direct_candidate、eager 三组日志证明配置只差重复选择声明。三组各完成八卡 20 步。独立逐卡逐步比较共同初值、输入、loss、全局范数、两类裁剪前后梯度和全部步末有效参数，三组两两比较均为零差异。"
+      },
+      {
+        "id": "R013",
+        "passed": true,
+        "evidence": "device.py、compare.py、evidence/device.json 及 5d05e5b5badae0207ffe、48ab8e653fbfd0f56535 的配置和原始记录确认未改基线及候选各完成八卡 2 步。独立复核 16 对输入、设备侧 HSDP_LocalRowEmbedding 查表、稠密梯度及更新完全一致。权重实际改变，普通 AdamW 管理及设备驻留保持正常。"
+      },
+      {
+        "id": "R014",
+        "passed": true,
+        "evidence": "sparse_audit.py、row_check.py、rounding.py 和 evidence/row_replay.json 记录两路径共 320 次实际 SparseAdam 调用。独立按副本去重复算 1938478 个非零梯度行次，1938475 个实际改变。首步 31313、38315、46633 三行的 96 个元素均有非零增量，重新计算矩状态及 FP32、FP64 更新均确认舍入回原值。两路径各 7 类反例均被拒绝，漏改和命中外误改均为 0。"
+      },
+      {
+        "id": "R015",
+        "passed": true,
+        "evidence": "origin.py、equivalence.py、provenance.py、recheck.py 及 evidence/reuse.json、eager.json 支持独立基线复用。4 组基线共 52 份原始文件摘要全部匹配，保留双声明装配冲突、零步和退出 1 的事实。直接构造只去除重复 Engram 选择声明，候选主路径仍保留双声明。归一化有效配置一致，三组 eager 回归及总复核均通过。"
+      },
+      {
+        "id": "R016",
+        "passed": true,
+        "evidence": "audit.py 第 260 至 280 行在模型集成及原 TextTrainer.on_step_end 回调完成后采集 final，符合 trainer/base.py 和 text_trainer.py 的更新顺序。独立复核六组共 672 个 rank 步样本，按 DP 重建四层 gate.bias 并核对联合图各完整副本。joint 的 r0.jsonl 第 666 至 671 行覆盖第 20 步更新、集成、结束、清理、最终参数及 done。final_parameters.py 的 6 类反例均被拒绝。"
+      },
+      {
+        "id": "R017",
+        "passed": true,
+        "evidence": "history.py、allocation_check.py 及四组联合图各八卡的 allocation_history 覆盖编译入口至首次执行结束的连续 14 个观测阶段。独立核对游标和分配大小，捕图均记录 10315 个 fake 张量，首次真实执行前无 NPU 分配。主图每卡首次执行记录 12245 次分配、12141 次释放，无目标整表或等分大小事件。history_probe 记录证明已释放的 6449664 字节分配也能识别。"
+      },
+      {
+        "id": "R018",
+        "passed": true,
+        "evidence": "graph_tracer.py 保存并在重放前比较 external_trainability。lifecycle.py 和 f62c6a98a32e1d94ee80 的 refuse、recapture 日志表明冻结和解冻均在零图入口、零查表时拒绝旧图。重新捕获后冻结表连续两次无更新，解冻表每次贡献一次并更新行 1、2、12，原地更新后同一图读取当前值。"
+      },
+      {
+        "id": "R019",
+        "passed": true,
+        "evidence": "distributed.py、focused.py 及 1b410779ec5a30400dbd 两卡 muon 记录显示 4×4 矩阵的两个 2×4 分片在编译变更前明确拒绝缺少布局支持的 Muon，参数和优化器状态保持不变。eager_muon、native_muon 均实际更新成功，指定 AdamW 主路径正常。新增 Sinkhorn 保护由 R027 单独验证。"
+      },
+      {
+        "id": "R020",
+        "passed": true,
+        "evidence": "compiler.py 的 parameter_layouts 对空 Host 状态仍绑定最终布局。distributed.py、focused.py 和 distributed 作业的 norm 记录显示梯度为 3、4 的不同分片及两份完整副本均得到范数 5，裁剪系数 0.19999995827674866，结果分别为 0.5999999046325684、0.7999998331069946。逻辑分片均计入，完整副本只计一次。"
+      },
+      {
+        "id": "R021",
+        "passed": true,
+        "evidence": "host_graph.py 已注册前向和反向副作用。distributed.py、focused.py 及两卡 trace、legal、invalid、unrelated_square 事件覆盖消费与未消费查表结果、重计算开关四种组合。必要前向和错误协商均保留，未消费结果无反向贡献。独立平方项场景 eager 整块重算查表两次，联合图按依赖查表一次，实测统计各自吻合，损失和稠密梯度一致。"
+      },
+      {
+        "id": "R022",
+        "passed": true,
+        "evidence": "compiler.py 将布局刷新纳入受保护的初始化钩子。lifecycle.py 及 lifecycle 作业两条 failure 记录分别验证布局生成和绑定异常，后续前反向与钩子登记均拒绝并保留原始原因，参数、查表及梯度状态未变。initialized 记录证明正常路径依次完成布局生成、外部绑定、副本梯度初始化及后置钩子，后续重放成功。"
+      },
+      {
+        "id": "R023",
+        "passed": true,
+        "evidence": "compiler.py 与 host_state.py 的 bind_joint_layouts 同步刷新布局及范数计划。distributed.py、lifecycle.py、focused.py 和对应 host_replacement、norm、bound、inplace 事件覆盖首次计算及已有缓存后替换。两卡含 Host 表场景的范数均为 1.6068700551986694，裁剪结果与新建参考一致。优化器绑定后替换在执行前被拒绝，原地更新正常。"
+      },
+      {
+        "id": "R024",
+        "passed": true,
+        "evidence": "host_engram_table.py 的 transfer_stats、parallel_engram.py、host_graph.py 和 host_optimizer.py 记录四类载荷和方向总量。独立复核七组作业共 544 条逐步记录，实际拷贝与 runtime_stats、runtime_log 的次数、行数和字节相符，cleared 全部归零。micro 作业另覆盖 5 个连续微批，eager 反向未重复搬运行号，联合图按实际复制计量。"
+      },
+      {
+        "id": "R025",
+        "passed": true,
+        "evidence": "distributed.py、focused.py 及 1b410779ec5a30400dbd/r0.jsonl、r1.jsonl 证明使用两卡 HCCL、VP=1 阶段网格。四种消费与重计算组合分别交替由单卡输入 -1、13、14、15、16、21。独立逐对复核每卡 24 次拒绝，均为一方本地错误、双方协商结果为 1，错误一致，查表及反向写入为 0，参数未改变。两卡正常结束，作业退出 0。"
+      },
+      {
+        "id": "R026",
+        "passed": true,
+        "evidence": "provenance.py、preflight.py、negative.py、recheck.py 及 evidence/review.json、checks.log、recheck.exit 支持完整复核。累计补丁 17 个文件在内存中应用到基线后与候选一致。1133 个基线和 1134 个候选 Python 文件、32 个验收脚本、3 份配置、20 个作业及 191 份原始文件摘要均已核对。12 个反例分别以预期断言退出 1，23 条正常复核子命令和总复核退出 0。unit 作业记录 232 项通过、8 条警告。"
+      },
+      {
+        "id": "R027",
+        "passed": true,
+        "evidence": "host_state.py 的 _validate_dense_optimizer 已识别实际 Sinkhorn 叶。contracts.py、check_contracts.py 及 cc69905d2a0bcb9d944b 两卡 matrix_refusal、composition、matrix_control 记录显示无 Muon 叶的 Sinkhorn、AdamW、SparseAdam 组合。独立拼接两个 2×4 分片还原 4×4 矩阵。两种构建顺序共 4 次在可识别阶段拒绝，拒绝前后状态相同。Host eager 与非 Host 图的完整矩阵更新值相同。"
+      },
+      {
+        "id": "R028",
+        "passed": true,
+        "evidence": "host_state.py 的 _validate_joint_binding 经联合图校验及 joint_graph_context 覆盖公开追踪与重放。contracts.py、check_contracts.py 和 contracts 作业共 4 个 BF16 正例、24 个 FP32、VP=2、未绑定分区反例。独立按 FP32 位值复算 BF16 舍入及重复行梯度，行 3 的结果为 [0.2470703125,-0.63671875]，与 eager 及原始记录一致。反例均在实际图入口、搬运和梯度写入前拒绝。"
+      },
+      {
+        "id": "R029",
+        "passed": true,
+        "evidence": "graph_tracer.py 第 487 至 496、687 至 688、883 行将外部参数纳入捕图和重放的存储别名检查，仍排除在 FX 稠密状态之外。contracts.py、check_contracts.py 及 evidence/aliases.json 对应两卡原始记录。独立核对 70 个拒绝场景和 20 个独立输入正例，包含直接参数、偏移切片、转置视图、普通参数、缓冲区、关闭普通输入校验及已有待处理贡献。拒绝前后状态完全一致，独立副本实际完成原地运算且结果匹配 eager。"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "id": "R3-01",
+      "accept": true,
+      "reason": "host_graph.py 第 94 至 102 行直接保存调用方的 ids 视图，反向通过 ctx.saved_tensors 读取。共享缓冲区的其他切片写入会推进同一版本计数器。parallel_engram.py 的 eager 路径保存去重后的独立行号，Reviewer 对 int32 和 int64 的复现与源码机制一致。该问题发生在本次新增的 VP=1 Host 联合图查表实现内，合法的不重叠切片也可能导致捕图失败。现有 DeepSeek 哈希流程通过 torch.cat 生成独立行号，主对照未触发，故保留其通过结论并追加针对性修复。"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "R030",
+      "description": "保证同一次联合图前向中复用行号缓冲区时，每次 Host 查表的反向行号映射独立且正确。",
+      "acceptance_criteria": [
+        "在 VP=1、PP=1 的 Host 联合图中使用同一预分配行号缓冲区的两个不重叠切片，先填充并查询第一个切片，再填充并查询第二个切片。分别覆盖 int32 和 int64 行号，以及重复行和两次请求间重叠的行 ID。",
+        "联合图能够完成首次捕图、执行及后续重放，不因其他切片的写入触发已保存张量版本冲突。改变后续输入后，每次查表均使用其调用时的实际行号，输出、损失、普通梯度和 CPU FP32 稀疏梯度与对应 eager 一致。",
+        "提供两次查表各自的有效反向贡献及合并结果。以请求 [3,3,4]、[4,4,5] 和损失系数 1、3 的对照为例，对应单位行梯度应分别累积为 2、7、3，实际贡献无重复或遗漏。核对查表及搬运统计与真实调用一致。",
+        "保留 Host 权重存储别名保护、重计算反向唯一性及原有混精策略。保存行号或等效请求映射的额外开销应随请求规模变化，不得引入整表设备副本或稠密梯度。按最终交付版本复验受影响的联合图训练、显存、统计和既有回归条件。"
+      ],
+      "sources": [
+        "R3-01"
+      ]
+    }
+  ],
+  "constraints": []
+}

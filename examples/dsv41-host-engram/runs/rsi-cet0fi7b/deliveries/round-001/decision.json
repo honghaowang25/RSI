@@ -1,0 +1,252 @@
+{
+  "completed": false,
+  "summary": "第 1 轮未通过最终验收。独立复核确认候选 eager 和联合图均完成真实八卡 20 步，160 对 loss 和全局梯度范数逐值一致。认可三行 FP32 舍入的独立证明及未修改基线的等效回归方案。仍存在步末有效参数采样过早、首次捕图临时分配观测不足、搬运统计不完整和联合图跨卡异常覆盖不足等问题。采纳全部 7 条代码意见，追加 R016 至 R026。保留原有需求、回归项及约束，修复后复验。",
+  "acceptance_review": {
+    "objective_covered": true,
+    "summary": "已重新核对 public/objective.json、public/requirements_registry.json、inbox/request.json 和交付 requirements.json。R001 至 R015 覆盖原目标、指定配置、显存、动静一致性、回归、异常和统计要求，无其他登记回归项。R014、R015 对舍入和基线装配冲突的裁决继续有效。独立核对了累计补丁涉及的 17 个文件、源码摘要、作业配置、原始逐卡记录及退出状态，并只读复算关键结果。以下证据路径均相对 inbox/delivery，作业名称按 acceptance/configs/jobs.json 映射至 evidence 下的对应目录。开发方最终复核退出 0，但现有断言未覆盖全部验收条件。未代跑训练或验收。",
+    "checks": [
+      {
+        "id": "R001",
+        "passed": true,
+        "evidence": "acceptance/scripts/origin.py、train.py、audit.py 和 evidence/baseline.json、sources.json 可追溯基线 572604b3a6a20451423f76cc1218cb5325fad914。failed_eager、failed_joint 的 run.log 和 status.json 均显示在 replacement.py 第 872 行因 model.layers.1.engram 重复声明退出 1，零训练步。核对资产及分片记录确认缩桶表逻辑和物理行数均为 100776，实际宽度 32。direct_baseline 提供 eager 初值，主作业逐卡 initial 和逐步 input 记录的权重、标签、有效 token 和 packing 信息一致。"
+      },
+      {
+        "id": "R002",
+        "passed": true,
+        "evidence": "project/hyper_parallel/trainer/model_builder.py 的外部状态精度校验及 acceptance/scripts/verify.py、micro.py 与实测记录相符。joint 的 run.log、r0.jsonl 至 r7.jsonl 的 model、graph、run 记录显示未创建 eager FSDP2Manager，顶层混精关闭，101 个可训练普通参数使用 BF16 前向及归约，Host 为 CPU FP32。原模型显式 FP32 存储例外已披露。micro 作业及 evidence/micro.json 记录有效配置放行和 8 个不匹配反例拒绝。"
+      },
+      {
+        "id": "R003",
+        "passed": true,
+        "evidence": "核对 acceptance/configs/main.yaml、acceptance/scripts/train.py、equivalence.py 及 eager、joint 的 used.yaml、resolved.txt、command.json、status.json 和各卡原始记录。两条候选路径保留双 Host 声明和目标训练、混精、并行配置，在八卡 HCCL 环境各完成连续 20 步并退出 0。联合图包含 14196 个节点和 2462 个重计算节点，实际记录了 Host 前向、反向、稀疏优化及逐步结束事件，未发现回退或跳步。"
+      },
+      {
+        "id": "R004",
+        "passed": false,
+        "evidence": "acceptance/scripts/audit.py 第 51 至 61 行将 Monitor 安装在 _run_graph，project/hyper_parallel/compile/compiler.py 第 706 至 727 行先执行首次编译。traceaudit.py 第 30 至 48 行的编译后钩子只检查最终图和驻留状态，无法排除捕图及编译过程中已释放的临时整表分配。复核 main.json、bucket.json 和 small、large 原始记录确认表在已观察阶段为 CPU FP32，扩桶由 100776 至 338686 行，宽度 32，请求数 49152，两个 TP 坐标命中数分别为 72 和 143。主路径首步峰值约为 12.64 和 13.13 至 13.15 GiB，后续最高约为 14.21 和 14.74 GiB。须补齐首次捕图期间的分配证据。"
+      },
+      {
+        "id": "R005",
+        "passed": true,
+        "evidence": "acceptance/scripts/audit.py 第 110 至 151 行、compare.py、evidence/main.json 及 eager、joint 各卡的 boundary、lookup、transfer 记录相互印证。复核两路径各 320 次实际前向查表，覆盖 160 对训练步及重计算，每次 49152 个请求，去重后 18846 至 37599 行。请求和唯一行摘要一致，实际输出逐元素对照当前 CPU 表索引后的 BF16 值，包含按 packing 边界重新计算和 TP 本地 2048 token 区间检查。"
+      },
+      {
+        "id": "R006",
+        "passed": true,
+        "evidence": "acceptance/scripts/audit.py 第 167 至 221 行、verify.py、compare.py 和 evidence/norm.json 可定位 backward、sync、pre、post、norm_check、end 原始记录。独立逐卡逐步复核 160 对 loss 与范数，全部有限且相等。101 个普通参数梯度、Host 稀疏索引和值、同步结果及裁剪前后摘要一致。分片代表集合和稀疏唯一代表有记录，按有效 token 归一化，阈值 1.0 下两类梯度均以实际全局系数核验。此结论限于指定主配置。"
+      },
+      {
+        "id": "R007",
+        "passed": false,
+        "evidence": "sparse_audit.py、row_check.py 和 evidence/row_replay.json 支持 Host 稀疏更新及舍入判定。普通参数的完整步末比较仍有缺口。audit.py 第 224 至 242 行在 optimizer.step 包装内采集 update.dense，trainer/base.py 第 1536 至 1541 行随后才调用 moe_monitor.on_step_end。moe_monitor_callback.py 第 175 至 198 行会更新路由偏置。joint 的 r0.jsonl 第 6、34、60、528 行显示第 1 步偏置摘要仍等于初值，第 2 步才出现变化，第 20 步回调后没有参数快照。图侧还只比较了偏置的对应 DP 切片。须补验全部有效副本及最终更新。"
+      },
+      {
+        "id": "R008",
+        "passed": false,
+        "evidence": "复核 acceptance/scripts/audit.py、compare.py、supplements.py 及 evidence/transfers.json 和主作业原始搬运事件。两条路径分别有 320 次前向、160 次反向，BF16 行值 H2D 为 728893056 字节，梯度 D2H 为 364446528 字节。另有前向行号 91111632 字节，联合图额外反向行号 45555816 字节。host_engram_table.py 和 host_optimizer.py 的 device_to_host_bytes 仅计梯度，compare.py 也按此断言。supplements.py 汇总反向行号时依赖模式推算。须补全运行时统计并用分阶段实际拷贝记录独立核验。"
+      },
+      {
+        "id": "R009",
+        "passed": false,
+        "evidence": "acceptance/scripts/supplements.py、evidence/recompute.json、eager_off 和 joint_off 的逐卡记录证明八卡关闭重计算各完成 2 步，退出 0，重计算节点由 2462 降至 0，查表由两次降为一次，每微批有效反向均为一次。对应梯度、范数及已采集参数摘要一致。关闭重计算作业同样缺少路由偏置步末更新后的比较，joint_off 的早期 backward_ids 观测还混入后续同步事件。须补齐对应步末参数及分阶段统计，保留现有反向唯一性验证。"
+      },
+      {
+        "id": "R010",
+        "passed": true,
+        "evidence": "acceptance/scripts/micro.py、supplements.py 和 evidence/231847c7f221f9c55135/r0.jsonl、status.json 记录两个优化器步分别连续执行 3 个和 2 个微批。去重命中数依次为 2、3、5 和 2、3，包含重复、重叠及新行。逐微批输出、合并后的 CPU FP32 稀疏梯度、更新及跨步清理均与 eager 参考一致，追踪阶段无实际累积，作业退出 0。搬运字段不足另由 R008 处理。"
+      },
+      {
+        "id": "R011",
+        "passed": false,
+        "evidence": "acceptance/scripts/boundary.py、evidence/vp.json 和 fb38d0e8867a09bdfaf2 的两卡记录证实直接 VP 分片路径正确处理逻辑 13 行、物理 16 行，合法边界 0、7、8、12 的归属和梯度正确，单卡输入 -1、13、15、16、100 时两卡一致拒绝并正常结束。该用例直接调用 VP=2 表，未覆盖目标 VP=1 联合图的阶段内错误协商。host_graph.py 与编译流水线还存在未使用查表被消除的问题。须在目标联合图路径补验跨卡异常和副作用保留。"
+      },
+      {
+        "id": "R012",
+        "passed": false,
+        "evidence": "认可 R015 允许的等效基线。origin.py、equivalence.py、evidence/direct.json、direct_vs_target.json、eager.json 及 direct_baseline、direct_candidate、eager 三组原始记录证明独立未改基线仅去除重复选择声明，三组均完成八卡 20 步，初值、输入、loss、范数、梯度和已记录参数摘要零差异。但三组均在路由偏置更新前采样，例如 direct_baseline 的 r0.jsonl 第 6、20、35、305 行。完整步末参数零误差仍须补验，保留已认可的等效对照。"
+      },
+      {
+        "id": "R013",
+        "passed": true,
+        "evidence": "acceptance/scripts/device.py、compare.py、evidence/device.json 及 device_baseline、device_candidate 的配置、逐卡记录和退出状态证明两组各完成八卡 2 步。复核 16 对设备侧 HSDP_LocalRowEmbedding 查表、输入、梯度及参数更新记录均一致，更新后权重实际变化，原设备表和稠密优化器管理路径保留，两组退出 0。"
+      },
+      {
+        "id": "R014",
+        "passed": false,
+        "evidence": "逐行舍入专项已通过。sparse_audit.py、row_check.py、evidence/row_replay.json 和两条主路径 sparse_enter、sparse_exit 记录覆盖 320 个 rank 步组合。按同步副本去重后共有 1938478 个非零梯度行次，1938475 个实际改变，首步 31313、38315、46633 三行的 96 个元素经独立复算均有非零增量且舍入回原 FP32 值，矩状态和优化器步正确，未见可表示更新遗漏或命中外误改。七类反例均被拒绝。最后一项要求保留的完整有效参数比较仍受 R007 步末采样缺口影响，补验时无需改变上述舍入判据。"
+      },
+      {
+        "id": "R015",
+        "passed": false,
+        "evidence": "origin.py、equivalence.py 和 evidence/regression.json 支持未经修改基线的双声明失败事实与三组等效 eager 对照。独立核对 candidate.patch 涉及的 17 个文件、sources.json、主作业源码摘要和 evidence/review.json 所列 198 份原始文件摘要。checks.log、recheck.log、recheck.exit 显示 20 条子命令和总复核均退出 0，单测日志记录 161 项通过。现有汇总仍将步末参数、捕图临时分配和统计覆盖不完整的项目判为通过，须修正检查范围并关联修复版本重新汇总。"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "id": "R1-01",
+      "accept": true,
+      "reason": "graph_tracer.py 第 568 至 573 行依据外部参数 requires_grad 构造反向边，第 773、794 至 800 行的重放检查未覆盖外部参数。Reviewer 双向切换实验与源码一致，可能造成冻结后误更新或解冻后丢失梯度。需要在产生副作用前校验。"
+    },
+    {
+      "id": "R1-02",
+      "accept": true,
+      "reason": "trainer/base.py 第 768 至 801 行的外部优化器分支提前返回，跳过普通联合图的延迟布局绑定。带分片矩阵的 Muon 因此可能错误执行本地矩阵更新。采纳范围限于防止新放行路径静默错误，允许明确拒绝尚未支持的组合。现有证据未表明指定 AdamW 主配置存在此错误。"
+    },
+    {
+      "id": "R1-03",
+      "accept": true,
+      "reason": "compiler.py 第 554 至 557 行仅在 external.parameters 非空时绑定布局，trainer/base.py 的裁剪分支只判断外部状态存在。空 Host 状态可以进入缺少布局的分片范数计算。Reviewer 的两片梯度示例与 host_state.py 的代表选择逻辑吻合，属于可达的错误裁剪风险。"
+    },
+    {
+      "id": "R1-04",
+      "accept": true,
+      "reason": "host_graph.py 仅为反向写入注册副作用，前向实际承担行号校验、跨卡协商及统计。pipeline.py 的死代码消除能够删除未消费的查表。Reviewer 已复现本地和远端异常被跳过，直接影响目标中的越界处理和统计正确性。"
+    },
+    {
+      "id": "R1-05",
+      "accept": true,
+      "reason": "compiler.py 第 552 至 568 行先发布 _joint_graph，再执行处于失败保护之外的布局生成和绑定。第 702 行之后的重放入口仅依据已有图及错误标记决定执行。Reviewer 的异常注入证明失败后仍可运行未完成初始化的图，须统一保护。"
+    },
+    {
+      "id": "R1-06",
+      "accept": true,
+      "reason": "compiler.py 第 271 至 285 行支持参数替换时刷新布局，host_state.py 第 113 至 117、287 至 290 行仍保留旧映射及范数计划。Reviewer 已复现同名参数替换后首次裁剪抛出 KeyError。应同步布局生命周期，无法安全继续时提前拒绝。"
+    },
+    {
+      "id": "R1-07",
+      "accept": true,
+      "reason": "parallel_engram.py 的前向行号复制和 host_graph.py 的反向 unique.cpu() 均产生真实搬运，现有 device_to_host_bytes 未记录这些载荷。本次主作业实测进一步确认联合图比 eager 多回传 45555816 字节行号。须区分梯度、行号及方向总量，并核验逐步清理。"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "R016",
+      "description": "补齐整网有效参数在全部步末更新完成后的比较，覆盖主对照、关闭重计算对照及三组 eager 回归。",
+      "acceptance_criteria": [
+        "在普通优化器、Host 稀疏优化器、MoE 路由偏置更新及其他影响后续前向的步末更新完成后采集有效参数，明确记录采样位置和步号，包含最后一个训练步。",
+        "逐卡逐步比较全部普通参数和 Host 表。对四个 gate.bias 核对实际有效完整值，按逻辑布局重建 eager 分片并检查联合图各有效副本，能够发现副本未比较区间的差异。",
+        "主路径覆盖八卡 20 步，三组 eager 交叉回归覆盖八卡 20 步且指定项目零误差，关闭重计算覆盖实际对照的全部步骤。保留现有裁剪前后梯度、稀疏更新及 FP32 舍入核验。",
+        "提供能识别漏采最后一步、错位采样、遗漏参数或分片以及步末参数差异的检查证据。报告每组覆盖范围和实际差异。"
+      ],
+      "sources": []
+    },
+    {
+      "id": "R017",
+      "description": "补齐首次联合图捕获和编译期间的 Host 整表驻留及临时设备分配观测。",
+      "acceptance_criteria": [
+        "在首次编译入口至首次图执行的完整区间记录可核查的真实设备张量分配或等效追踪证据，覆盖捕图、编译变换和布局初始化，区分 fake 追踪与真实设备分配。",
+        "在主配置及固定输入、命中数和行宽的扩桶对照中，结合 CPU 表身份、图状态、分配事件和各卡峰值，确认没有临时或持久的整表设备权重、按表规模切分的副本或整表稠密梯度。",
+        "说明观测范围、开始和结束位置以及如何识别在编译完成前已释放的可疑分配。保留后续训练步原有驻留和峰值检查。"
+      ],
+      "sources": []
+    },
+    {
+      "id": "R018",
+      "description": "保证联合图重放时 Host 表可训练状态与捕图状态一致。",
+      "acceptance_criteria": [
+        "覆盖捕图后冻结和解冻 Host 表两个方向，状态变化时在任何图节点执行前拒绝旧图重放并给出明确诊断，或安全重新捕获并获得与当前 eager 状态一致的行为。",
+        "拒绝重放时查表统计、待累积行、稀疏和稠密梯度及参数均无新增副作用。重新捕获后冻结表不产生更新，解冻表正常产生稀疏贡献。",
+        "验证正常优化器原地更新表值后仍能复用联合图并读取当前权重。"
+      ],
+      "sources": [
+        "R1-01"
+      ]
+    },
+    {
+      "id": "R019",
+      "description": "防止 Host 联合图对需要矩阵布局的稠密优化器静默执行错误的分片更新。",
+      "acceptance_criteria": [
+        "对 Host 联合图与分片 Muon 的组合，正确绑定最终优化器参数布局，或在编译修改模型前明确拒绝未支持的组合。",
+        "使用至少两个矩阵分片的针对性用例验证。支持时按完整矩阵参考核对更新和有效视图，拒绝时确认无模型变更、训练或错误更新。",
+        "保持指定 AdamW 主路径正常，Host 表始终排除在普通稠密优化器之外，既有非 Host 和 eager 优化器路径不受影响。"
+      ],
+      "sources": [
+        "R1-02"
+      ]
+    },
+    {
+      "id": "R020",
+      "description": "修正存在外部 Host 状态但没有实际 Host 表时的联合图分片范数和裁剪。",
+      "acceptance_criteria": [
+        "在 PP=1 的空 Host 状态场景中，使用正确的最终稠密参数布局计算范数，或安全使用既有普通稠密裁剪路径。",
+        "使用两个同形状但代表不同逻辑区间的分片，分别提供梯度 3 和 4，验证全局范数为 5，阈值 1.0 下的实际裁剪系数及两片裁剪结果符合既有语义。",
+        "同时验证真实重复副本不重复计入，包含实际 Host 表的主路径仍正确合并普通及稀疏梯度。"
+      ],
+      "sources": [
+        "R1-03"
+      ]
+    },
+    {
+      "id": "R021",
+      "description": "在联合图优化过程中保留 Host 前向查表所需的校验、跨卡协商和统计副作用。",
+      "acceptance_criteria": [
+        "分别覆盖查表结果参与损失和未参与最终输出的场景。合法输入的应执行查表及统计与 eager 一致，未消费结果不产生虚假的反向稀疏贡献。",
+        "本地越界及其他 rank 报告越界时，联合图仍执行必要的错误协商并一致拒绝请求，不因死代码消除跳过校验。",
+        "核查优化后实际执行的节点或事件，验证开启和关闭重计算时的真实查表次数、反向次数与统计一致，fake 追踪不增加搬运或梯度。"
+      ],
+      "sources": [
+        "R1-04"
+      ]
+    },
+    {
+      "id": "R022",
+      "description": "保护 Host 联合图布局初始化的失败状态，阻止执行未完成初始化的图。",
+      "acceptance_criteria": [
+        "分别触发布局生成异常和外部布局绑定异常，首次调用保留可定位的失败原因。",
+        "失败后再次调用前反向入口或登记后置钩子时，不能运行未完成初始化的图或错误执行钩子。提供查表、梯度和参数均未发生执行副作用的证据。",
+        "验证正常初始化路径按正确顺序完成布局绑定、副本梯度初始化和后置钩子，后续重放正常。"
+      ],
+      "sources": [
+        "R1-05"
+      ]
+    },
+    {
+      "id": "R023",
+      "description": "使 Host 联合裁剪使用与当前稠密参数身份一致的布局和范数计划。",
+      "acceptance_criteria": [
+        "覆盖编译后、构建优化器前替换同名同形状稠密参数的场景。联合图和外部状态应使用当前参数布局，首次范数及裁剪结果与使用新参数重新构建的参考一致。",
+        "布局发生变化时检查已缓存范数分片计划不会引用旧参数或旧布局，覆盖已有计划和首次计算两种情况。",
+        "对因已有优化器绑定而无法安全支持的替换，在产生梯度前给出明确拒绝。普通参数原地更新不得导致错误拒绝或布局失效。"
+      ],
+      "sources": [
+        "R1-06"
+      ]
+    },
+    {
+      "id": "R024",
+      "description": "完善 Host Engram 运行时搬运统计，准确区分前向行号、反向行号、权重行值和梯度载荷。",
+      "acceptance_criteria": [
+        "逐表记录实际发生的各类 Host 与设备间搬运次数、行数和字节数，明确方向、类型及总量口径，区分查表搬运和稀疏同步通信。",
+        "验证 eager 反向复用 CPU 行号时不虚增搬运，联合图反向实际回传行号时准确计入。重复请求按真实去重结果计量。",
+        "覆盖连续微批、重计算开关及跨优化器步清理。运行时字段和训练日志一致，clear_step 后各步统计按约定重置。",
+        "保持现有实际计算精度、去重、梯度合并和优化器更新语义。"
+      ],
+      "sources": [
+        "R1-07"
+      ]
+    },
+    {
+      "id": "R025",
+      "description": "补充目标 VP=1 联合图路径的真实多卡跨卡越界与异常结束验证。",
+      "acceptance_criteria": [
+        "在使用实际多卡通信和阶段网格的 Host 联合图中，仅部分 rank 输入非法行号，覆盖负数、逻辑上界、超过上界及存在填充时的非法填充行。",
+        "核对各 rank 的输入、错误协商、异常结果及作业最终状态，确认相关 rank 一致拒绝，无通信挂起、错误取行、稀疏梯度写入或参数误改。",
+        "覆盖查表结果被消费和未被消费的路径，保留当前合法边界、重复还原及 VP 分片归属专项证据。无需扩展整网独立词表并行支持。"
+      ],
+      "sources": []
+    },
+    {
+      "id": "R026",
+      "description": "完善独立搬运核验及最终交付版本的全量验收汇总。",
+      "acceptance_criteria": [
+        "以实际拷贝事件逐表逐步核对各类搬运和方向总量，覆盖主路径、扩桶、重计算开关和连续微批。分离前向、反向、同步和验收读回事件，避免仅按运行模式推算反向行号搬运。",
+        "检查能够识别遗漏行号、重复计量、混入同步通信、缺少步末参数以及首次捕图观测缺失的情况。证据不完整或不一致时对应检查和总复核必须失败。",
+        "对照最终交付源码、补丁、实际运行版本和配置重新核验全部有效需求及新增回归，记录各项原始证据位置、比较结果、作业结束状态及总复核退出码。",
+        "受代码或采样变更影响的路径须补测。已有证据只有在核实版本、执行路径、控制变量和覆盖范围仍适用时方可复用。保留未经修改基线的真实失败记录及已裁决的三组等效回归方式。"
+      ],
+      "sources": []
+    }
+  ],
+  "constraints": []
+}

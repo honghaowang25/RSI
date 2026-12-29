@@ -1,0 +1,97 @@
+{
+  "status": "blocked",
+  "report": "第 1 轮完成源码修改、项目测试和真实八卡验收。13 项需求中 11 项通过，R007、R012 需要 Intake 裁决。完整自测报告见 experiments/round-001/report.md，汇总见 experiments/round-001/result.json。\n\n一、已完成工作及实测结果\n已修复 Engram 一致声明的装配冲突、联合图 FSDP 混精策略读取、Host 稀疏查表与反向处理、分片梯度范数计算及搬运统计。候选 eager 和联合图均按原目标配置完成八卡连续 20 步，全部进程退出 0。160 对 loss 和全局梯度范数逐值一致，裁剪前后梯度及更新后有效参数完整比较一致。项目单测 161 项通过。R001 至 R006、R008 至 R011、R013 通过。实际缩桶资产为 100776×32，逻辑与物理行数相同，行宽与背景描述的 256 存在差异。模型原有 24 个 mHC 参数和 4 个冻结路由偏置保留 FP32 存储，101 个可训练普通参数的图内前向及梯度归约均为 BF16。\n\n二、未通过条件及裁决请求\nR007 在第 1 步发现 97082 个非零梯度行中有 97079 行权重发生变化。31313、38315、46633 三行在 eager 和联合图均因 FP32 舍入保持原值。独立重放 SparseAdam 复现相同结果，一阶矩均非零，FP64 最大变化约为 1.65e-9、2.73e-9、2.33e-9，转回 FP32 无可表示变化。证据见 experiments/round-001/updates.json 和 experiments/round-001/6b57de4a44b3ae3378bc/r0.jsonl。强制改变权重会破坏既有 eager 更新语义及零误差回归。请求裁决是否接受已执行稀疏优化且仅因舍入未改变权重的行。若必须改变这些行，请明确更新规则和相应回归参照。\nR012 的未经修改基线版本为 572604b3a6a20451423f76cc1218cb5325fad914。执行 python /npu.py --baseline --ranks 8 --timeout 1800 train.py eager 及对应 joint 命令，均在 hyper_parallel/models/replacement.py 第 872 行因 model.layers.1.engram 显式替换与直接构造冲突而退出 1，早于历史混精报错。原始记录见 experiments/round-001/6c0fac3ed5979b9f44ff/run.log 和 experiments/round-001/056b9fc5296fc599d434/run.log。候选已修复一致声明冲突。另在保留模型直接构造 Host 的情况下，仅去除重复 Engram 选择声明，未改基线与候选分别完成八卡 20 步，再与候选双声明主配置交叉核对，三组初值、输入、loss、范数、梯度和更新后参数全部零差异。请求裁决是否接受该等效回归对照，或指定能够执行双声明配置的基线。\n\n三、外部条件及复验\n没有缺失的外部设备、资产或权限。全部验收作业已退出。最终执行 python acceptance/scripts/recheck.py 返回 1，仅上述两项未通过，记录见 experiments/round-001/recheck.log。裁决后可沿用当前工作区、脚本及初值，按 acceptance/configs/jobs.json 对受影响路径重新实测，并复验全部 13 项条件。",
+  "checks": [
+    {
+      "id": "R001",
+      "passed": true,
+      "script": "acceptance/scripts/origin.py",
+      "evidence": "experiments/round-001/baseline.json",
+      "detail": "核对未经修改的基线版本、实际模块来源及资产。两条原配置基线路径均在 Engram 重复声明处退出 1。补充基线提供完整 eager 初值，逐卡逐步核对输入、标签、有效 token 和 packing 边界。实际表为 100776×32，无物理填充。"
+    },
+    {
+      "id": "R002",
+      "passed": true,
+      "script": "acceptance/scripts/recheck.py",
+      "evidence": "experiments/round-001/joint_execution.json",
+      "detail": "未创建 eager FSDP2Manager 且顶层混精关闭时，联合图正确读取 FSDP BF16 策略。101 个可训练普通参数前向及归约为 BF16，Host 保持 CPU FP32。初始化、归约、主参数等 8 个不匹配反例均被拒绝。原模型显式 FP32 存储例外保留。"
+    },
+    {
+      "id": "R003",
+      "passed": true,
+      "script": "acceptance/scripts/train.py",
+      "evidence": "experiments/round-001/joint_execution.json",
+      "detail": "目标配置 eager 和联合图各完成八卡 20 个优化器更新步，所有 rank 正常退出。联合图包含 14196 个节点及 2462 个重计算节点，实际执行 Host 查表、重计算和稀疏反向。"
+    },
+    {
+      "id": "R004",
+      "passed": true,
+      "script": "acceptance/scripts/verify.py",
+      "evidence": "experiments/round-001/bucket.json",
+      "detail": "整表保持 CPU FP32，未观察到设备整表、等分副本或稠密表梯度。eager 首步峰值 12.64 GiB，后续最高 14.21 GiB。联合图首步 13.13 至 13.15 GiB，后续最高 14.74 GiB。扩桶至 338686×32，保持每次 49152 个请求及两个 TP 坐标分别 72、143 个命中行。观测覆盖框架可见张量及分配，不包含驱动内部工作区。"
+    },
+    {
+      "id": "R005",
+      "passed": true,
+      "script": "acceptance/scripts/compare.py",
+      "evidence": "experiments/round-001/main.json",
+      "detail": "八卡 20 步全部 160 对主前向及重计算查表匹配。每次请求 49152 行，去重后 18846 至 37599 行。独立核对 packed 文本边界、TP 本地序列区间、请求 ID、去重 ID、当前 CPU 权重及 BF16 还原输出。"
+    },
+    {
+      "id": "R006",
+      "passed": true,
+      "script": "acceptance/scripts/verify.py",
+      "evidence": "experiments/round-001/norm.json",
+      "detail": "160 对原始 loss 和裁剪前全局梯度范数均有限且逐值一致。局部合并、跨卡同步、CPU FP32 稀疏梯度、分片贡献、归一化及阈值 1.0 下两类梯度的联合裁剪全部核对一致。"
+    },
+    {
+      "id": "R007",
+      "passed": false,
+      "script": "acceptance/scripts/recheck.py",
+      "evidence": "experiments/round-001/updates.json",
+      "detail": "全部普通参数及 Host 有效参数逐步一致，未参与更新的行误改数为 0。第 1 步有 3 个非零梯度行因 FP32 舍入未改变权重，未满足逐行必须改变的严格条件。独立 SparseAdam 重放证据见 experiments/round-001/6b57de4a44b3ae3378bc/r0.jsonl。"
+    },
+    {
+      "id": "R008",
+      "passed": true,
+      "script": "acceptance/scripts/supplements.py",
+      "evidence": "experiments/round-001/transfers.json",
+      "detail": "两条主路径各实测 320 次前向查表和 160 次反向。BF16 行值 H2D 为 728893056 字节，D2H 为 364446528 字节。前向行号各 91111632 字节，联合图额外反向行号 45555816 字节。同步通信独立核算，统计与实际搬运一致。"
+    },
+    {
+      "id": "R009",
+      "passed": true,
+      "script": "acceptance/scripts/supplements.py",
+      "evidence": "experiments/round-001/recompute.json",
+      "detail": "八卡关闭重计算的 eager 和联合图各完成两步并正常退出。联合图重计算节点降至 0，每微批查表从两次变为一次，有效反向始终一次。对应梯度、范数和更新结果与开启重计算时一致。"
+    },
+    {
+      "id": "R010",
+      "passed": true,
+      "script": "acceptance/scripts/micro.py",
+      "evidence": "experiments/round-001/micro.json",
+      "detail": "实际执行连续 3 个及 2 个微批的两个优化器步。覆盖重复、重叠、新增和变化命中集合。各微批查表、CPU FP32 稀疏累积、参数更新及跨步清理与 eager 一致。"
+    },
+    {
+      "id": "R011",
+      "passed": true,
+      "script": "acceptance/scripts/boundary.py",
+      "evidence": "experiments/round-001/vp.json",
+      "detail": "两卡 HCCL VP 分片实测逻辑 13 行、物理 16 行。单卡分别请求 -1、13、15、16、100 时所有 rank 一致拒绝，无通信挂起。合法首末行及分界行 0、7、8、12 的映射、重复还原和梯度归属正确。"
+    },
+    {
+      "id": "R012",
+      "passed": false,
+      "script": "acceptance/scripts/supplements.py",
+      "evidence": "experiments/round-001/eager.json",
+      "detail": "未经修改的原配置基线在首步前因重复声明冲突退出。去除重复选择声明后的未改基线与候选均完成八卡 20 步，并与候选原配置交叉比较，全部指定数值及完整张量摘要零差异。严格双声明基线对照未能成立，待 Intake 裁决。"
+    },
+    {
+      "id": "R013",
+      "passed": true,
+      "script": "acceptance/scripts/compare.py",
+      "evidence": "experiments/round-001/device.json",
+      "detail": "原始 device 后端在修改前后各完成八卡两步，均正常退出。16 对设备侧查表、梯度和更新一致，设备表保持原有驻留及优化器管理方式。"
+    }
+  ]
+}

@@ -1,0 +1,312 @@
+{
+  "round": 1,
+  "objective": "# DeepSeek V4.1 Host Engram 整图混精训练需求\n\n## 1. 需求背景与目标\n\n显存不足限制了 DeepSeek V4.1 的整图训练。以 Flash 模型为例，即使只保留前 4 层，仍包含一张原始规模的 Engram 表，共 384,006,168 行，每行 256 个元素。缩短序列能减少激活显存，但不会减少这张表的行数。\n\n在每卡 32 GiB 的八卡环境中，即使能将 BF16 表权重及其稠密梯度均匀切到 8 张卡上，两者同时驻留时，每卡仍需 45.78 GiB。\n\n设备侧张量容量估算：\n\n| 设备侧张量 | 整表容量 | 理想八等分后每卡 |\n|---|---:|---:|\n| BF16 权重 | 183.11 GiB | 22.89 GiB |\n| BF16 权重和同形状的 BF16 梯度 | 366.22 GiB | 45.78 GiB |\n\n以上按元素数量和数据类型估算，未计入优化器状态、模型其他参数、激活和通信缓冲。实际占用取决于分片方式与梯度表示。\n\n每个微批通常只访问表中的少量行。Host Engram 将整表保留在 CPU，按需传输命中行。前向对行号去重，将命中行转换为 BF16 后传到 NPU。反向只回传命中行的梯度，在 CPU 上以 FP32 累积。这样，查表所需的设备内存主要取决于当批请求量和命中行数。原表以 FP32 存储时，单份权重仍需约 366.22 GiB 主机内存。\n\n当前阻塞：\n\n为单独验证 Host 模式的整图训练流程，复现用例将表缩小到 100,776 行。在相同八卡配置下，eager 完成了 20 步，联合图在首步前就因混精策略校验失败退出。缩桶用例未发生显存溢出，当前阻塞发生在模型装配阶段。\n\n需求目标：\n\n在 HyperParallel 的 TextTrainer 中开启 GraphCompiler 联合图后，保留 Host 表、混精策略和并行配置。训练期间整表保持在 CPU，NPU 上不出现整表权重或整表稠密梯度。每一步的查表结果、稀疏梯度、全局梯度范数和参数更新与 eager 一致。\n\n## 2. 如何复现\n\n使用 DeepSeek V4.1 纯文本训练，对比以下两次运行。除编译开关和输出目录外，其余配置相同。\n\n### 模型与数据\n\n- 模型层数：4 层\n- 路由专家数：8\n- hidden size：5120\n- 序列长度：4096\n- 在线文本分词与 packing\n\n### Host 表\n\n- 保留 Engram 模块。\n- 使用缩桶资产 engram-b4096.json。\n- 模型配置及 plan_overrides 中的 Engram 模块均指定 engram_storage_backend: host。\n\n### 八卡并行配置\n\n- FSDP：4\n- TP：2\n- SP：开启\n- EP：2\n- EDP 分片：4\n- VP：1\n- PP：1\n- CP：1\n\n### 精度配置\n\n- model_init_dtype=bfloat16\n- fsdp_config.mix_precision.param_dtype=bfloat16\n- fsdp_config.mix_precision.reduce_dtype=bfloat16\n- fsdp_config.mix_precision.cast_forward_inputs=false\n- mixed_precision.enabled=false\n- 优化器 fp32_main_params=false\n- Host 表独立保持 CPU FP32\n\n### 训练配置\n\n- 优化器：AdamW\n- 学习率：0.0001\n- 梯度裁剪阈值：1.0\n- 全量激活重计算\n- 全局 batch：4\n- 微批：1\n- 确定性训练\n- 随机种子：42\n- 训练步数：20\n\n### 对比路径\n\neager：\n\n- compile.enabled=false\n- compile.use_joint_graph=false\n- 原复现结果为完成 20 步。\n\nGraphCompiler 联合图：\n\n- compile.enabled=true\n- compile.use_joint_graph=true\n- 原复现结果为在 _validate_external_state_build() 退出，尚未执行首步前向。\n\n原始错误信息：\n\nValueError: External Host state requires BF16 forward and bfloat16 reduction policy\n\n本例的 BF16 策略来自 fsdp_config.mix_precision。两组配置中顶层 mixed_precision.enabled 都为 false，仅凭这个顶层开关无法判断 FSDP 混精策略是否生效。\n\n以上为需求提出时的复现现象。请基于当前最新开发基线实际验证，以实测结果为准。\n\n## 3. 验收标准\n\n### 3.1 显存占用\n\n- 核对首次捕图和后续训练步的张量驻留位置。\n- 记录各卡峰值显存。\n- 固定输入和命中行数，增大哈希桶数后，NPU 上不得出现随整表行数增长的权重副本或稠密梯度。\n- 核对实际传输的行数和字节数。\n\n### 3.2 整网可用\n\n- 按第 2 节配置，eager 和 GraphCompiler 联合图均在真实八卡 NPU 环境完成 20 步。\n- 保留 Host 表和原有混精、并行、裁剪设置。\n- 另做关闭重计算的对照。\n\n### 3.3 动静精度一致\n\n- 采用同一份 eager 初始权重和逐步相同的输入。\n- 核对 8 卡 × 20 步的 loss 与全局梯度范数，要求逐值一致。\n- 检查裁剪前后梯度。\n- 检查命中行 ID。\n- 检查行梯度及更新后有效参数。\n- 确认非零梯度对应的表行确实更新。\n\n### 3.4 动态图无回归\n\n- 改动前后的 eager 使用相同初值和输入。\n- loss、全局梯度范数、梯度与更新后参数零误差。\n- 原有设备侧 Engram 训练行为保持不变。\n\n### 3.5 异常与统计正确\n\n- 覆盖连续微批。\n- 覆盖跨卡越界。\n- 覆盖 VP 分片边界。\n- 对照实际查表和搬运次数核验统计。\n- 确保重计算不重复累积梯度。\n\n## 4. 需求范围\n\n本需求聚焦 TextTrainer 的前反向联合图，VP=1、PP=1。\n\n独立词表并行、流水线并行、Host 稀疏优化器断点恢复和其他终端编译后端不在本次验收范围内。",
+  "requirements": [
+    {
+      "id": "R001",
+      "description": "基于当前开发基线建立可复核的 DeepSeek V4.1 Host Engram 训练对照。",
+      "acceptance_criteria": [
+        "使用未经本次修改的 public/baseline 对应代码，在目标配置下实际验证 eager 和联合图，记录代码版本、实际运行配置、执行进度、退出状态及失败时的原始错误。以本次观察确定阻塞位置，历史报错不作为必须复现的结果。",
+        "记录模型、分词器、文本数据和 engram-b4096.json 的实际来源及标识，核对缩桶资产的逻辑行数、填充后物理行数和行宽，说明与复现描述存在的差异。",
+        "建立同一份 eager 初始权重作为对照起点，覆盖普通模型参数和 CPU Host 表。提供可复核的初值一致性证据，以及逐卡逐步输入、标签、有效 token 和 packing 边界的一致性证据。仅使用相同随机种子不足以证明初值及输入一致。"
+      ],
+      "sources": []
+    },
+    {
+      "id": "R002",
+      "description": "使 Host 外部状态在 GraphCompiler 联合图路径正确识别并执行目标 FSDP 混精策略。",
+      "acceptance_criteria": [
+        "在 mixed_precision.enabled=false、未创建 eager FSDP2Manager 的联合图装配场景中，能够依据有效的 fsdp_config.mix_precision 完成 Host 状态装配并进入联合图捕获和执行。",
+        "提供实际生效的策略及运行时精度证据，确认普通模型参数初始化、FSDP 前向参数及梯度归约符合指定 BF16 配置，Host 表保持 CPU FP32，未开启 FP32 主参数或改变前向输入转换设置。",
+        "使用精度策略不匹配的对照验证错误配置仍能被识别，覆盖归约精度与初始化精度、主参数配置不匹配的情况。不得通过删除校验、忽略策略或将所有外部参数无条件放行来实现目标。"
+      ],
+      "sources": []
+    },
+    {
+      "id": "R003",
+      "description": "在真实八卡 NPU 上完成指定配置的 eager 与 GraphCompiler 前反向联合图整网训练。",
+      "acceptance_criteria": [
+        "使用 HyperParallel TextTrainer 和指定的 DeepSeek V4.1 纯文本模型、在线分词与 packing、Host 缩桶资产及并行配置，分别执行 eager 和联合图训练。除编译开关和输出目录外，两组有效配置相同。",
+        "全量激活重计算开启时，两组均完成连续 20 个优化器更新步，八个 rank 均正常结束。提供各卡步记录、最终训练状态和作业退出状态，能够排除提前结束、跳步及仅执行前向。",
+        "提供首次捕图和后续执行的运行记录或图信息，证明 GraphCompiler 实际执行包含 Host Engram 查表及其反向梯度处理的联合图，目标并行和重计算策略实际生效，没有回退到 eager、移除 Engram 或采用替代训练模型。"
+      ],
+      "sources": []
+    },
+    {
+      "id": "R004",
+      "description": "保证首次捕图、后续训练及扩桶场景下 Host 整表的驻留位置和设备显存行为符合要求。",
+      "acceptance_criteria": [
+        "在模型装配完成后、首次捕图及执行期间、后续训练步的前向、反向和更新阶段核对 Host 表权重及梯度的设备、形状、类型和实际存储形式。整表权重始终驻留 CPU 且为 FP32，NPU 上不产生整表权重副本或整表稠密梯度，包括临时分配及按整表规模切分的副本。",
+        "记录八卡主对照各 rank 的峰值显存、测量区间和统计口径，能够区分首次捕图与后续训练的分配情况。结合张量驻留和分配证据判定，不能只以未发生显存溢出作为通过依据。",
+        "在实际联合图路径使用不同哈希桶规模进行对照，保持输入、命中行数、行宽和其他相关条件可比，列出实际逻辑及物理表规模、请求数、命中行数、各卡峰值和相关设备张量分配。增大桶数后不得出现随整表行数增长的设备权重副本或稠密梯度。"
+      ],
+      "sources": []
+    },
+    {
+      "id": "R005",
+      "description": "保证联合图每步 Host 查表、命中行去重和结果还原与 eager 一致。",
+      "acceptance_criteria": [
+        "对八卡 20 步实际训练逐卡逐步核对 Engram 的请求行 ID、去重命中行 ID 及查表输出，包含首次捕图执行和后续输入变化的训练步。提供可定位到表、rank 和训练步的比较记录。",
+        "验证重复请求能够按命中行去重，取自 CPU FP32 表的有效行在前向传输时转换为 BF16，并按原请求顺序和形状还原，结果与相同权重及输入的 eager 一致。",
+        "核对 TP/SP 下本地序列区间和 packed 文本边界对应的实际查表结果，能够发现错误行映射、遗漏、重复还原错误及后续步骤误用捕图样本行号或旧权重的问题。"
+      ],
+      "sources": []
+    },
+    {
+      "id": "R006",
+      "description": "保证 Host 稀疏反向、跨卡同步、全局梯度范数及联合裁剪与 eager 一致。",
+      "acceptance_criteria": [
+        "逐步核对局部命中行的反向梯度、重复行合并结果、跨卡同步后的行 ID 和行梯度。仅回传命中行梯度，在 CPU 以 FP32 累积并保持稀疏表示，归一化和跨卡贡献与 eager 一致。",
+        "逐卡逐步比较主对照的 loss 和裁剪前全局梯度范数，每项均覆盖 8 卡 × 20 步的全部 160 对原始数值，逐值一致且数值有限。提供完整覆盖和逐值比较结果，不能以均值、显示精度截断或抽样替代。",
+        "核对全局范数包含实际参与更新的普通参数梯度和同步后的 Host 行梯度，各有效分片贡献无遗漏、重复副本不重复计入。提供可复核的分片、稀疏贡献及归一化依据。",
+        "在阈值 1.0 下检查裁剪前后普通参数和 Host 行的实际有效梯度及裁剪系数，与 eager 对齐比较并报告差异。验证需要裁剪时两类梯度使用同一全局裁剪结果，检查时机应在相应梯度被覆盖或清空前。"
+      ],
+      "sources": []
+    },
+    {
+      "id": "R007",
+      "description": "保证联合图每步参数更新与 eager 一致，Host 命中行得到真实稀疏更新。",
+      "acceptance_criteria": [
+        "按参数名称、逻辑分片和表行 ID 对齐两条路径，在每个优化器步后比较实际用于后续训练的有效参数，覆盖普通模型参数及 Host 表，提供完整比较范围、差异结果和可定位的更新证据。",
+        "检查 Host 表与普通优化器参数的管理范围，保证普通参数按配置执行 AdamW 更新，Host 表遵循 eager 的稀疏优化语义，不被遗漏或重复更新。",
+        "对非零有效行梯度核对更新前后的 CPU FP32 行值，确认对应行确实更新且结果与 eager 一致。核对未参与稀疏更新的行不被误改，后续查表能够读取更新后的值。"
+      ],
+      "sources": []
+    },
+    {
+      "id": "R008",
+      "description": "验证实际查表及双向搬运统计的准确性。",
+      "acceptance_criteria": [
+        "在首次捕图、后续训练及扩桶对照中，以实际查表调用和数据搬运事件为依据，记录请求数、去重行数、执行次数、传输方向、行宽、实际数据类型、行数和字节数。区分行值、行号及相关同步通信，说明统计口径。",
+        "逐表逐步对照运行统计与独立观察到的实际调用及搬运数量，前向 BF16 行值字节数与实际传输行数、行宽及元素字节数相符，反向按真实传输类型核算，仅回传命中行梯度。",
+        "核实捕图、重放和重计算产生的实际搬运均被正确计量，无实际搬运的追踪操作不虚增统计。连续微批的计数正确累计，跨优化器步按统计口径正确清理或分隔。"
+      ],
+      "sources": []
+    },
+    {
+      "id": "R009",
+      "description": "验证全量激活重计算与关闭重计算的对照行为，确保梯度不会重复累积。",
+      "acceptance_criteria": [
+        "在目标八卡整网条件下另做关闭激活重计算的对照，保留相同初值、对应输入和其他训练设置，记录对照步数、实际重计算状态、训练结果及退出状态。",
+        "对比重计算开启和关闭时对应的查表执行、反向贡献、合并后行梯度、全局范数及参数更新，结合对应 eager 结果验证联合图重计算的正确性。",
+        "提供能够区分首次追踪、正常前向、重计算前向和实际反向的证据。每个微批的有效反向贡献只累积一次，允许实际前向查表次数随重计算行为变化，统计必须与真实行为吻合。"
+      ],
+      "sources": []
+    },
+    {
+      "id": "R010",
+      "description": "覆盖连续微批的动态命中行和稀疏梯度生命周期。",
+      "acceptance_criteria": [
+        "在同一优化器步内连续执行多个微批，构造微批内重复行、微批间重叠及新增行、命中集合或数量变化的场景，验证联合图每次均使用当前输入并返回正确的查表结果。",
+        "在更新前核对各微批贡献与合并后的 CPU FP32 稀疏梯度，结果与逐微批 eager 参考一致，无覆盖、遗漏或重复累积。",
+        "完成更新和梯度清理后继续执行下一步，确认前一步待处理行及梯度不残留，下一步更新依据当前梯度和正确的既有参数状态。提供微批及步边界前后的记录。"
+      ],
+      "sources": []
+    },
+    {
+      "id": "R011",
+      "description": "验证跨卡越界处理和 VP 行分片边界正确性。",
+      "acceptance_criteria": [
+        "在多卡 Host 查表中仅部分 rank 输入非法行号，覆盖负数、达到或超过逻辑表上界，以及存在物理填充时落在填充区域的非法请求。相关 rank 均能一致识别异常并结束该次处理，不发生集合通信挂起、静默截断、错误取行或错误参数更新。",
+        "验证合法首行、末行及分片交界两侧行号的归属和全局到局部行号映射，检查查表值、重复请求还原及梯度归属，不将物理填充视为有效行。",
+        "提供实际输入、逻辑与物理区间、各 rank 观察结果和异常退出证据。VP 分片边界可通过已有分片或路由能力的针对性验证覆盖，整网联合图仍使用 VP=1。"
+      ],
+      "sources": []
+    },
+    {
+      "id": "R012",
+      "description": "验证修改前后 Host eager 动态图训练零误差回归。",
+      "acceptance_criteria": [
+        "使用独立的未修改开发基线与修改后的代码，在指定八卡 Host eager 主配置、相同初值和逐步相同输入下完成 20 步对照，给出两份代码来源、实际配置和运行结束证据。",
+        "逐卡逐步比较 loss、全局梯度范数、普通参数及 Host 稀疏行的有效梯度、更新后有效参数，所有比较项零误差。提供比较覆盖、原始数值或可复核的完整张量比较结果，能够发现缺失参数、分片或表行。"
+      ],
+      "sources": []
+    },
+    {
+      "id": "R013",
+      "description": "保持原有设备侧 Engram 训练行为不变。",
+      "acceptance_criteria": [
+        "使用原有 device 后端训练路径，在修改前后相同配置、初值和输入下执行可比较的前向、反向和优化器更新，验证设备表的选择、驻留、查表结果、梯度及更新行为保持一致。",
+        "提供实际执行的设备侧回归用例、对照结果及退出状态，确认设备侧 Engram 未被错误替换为 Host 表，也未受到新增 Host 精度校验、稀疏管理或联合图处理的干扰。"
+      ],
+      "sources": []
+    },
+    {
+      "id": "R014",
+      "description": "完善 R007 的逐行更新核验，区分真实稀疏更新后的 FP32 舍入与漏更新。",
+      "acceptance_criteria": [
+        "对主对照全部八卡 20 步核对非零梯度行、实际改变行、未改变行及命中外误改行。非零梯度行存在可表示的预期更新时，实际权重必须按 eager 语义改变。",
+        "对每个非零梯度且权重未变化的例外，关联实际行 ID、更新前后权重、有效梯度、优化器步及状态证据，使用相应优化器参数独立复核更新。只有在确认已执行更新且逐元素 FP32 舍入结果等于原值时才认可。",
+        "验证判定能够拒绝可表示更新被遗漏、无实际优化器更新或舍入证据不足的情形。不得按固定行号、固定例外数量或统一误差阈值豁免。",
+        "保留更新后有效参数与 eager 的完整一致性检查及未参与稀疏更新的行误改检查，报告实际发生变化与因舍入保持原值的行数。"
+      ],
+      "sources": []
+    },
+    {
+      "id": "R015",
+      "description": "完善 R012 的独立基线等效回归判定，并完成本轮验收汇总复核。",
+      "acceptance_criteria": [
+        "保留未经修改基线双声明配置的实际失败记录，明确其装配冲突和零训练步事实。核验基线版本及运行源码来源，不修改基线或将候选修复引入基线。",
+        "核验直接构造对照仅移除重复的 Engram 选择声明，模型仍直接构造相同 Host 表，其他有效模型、数据、混精、并行、优化器和训练设置保持一致。候选双声明 eager 和联合图主对照均保留原配置。",
+        "使用同一份 eager 初值及逐步相同输入，对未修改基线直接构造、候选直接构造、候选双声明三组 eager 完成八卡 20 步交叉核对。各组正常结束，loss、全局梯度范数、裁剪前后有效梯度及更新后有效参数均零误差，比较覆盖完整参数集合和 Host 稀疏行。",
+        "修正互相矛盾的汇总条件，依据本次裁决重新复核全部原需求及新增需求，保留各项判定、原始证据关联和最终退出状态。已有运行证据经核实匹配交付版本且覆盖充分时可以复用，证据不足或受代码变更影响的路径须补测。"
+      ],
+      "sources": []
+    }
+  ],
+  "regression_requirements": [],
+  "constraints": [
+    "主验收使用真实八卡 NPU，资源清单列出设备 0 至 7。训练作业按资源配置使用 /resources 下的配置和可用资产，缓存及日志写入 /output。",
+    "整网使用 HyperParallel TextTrainer 和 DeepSeek V4.1 纯文本训练，4 层、8 个路由专家、hidden size 5120、序列长度 4096，保留在线文本分词与 packing。",
+    "Host 主对照使用 engram-b4096.json，保留 Engram 模块，模型配置与 plan_overrides 的 Engram 模块均指定 engram_storage_backend=host。扩桶、设备侧回归及针对性边界对照按各自验证目的调整相关变量。",
+    "主并行配置为 FSDP=4、TP=2、SP 开启、EP=2、EDP 分片=4、VP=1、PP=1、CP=1。",
+    "精度配置为 model_init_dtype=bfloat16、fsdp_config.mix_precision.param_dtype=bfloat16、fsdp_config.mix_precision.reduce_dtype=bfloat16、fsdp_config.mix_precision.cast_forward_inputs=false、mixed_precision.enabled=false、优化器 fp32_main_params=false，Host 表独立保持 CPU FP32。",
+    "主训练使用 AdamW，学习率 0.0001，梯度裁剪阈值 1.0，全量激活重计算，全局 batch=4，微批=1，确定性训练，随机种子 42，训练 20 步。Host 稀疏更新保持 eager 语义。",
+    "eager 的 compile.enabled 和 compile.use_joint_graph 均为 false，GraphCompiler 联合图两项均为 true。主对照除编译开关及输出目录外保持相同配置，不以缩小模型、降低序列长度、关闭裁剪或改变精度和并行策略替代目标验证。",
+    "原始大表规模、每卡 32 GiB 环境及容量估算属于背景，不要求实际装载原始规模整表，也不据此设置峰值显存上限或扩桶显存差值阈值。扩桶幅度和关闭重计算对照步数未指定，须记录实际选择及可比性。",
+    "动静对照的 loss 和全局梯度范数要求逐值一致，改动前后 eager 指定比较项要求零误差。其他动静张量按目标检查一致性并披露实际差异，原文未另给数值容差。",
+    "范围限于 TextTrainer 前反向联合图及相关回归和边界验证，不要求实现独立词表并行、流水线并行、Host 稀疏优化器断点恢复或其他终端编译后端。"
+  ],
+  "previous_result": {
+    "round": 1,
+    "workspace": "workspace/project/",
+    "status": "blocked",
+    "report": "第 1 轮完成源码修改、项目测试和真实八卡验收。13 项需求中 11 项通过，R007、R012 需要 Intake 裁决。完整自测报告见 experiments/round-001/report.md，汇总见 experiments/round-001/result.json。\n\n一、已完成工作及实测结果\n已修复 Engram 一致声明的装配冲突、联合图 FSDP 混精策略读取、Host 稀疏查表与反向处理、分片梯度范数计算及搬运统计。候选 eager 和联合图均按原目标配置完成八卡连续 20 步，全部进程退出 0。160 对 loss 和全局梯度范数逐值一致，裁剪前后梯度及更新后有效参数完整比较一致。项目单测 161 项通过。R001 至 R006、R008 至 R011、R013 通过。实际缩桶资产为 100776×32，逻辑与物理行数相同，行宽与背景描述的 256 存在差异。模型原有 24 个 mHC 参数和 4 个冻结路由偏置保留 FP32 存储，101 个可训练普通参数的图内前向及梯度归约均为 BF16。\n\n二、未通过条件及裁决请求\nR007 在第 1 步发现 97082 个非零梯度行中有 97079 行权重发生变化。31313、38315、46633 三行在 eager 和联合图均因 FP32 舍入保持原值。独立重放 SparseAdam 复现相同结果，一阶矩均非零，FP64 最大变化约为 1.65e-9、2.73e-9、2.33e-9，转回 FP32 无可表示变化。证据见 experiments/round-001/updates.json 和 experiments/round-001/6b57de4a44b3ae3378bc/r0.jsonl。强制改变权重会破坏既有 eager 更新语义及零误差回归。请求裁决是否接受已执行稀疏优化且仅因舍入未改变权重的行。若必须改变这些行，请明确更新规则和相应回归参照。\nR012 的未经修改基线版本为 572604b3a6a20451423f76cc1218cb5325fad914。执行 python /npu.py --baseline --ranks 8 --timeout 1800 train.py eager 及对应 joint 命令，均在 hyper_parallel/models/replacement.py 第 872 行因 model.layers.1.engram 显式替换与直接构造冲突而退出 1，早于历史混精报错。原始记录见 experiments/round-001/6c0fac3ed5979b9f44ff/run.log 和 experiments/round-001/056b9fc5296fc599d434/run.log。候选已修复一致声明冲突。另在保留模型直接构造 Host 的情况下，仅去除重复 Engram 选择声明，未改基线与候选分别完成八卡 20 步，再与候选双声明主配置交叉核对，三组初值、输入、loss、范数、梯度和更新后参数全部零差异。请求裁决是否接受该等效回归对照，或指定能够执行双声明配置的基线。\n\n三、外部条件及复验\n没有缺失的外部设备、资产或权限。全部验收作业已退出。最终执行 python acceptance/scripts/recheck.py 返回 1，仅上述两项未通过，记录见 experiments/round-001/recheck.log。裁决后可沿用当前工作区、脚本及初值，按 acceptance/configs/jobs.json 对受影响路径重新实测，并复验全部 13 项条件。",
+    "checks": [
+      {
+        "id": "R001",
+        "passed": true,
+        "script": "acceptance/scripts/origin.py",
+        "evidence": "experiments/round-001/baseline.json",
+        "detail": "核对未经修改的基线版本、实际模块来源及资产。两条原配置基线路径均在 Engram 重复声明处退出 1。补充基线提供完整 eager 初值，逐卡逐步核对输入、标签、有效 token 和 packing 边界。实际表为 100776×32，无物理填充。"
+      },
+      {
+        "id": "R002",
+        "passed": true,
+        "script": "acceptance/scripts/recheck.py",
+        "evidence": "experiments/round-001/joint_execution.json",
+        "detail": "未创建 eager FSDP2Manager 且顶层混精关闭时，联合图正确读取 FSDP BF16 策略。101 个可训练普通参数前向及归约为 BF16，Host 保持 CPU FP32。初始化、归约、主参数等 8 个不匹配反例均被拒绝。原模型显式 FP32 存储例外保留。"
+      },
+      {
+        "id": "R003",
+        "passed": true,
+        "script": "acceptance/scripts/train.py",
+        "evidence": "experiments/round-001/joint_execution.json",
+        "detail": "目标配置 eager 和联合图各完成八卡 20 个优化器更新步，所有 rank 正常退出。联合图包含 14196 个节点及 2462 个重计算节点，实际执行 Host 查表、重计算和稀疏反向。"
+      },
+      {
+        "id": "R004",
+        "passed": true,
+        "script": "acceptance/scripts/verify.py",
+        "evidence": "experiments/round-001/bucket.json",
+        "detail": "整表保持 CPU FP32，未观察到设备整表、等分副本或稠密表梯度。eager 首步峰值 12.64 GiB，后续最高 14.21 GiB。联合图首步 13.13 至 13.15 GiB，后续最高 14.74 GiB。扩桶至 338686×32，保持每次 49152 个请求及两个 TP 坐标分别 72、143 个命中行。观测覆盖框架可见张量及分配，不包含驱动内部工作区。"
+      },
+      {
+        "id": "R005",
+        "passed": true,
+        "script": "acceptance/scripts/compare.py",
+        "evidence": "experiments/round-001/main.json",
+        "detail": "八卡 20 步全部 160 对主前向及重计算查表匹配。每次请求 49152 行，去重后 18846 至 37599 行。独立核对 packed 文本边界、TP 本地序列区间、请求 ID、去重 ID、当前 CPU 权重及 BF16 还原输出。"
+      },
+      {
+        "id": "R006",
+        "passed": true,
+        "script": "acceptance/scripts/verify.py",
+        "evidence": "experiments/round-001/norm.json",
+        "detail": "160 对原始 loss 和裁剪前全局梯度范数均有限且逐值一致。局部合并、跨卡同步、CPU FP32 稀疏梯度、分片贡献、归一化及阈值 1.0 下两类梯度的联合裁剪全部核对一致。"
+      },
+      {
+        "id": "R007",
+        "passed": false,
+        "script": "acceptance/scripts/recheck.py",
+        "evidence": "experiments/round-001/updates.json",
+        "detail": "全部普通参数及 Host 有效参数逐步一致，未参与更新的行误改数为 0。第 1 步有 3 个非零梯度行因 FP32 舍入未改变权重，未满足逐行必须改变的严格条件。独立 SparseAdam 重放证据见 experiments/round-001/6b57de4a44b3ae3378bc/r0.jsonl。"
+      },
+      {
+        "id": "R008",
+        "passed": true,
+        "script": "acceptance/scripts/supplements.py",
+        "evidence": "experiments/round-001/transfers.json",
+        "detail": "两条主路径各实测 320 次前向查表和 160 次反向。BF16 行值 H2D 为 728893056 字节，D2H 为 364446528 字节。前向行号各 91111632 字节，联合图额外反向行号 45555816 字节。同步通信独立核算，统计与实际搬运一致。"
+      },
+      {
+        "id": "R009",
+        "passed": true,
+        "script": "acceptance/scripts/supplements.py",
+        "evidence": "experiments/round-001/recompute.json",
+        "detail": "八卡关闭重计算的 eager 和联合图各完成两步并正常退出。联合图重计算节点降至 0，每微批查表从两次变为一次，有效反向始终一次。对应梯度、范数和更新结果与开启重计算时一致。"
+      },
+      {
+        "id": "R010",
+        "passed": true,
+        "script": "acceptance/scripts/micro.py",
+        "evidence": "experiments/round-001/micro.json",
+        "detail": "实际执行连续 3 个及 2 个微批的两个优化器步。覆盖重复、重叠、新增和变化命中集合。各微批查表、CPU FP32 稀疏累积、参数更新及跨步清理与 eager 一致。"
+      },
+      {
+        "id": "R011",
+        "passed": true,
+        "script": "acceptance/scripts/boundary.py",
+        "evidence": "experiments/round-001/vp.json",
+        "detail": "两卡 HCCL VP 分片实测逻辑 13 行、物理 16 行。单卡分别请求 -1、13、15、16、100 时所有 rank 一致拒绝，无通信挂起。合法首末行及分界行 0、7、8、12 的映射、重复还原和梯度归属正确。"
+      },
+      {
+        "id": "R012",
+        "passed": false,
+        "script": "acceptance/scripts/supplements.py",
+        "evidence": "experiments/round-001/eager.json",
+        "detail": "未经修改的原配置基线在首步前因重复声明冲突退出。去除重复选择声明后的未改基线与候选均完成八卡 20 步，并与候选原配置交叉比较，全部指定数值及完整张量摘要零差异。严格双声明基线对照未能成立，待 Intake 裁决。"
+      },
+      {
+        "id": "R013",
+        "passed": true,
+        "script": "acceptance/scripts/compare.py",
+        "evidence": "experiments/round-001/device.json",
+        "detail": "原始 device 后端在修改前后各完成八卡两步，均正常退出。16 对设备侧查表、梯度和更新一致，设备表保持原有驻留及优化器管理方式。"
+      }
+    ],
+    "triage": {
+      "action": "continue",
+      "summary": "本轮继续。两个阻塞均可通过完善验收判定解决，无需外部资源、新基线或变更优化器语义。独立复算确认首步三行的全部 96 个元素在应用更新后转回 FP32 均保持原值，接受有充分证据证明的舍入情形。未修改基线确实拒绝重复 Engram 声明，接受保留 Host 直接构造的等效 eager 回归对照。独立核对四组运行的原始记录，160 组输入、梯度、参数、loss 和范数均一致。原有 13 项需求、回归和约束继续有效，R007、R012 按以下裁决落实，修正验收逻辑后重新汇总。",
+      "blockers": [
+        {
+          "kind": "implementation",
+          "detail": "R007 的验收逻辑将非零梯度行的 FP32 存储值未变化一律判为失败，未区分漏更新与实际执行稀疏更新后发生的浮点舍入。",
+          "evidence": "inbox/delivery/evidence/updates.json 显示首步 97082 个非零梯度行中 97079 行改变，三行例外为 31313、38315、46633。6b57de4a44b3ae3378bc/r0.jsonl 记录了更新前值、梯度、非零一阶矩和独立 SparseAdam 重放结果。本次逐元素复算确认三行更新量非零，全部 96 个元素舍入后仍等于原值。主对照各卡后续 19 步均无此例外。acceptance/scripts/compare.py 第 73 行及 recheck.py 第 60 行仍要求所有非零梯度行存储值改变。",
+          "next_step": "按实际 SparseAdam 更新语义校验每个未变化的非零梯度行。仅在优化器确实执行、独立计算证明 FP32 舍入且结果与 eager 一致时认可。保留对可表示更新被遗漏的失败判定，禁止强制改变权重。"
+        },
+        {
+          "kind": "implementation",
+          "detail": "R012 的汇总条件要求未经修改基线使用其明确拒绝的双声明配置完成训练，与基线复现检查相互矛盾。现有等效回归对照可用于验证原始 eager 数值行为。",
+          "evidence": "public/baseline/hyper_parallel/models/replacement.py 第 872 行拒绝直接构造模块的显式替换。inbox/delivery/evidence/6c0fac3ed5979b9f44ff 和 056b9fc5296fc599d434 的原始日志均显示八卡装配失败、退出码 1。876ef9c849128f893895 与 3860bf7a433af17bfae0 使用相同直接构造配置完成 20 步，与 2bdd6346b5b18b2bca68 的配置差异仅为重复 Engram 声明。三组逐卡逐步数值及有效张量摘要一致。acceptance/scripts/origin.py 第 37 行要求原配置基线失败，recheck.py 第 65 行却要求同一作业成功。",
+          "next_step": "保留原配置基线失败证据，将未修改基线直接构造、候选直接构造、候选双声明三组 eager 的等效性及零误差比较作为回归判据。候选主对照继续严格使用双声明配置。"
+        }
+      ],
+      "requirements": [
+        {
+          "id": "R014",
+          "description": "完善 R007 的逐行更新核验，区分真实稀疏更新后的 FP32 舍入与漏更新。",
+          "acceptance_criteria": [
+            "对主对照全部八卡 20 步核对非零梯度行、实际改变行、未改变行及命中外误改行。非零梯度行存在可表示的预期更新时，实际权重必须按 eager 语义改变。",
+            "对每个非零梯度且权重未变化的例外，关联实际行 ID、更新前后权重、有效梯度、优化器步及状态证据，使用相应优化器参数独立复核更新。只有在确认已执行更新且逐元素 FP32 舍入结果等于原值时才认可。",
+            "验证判定能够拒绝可表示更新被遗漏、无实际优化器更新或舍入证据不足的情形。不得按固定行号、固定例外数量或统一误差阈值豁免。",
+            "保留更新后有效参数与 eager 的完整一致性检查及未参与稀疏更新的行误改检查，报告实际发生变化与因舍入保持原值的行数。"
+          ],
+          "sources": []
+        },
+        {
+          "id": "R015",
+          "description": "完善 R012 的独立基线等效回归判定，并完成本轮验收汇总复核。",
+          "acceptance_criteria": [
+            "保留未经修改基线双声明配置的实际失败记录，明确其装配冲突和零训练步事实。核验基线版本及运行源码来源，不修改基线或将候选修复引入基线。",
+            "核验直接构造对照仅移除重复的 Engram 选择声明，模型仍直接构造相同 Host 表，其他有效模型、数据、混精、并行、优化器和训练设置保持一致。候选双声明 eager 和联合图主对照均保留原配置。",
+            "使用同一份 eager 初值及逐步相同输入，对未修改基线直接构造、候选直接构造、候选双声明三组 eager 完成八卡 20 步交叉核对。各组正常结束，loss、全局梯度范数、裁剪前后有效梯度及更新后有效参数均零误差，比较覆盖完整参数集合和 Host 稀疏行。",
+            "修正互相矛盾的汇总条件，依据本次裁决重新复核全部原需求及新增需求，保留各项判定、原始证据关联和最终退出状态。已有运行证据经核实匹配交付版本且覆盖充分时可以复用，证据不足或受代码变更影响的路径须补测。"
+          ],
+          "sources": []
+        }
+      ],
+      "constraints": []
+    }
+  }
+}

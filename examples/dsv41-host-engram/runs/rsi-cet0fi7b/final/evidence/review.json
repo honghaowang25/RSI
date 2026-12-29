@@ -1,0 +1,2303 @@
+{
+  "command": "python acceptance/scripts/recheck.py",
+  "exit": 0,
+  "results": {
+    "R001": {
+      "passed": true,
+      "path": "experiments/round-008/baseline.json",
+      "script": "acceptance/scripts/origin.py"
+    },
+    "R002": {
+      "passed": true,
+      "path": "experiments/round-008/joint_execution.json",
+      "script": "acceptance/scripts/recheck.py"
+    },
+    "R003": {
+      "passed": true,
+      "path": "experiments/round-008/joint_execution.json",
+      "script": "acceptance/scripts/train.py"
+    },
+    "R004": {
+      "passed": true,
+      "path": "experiments/round-008/bucket.json",
+      "script": "acceptance/scripts/verify.py"
+    },
+    "R005": {
+      "passed": true,
+      "path": "experiments/round-008/main.json",
+      "script": "acceptance/scripts/compare.py"
+    },
+    "R006": {
+      "passed": true,
+      "path": "experiments/round-008/norm.json",
+      "script": "acceptance/scripts/verify.py"
+    },
+    "R007": {
+      "passed": true,
+      "path": "experiments/round-008/updates.json",
+      "script": "acceptance/scripts/verify.py"
+    },
+    "R008": {
+      "passed": true,
+      "path": "experiments/round-008/transfers.json",
+      "script": "acceptance/scripts/transfer_check.py"
+    },
+    "R009": {
+      "passed": true,
+      "path": "experiments/round-008/recompute.json",
+      "script": "acceptance/scripts/supplements.py"
+    },
+    "R010": {
+      "passed": true,
+      "path": "experiments/round-008/micro.json",
+      "script": "acceptance/scripts/micro.py"
+    },
+    "R011": {
+      "passed": true,
+      "path": "experiments/round-008/vp.json",
+      "script": "acceptance/scripts/boundary.py"
+    },
+    "R012": {
+      "passed": true,
+      "path": "experiments/round-008/eager.json",
+      "script": "acceptance/scripts/equivalence.py"
+    },
+    "R013": {
+      "passed": true,
+      "path": "experiments/round-008/device.json",
+      "script": "acceptance/scripts/compare.py"
+    },
+    "R014": {
+      "passed": true,
+      "path": "experiments/round-008/row_replay.json",
+      "script": "acceptance/scripts/row_check.py"
+    },
+    "R015": {
+      "passed": true,
+      "path": "experiments/round-008/eager.json",
+      "script": "acceptance/scripts/recheck.py"
+    },
+    "R016": {
+      "passed": true,
+      "path": "experiments/round-008/step_end.json",
+      "script": "acceptance/scripts/final_parameters.py"
+    },
+    "R017": {
+      "passed": true,
+      "path": "experiments/round-008/allocator.json",
+      "script": "acceptance/scripts/allocation_check.py"
+    },
+    "R018": {
+      "passed": true,
+      "path": "experiments/round-008/lifecycle.json",
+      "script": "acceptance/scripts/lifecycle.py"
+    },
+    "R019": {
+      "passed": true,
+      "path": "experiments/round-008/distributed.json",
+      "script": "acceptance/scripts/distributed.py"
+    },
+    "R020": {
+      "passed": true,
+      "path": "experiments/round-008/distributed.json",
+      "script": "acceptance/scripts/distributed.py"
+    },
+    "R021": {
+      "passed": true,
+      "path": "experiments/round-008/distributed.json",
+      "script": "acceptance/scripts/distributed.py"
+    },
+    "R022": {
+      "passed": true,
+      "path": "experiments/round-008/lifecycle.json",
+      "script": "acceptance/scripts/lifecycle.py"
+    },
+    "R023": {
+      "passed": true,
+      "path": "experiments/round-008/distributed.json",
+      "script": "acceptance/scripts/focused.py"
+    },
+    "R024": {
+      "passed": true,
+      "path": "experiments/round-008/transfers.json",
+      "script": "acceptance/scripts/transfer_check.py"
+    },
+    "R025": {
+      "passed": true,
+      "path": "experiments/round-008/distributed.json",
+      "script": "acceptance/scripts/distributed.py"
+    },
+    "R026": {
+      "passed": true,
+      "path": "experiments/round-008/review.json",
+      "script": "acceptance/scripts/recheck.py"
+    },
+    "R027": {
+      "passed": true,
+      "path": "experiments/round-008/sinkhorn.json",
+      "script": "acceptance/scripts/contracts.py"
+    },
+    "R028": {
+      "passed": true,
+      "path": "experiments/round-008/bindings.json",
+      "script": "acceptance/scripts/contracts.py"
+    },
+    "R029": {
+      "passed": true,
+      "path": "experiments/round-008/aliases.json",
+      "script": "acceptance/scripts/contracts.py"
+    },
+    "R030": {
+      "passed": true,
+      "path": "experiments/round-008/buffer.json",
+      "script": "acceptance/scripts/buffer.py"
+    },
+    "R031": {
+      "passed": true,
+      "path": "experiments/round-008/padding.json",
+      "script": "acceptance/scripts/padding.py"
+    },
+    "R032": {
+      "passed": true,
+      "path": "experiments/round-008/schedule.json",
+      "script": "acceptance/scripts/policy.py"
+    },
+    "R033": {
+      "passed": true,
+      "path": "experiments/round-008/offload.json",
+      "script": "acceptance/scripts/schedule.py"
+    },
+    "R034": {
+      "passed": true,
+      "path": "experiments/round-008/freeze.json",
+      "script": "acceptance/scripts/freeze.py"
+    },
+    "R035": {
+      "passed": true,
+      "path": "experiments/round-008/capacity.json",
+      "script": "acceptance/scripts/capacity.py"
+    }
+  },
+  "jobs": {
+    "failed_eager": "6c0fac3ed5979b9f44ff",
+    "failed_joint": "056b9fc5296fc599d434",
+    "device_baseline": "5d05e5b5badae0207ffe",
+    "direct_baseline": "60f3c6aa1a53d35d371c",
+    "capacity": "aca278995960d4858786",
+    "unit": "de81801f76269aef57f5",
+    "frozen_joint": "c57ebfef37fec06ac757",
+    "frozen_eager": "f4976fd25dbbadd2b48f",
+    "joint": "0a5140e391a3bb30c344",
+    "eager": "a3a518eaf4696302fbb4",
+    "direct_candidate": "1e56e3173898e7b61c12",
+    "eager_off": "a086ae9ed10f26b503da",
+    "joint_off": "ed9886bb010657d482ab",
+    "small": "2d2fc9c622cb3b9e062c",
+    "large": "5b4bf98e3a48b72152c7",
+    "device_candidate": "56984063f9faa6c16b56",
+    "freeze": "4c33b05f8bb0ea0f09dc",
+    "rounding": "88e96352ffd268839e5c",
+    "history_probe": "c522098d17bea4d1a404",
+    "policy": "bdf4565e8f02ced17548",
+    "schedule": "b5580389b1f26dee7a42",
+    "native_baseline": "1f238357f4856f77be01",
+    "native": "1b1c631f59a7445e0526",
+    "padding": "9d1e9b76e84f5106ff67",
+    "distributed": "5fde90d3ee7ac005aa71",
+    "lifecycle": "8349fb9409992e1acaf6",
+    "boundary": "a3dabaa4d5ddec2e784b",
+    "micro": "e276647647d73f778457",
+    "contracts": "c0940b5b1198482998d0",
+    "repaired": "86dae05df3057465a703",
+    "buffer": "e8e4d4f5ee4f3e0227b2"
+  },
+  "comparisons": {
+    "direct": {
+      "jobs": [
+        "60f3c6aa1a53d35d371c",
+        "1e56e3173898e7b61c12"
+      ],
+      "coverage": {
+        "exit": 1,
+        "hccl": 16,
+        "done": 16,
+        "source": 16,
+        "initial_host": 8,
+        "initial_dense": 8,
+        "optimizers": 16,
+        "cpu": 16,
+        "inputs": 160,
+        "lookup": 160,
+        "sync": 160,
+        "backward": 160,
+        "pre_dense": 160,
+        "pre_host": 160,
+        "post_dense": 160,
+        "post_host": 160,
+        "update_dense": 160,
+        "update_host": 160,
+        "final_dense": 160,
+        "final_host": 160,
+        "normalization_and_clip": 160,
+        "loss": 160,
+        "norm": 160,
+        "step": 320,
+        "row_accounting": 160,
+        "same_reference_update": 160,
+        "same_reference_cases": 160,
+        "stats": 320,
+        "sparse_step": 320,
+        "row_counts": 320,
+        "tp_packing": 320,
+        "forward_copy": 320,
+        "backward_copy": 320,
+        "baseline_forward_counts": 160,
+        "allocations": 320,
+        "runtime_counts": 160
+      },
+      "details": "experiments/round-008/direct.json",
+      "differences": []
+    },
+    "regression": {
+      "jobs": [
+        "60f3c6aa1a53d35d371c",
+        "a3a518eaf4696302fbb4"
+      ],
+      "coverage": {
+        "exit": 1,
+        "hccl": 16,
+        "done": 16,
+        "source": 16,
+        "initial_host": 8,
+        "initial_dense": 8,
+        "optimizers": 16,
+        "cpu": 16,
+        "inputs": 160,
+        "lookup": 160,
+        "sync": 160,
+        "backward": 160,
+        "pre_dense": 160,
+        "pre_host": 160,
+        "post_dense": 160,
+        "post_host": 160,
+        "update_dense": 160,
+        "update_host": 160,
+        "final_dense": 160,
+        "final_host": 160,
+        "normalization_and_clip": 160,
+        "loss": 160,
+        "norm": 160,
+        "step": 320,
+        "row_accounting": 160,
+        "same_reference_update": 160,
+        "same_reference_cases": 160,
+        "stats": 320,
+        "sparse_step": 320,
+        "row_counts": 320,
+        "tp_packing": 320,
+        "forward_copy": 320,
+        "backward_copy": 320,
+        "baseline_forward_counts": 160,
+        "allocations": 320,
+        "runtime_counts": 160
+      },
+      "details": "experiments/round-008/regression.json",
+      "differences": []
+    },
+    "direct_vs_target": {
+      "jobs": [
+        "1e56e3173898e7b61c12",
+        "a3a518eaf4696302fbb4"
+      ],
+      "coverage": {
+        "exit": 1,
+        "hccl": 16,
+        "done": 16,
+        "source": 16,
+        "initial_host": 8,
+        "initial_dense": 8,
+        "optimizers": 16,
+        "cpu": 16,
+        "inputs": 160,
+        "lookup": 160,
+        "sync": 160,
+        "backward": 160,
+        "pre_dense": 160,
+        "pre_host": 160,
+        "post_dense": 160,
+        "post_host": 160,
+        "update_dense": 160,
+        "update_host": 160,
+        "final_dense": 160,
+        "final_host": 160,
+        "normalization_and_clip": 160,
+        "loss": 160,
+        "norm": 160,
+        "step": 320,
+        "row_accounting": 160,
+        "same_reference_update": 160,
+        "same_reference_cases": 320,
+        "stats": 320,
+        "sparse_step": 320,
+        "row_counts": 320,
+        "tp_packing": 320,
+        "forward_copy": 320,
+        "backward_copy": 320,
+        "runtime_counts": 320,
+        "allocations": 320
+      },
+      "details": "experiments/round-008/direct_vs_target.json",
+      "differences": []
+    },
+    "main": {
+      "jobs": [
+        "a3a518eaf4696302fbb4",
+        "0a5140e391a3bb30c344"
+      ],
+      "coverage": {
+        "exit": 1,
+        "hccl": 16,
+        "done": 16,
+        "source": 16,
+        "initial_host": 8,
+        "initial_dense": 8,
+        "optimizers": 16,
+        "cpu": 16,
+        "no_table_in_graph": 8,
+        "joint_graph": 8,
+        "inputs": 160,
+        "lookup": 160,
+        "sync": 160,
+        "backward": 160,
+        "pre_dense": 160,
+        "pre_host": 160,
+        "post_dense": 160,
+        "post_host": 160,
+        "update_dense": 160,
+        "update_host": 160,
+        "final_dense": 160,
+        "final_host": 160,
+        "normalization_and_clip": 160,
+        "loss": 160,
+        "norm": 160,
+        "step": 320,
+        "row_accounting": 160,
+        "sparse_replay": 320,
+        "same_sparse_state": 160,
+        "stats": 320,
+        "sparse_step": 320,
+        "row_counts": 320,
+        "tp_packing": 320,
+        "forward_copy": 320,
+        "backward_copy": 320,
+        "runtime_counts": 320,
+        "allocations": 320,
+        "graph_calls": 160
+      },
+      "details": "experiments/round-008/main.json",
+      "differences": []
+    }
+  },
+  "original_failures": [
+    {
+      "path": "experiments/round-008/6c0fac3ed5979b9f44ff",
+      "status": {
+        "exit": 1
+      },
+      "cmd": {
+        "baseline": true,
+        "ranks": 8,
+        "timeout": 1800,
+        "script": "train.py",
+        "args": [
+          "eager"
+        ]
+      },
+      "config": "experiments/round-008/6c0fac3ed5979b9f44ff/used.yaml",
+      "resolved": "experiments/round-008/6c0fac3ed5979b9f44ff/resolved.txt",
+      "rank": [
+        {
+          "rank": 0,
+          "steps": 0,
+          "error": "[rank0]: ValueError: explicit replacement conflicts with directly constructed family at ('model.layers.1.engram',)"
+        },
+        {
+          "rank": 1,
+          "steps": 0,
+          "error": "[rank1]: ValueError: explicit replacement conflicts with directly constructed family at ('model.layers.1.engram',)"
+        },
+        {
+          "rank": 2,
+          "steps": 0,
+          "error": "[rank2]: ValueError: explicit replacement conflicts with directly constructed family at ('model.layers.1.engram',)"
+        },
+        {
+          "rank": 3,
+          "steps": 0,
+          "error": "[rank3]: ValueError: explicit replacement conflicts with directly constructed family at ('model.layers.1.engram',)"
+        },
+        {
+          "rank": 4,
+          "steps": 0,
+          "error": "[rank4]: ValueError: explicit replacement conflicts with directly constructed family at ('model.layers.1.engram',)"
+        },
+        {
+          "rank": 5,
+          "steps": 0,
+          "error": "[rank5]: ValueError: explicit replacement conflicts with directly constructed family at ('model.layers.1.engram',)"
+        },
+        {
+          "rank": 6,
+          "steps": 0,
+          "error": "[rank6]: ValueError: explicit replacement conflicts with directly constructed family at ('model.layers.1.engram',)"
+        },
+        {
+          "rank": 7,
+          "steps": 0,
+          "error": "[rank7]: ValueError: explicit replacement conflicts with directly constructed family at ('model.layers.1.engram',)"
+        }
+      ],
+      "role": "failed_eager",
+      "runtime_files": {
+        "/project/hyper_parallel/trainer/text_trainer.py": "f4d7375c2a7315888ff0644818366fe6b219c0bb58afb45332c77845e0c05134",
+        "/project/hyper_parallel/models/_transformers/model_builder.py": "3cb24465c0ea41cbeced6814d37bc820acc18f4709d05881638c17ad7dee9777"
+      },
+      "failure": "model assembly in _compose_request_layer, replacement.py:872"
+    },
+    {
+      "path": "experiments/round-008/056b9fc5296fc599d434",
+      "status": {
+        "exit": 1
+      },
+      "cmd": {
+        "baseline": true,
+        "ranks": 8,
+        "timeout": 1800,
+        "script": "train.py",
+        "args": [
+          "joint"
+        ]
+      },
+      "config": "experiments/round-008/056b9fc5296fc599d434/used.yaml",
+      "resolved": "experiments/round-008/056b9fc5296fc599d434/resolved.txt",
+      "rank": [
+        {
+          "rank": 0,
+          "steps": 0,
+          "error": "[rank0]: ValueError: explicit replacement conflicts with directly constructed family at ('model.layers.1.engram',)"
+        },
+        {
+          "rank": 1,
+          "steps": 0,
+          "error": "[rank1]: ValueError: explicit replacement conflicts with directly constructed family at ('model.layers.1.engram',)"
+        },
+        {
+          "rank": 2,
+          "steps": 0,
+          "error": "[rank2]: ValueError: explicit replacement conflicts with directly constructed family at ('model.layers.1.engram',)"
+        },
+        {
+          "rank": 3,
+          "steps": 0,
+          "error": "[rank3]: ValueError: explicit replacement conflicts with directly constructed family at ('model.layers.1.engram',)"
+        },
+        {
+          "rank": 4,
+          "steps": 0,
+          "error": "[rank4]: ValueError: explicit replacement conflicts with directly constructed family at ('model.layers.1.engram',)"
+        },
+        {
+          "rank": 5,
+          "steps": 0,
+          "error": "[rank5]: ValueError: explicit replacement conflicts with directly constructed family at ('model.layers.1.engram',)"
+        },
+        {
+          "rank": 6,
+          "steps": 0,
+          "error": "[rank6]: ValueError: explicit replacement conflicts with directly constructed family at ('model.layers.1.engram',)"
+        },
+        {
+          "rank": 7,
+          "steps": 0,
+          "error": "[rank7]: ValueError: explicit replacement conflicts with directly constructed family at ('model.layers.1.engram',)"
+        }
+      ],
+      "role": "failed_joint",
+      "runtime_files": {
+        "/project/hyper_parallel/trainer/text_trainer.py": "f4d7375c2a7315888ff0644818366fe6b219c0bb58afb45332c77845e0c05134",
+        "/project/hyper_parallel/models/_transformers/model_builder.py": "3cb24465c0ea41cbeced6814d37bc820acc18f4709d05881638c17ad7dee9777"
+      },
+      "failure": "model assembly in _compose_request_layer, replacement.py:872"
+    }
+  ],
+  "commands": "checks.log",
+  "subprocess_exits": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "evidence_sha256": {
+    "experiments/round-008/baseline.json": "862394bb1cb5c18b3417e5bdae5feb216d9bea967b6b3bcc7cd276aab43e605a",
+    "experiments/round-008/joint_execution.json": "80fce17125c2d0f8b55cb113dca1307c195a8c87f205661e2fa9f300a4bac1c7",
+    "experiments/round-008/bucket.json": "ef0b5a92831c9e66fc00a5febf6a9e6d86dfaa232ab1c3c34eb0bfe6d9bcd33b",
+    "experiments/round-008/main.json": "d3c9620c9c1890fe07b4e946fb5efccc41f2ad6e9d36a2721ffe40a76ac19f56",
+    "experiments/round-008/norm.json": "adc5061dc7531a04a4df4310abb4c7c4cf8f349a1a6b588fa36ac63b4f3df170",
+    "experiments/round-008/updates.json": "19b9271d318c401bb86909e75f1c3f0f6f23705b490f3bd4f6fc5fc944489c95",
+    "experiments/round-008/transfers.json": "1536694c8a05e6e557d96c25bed503ca19f0dc4b3089fe707cd4885b14b4e3c6",
+    "experiments/round-008/recompute.json": "c412475e429cf70b78777791350602517615b22a93e3ad776071d3c6687d101c",
+    "experiments/round-008/micro.json": "ad78f8dc1a01ef6e5236d137b26bb980ce723e427b6c926ff312afc4396b30b1",
+    "experiments/round-008/vp.json": "f159bd7f8b1adf9df7f193d1096c4c9053ced7823c25719b4cf11d4ef29e5457",
+    "experiments/round-008/eager.json": "d573071f6687e626a0158678c9f3b317e7b2ba98998daee44039cf9ab518b966",
+    "experiments/round-008/device.json": "aea66be5da84be19d35a27870d05ea887ac3444cb3ca1416abe14bdd4fda7da7",
+    "experiments/round-008/row_replay.json": "37817a7228f46d654cecbec26a6ef51803fb40bc4890fbe531cf05778c1a7256",
+    "experiments/round-008/step_end.json": "c7ab9fc4afc6eb75a76b568755523022642d535adb6911fe522957031cdac7ab",
+    "experiments/round-008/allocator.json": "8d5673c9c9029040248d8ef52b89b2760fcbb36cfa374c49221d91c740ee806f",
+    "experiments/round-008/lifecycle.json": "f131274e3b98f676b29f0714ed38ba320445352c1103d50c95106cc4a9940460",
+    "experiments/round-008/distributed.json": "ef75f213142426041f7edd42599289c82212934fcae358a50eed5d5c29194990",
+    "experiments/round-008/sinkhorn.json": "9816f5a7ebb0c00797ee3cc50c1b678fcfd823888ee134b15ff8f94b3d67e4b3",
+    "experiments/round-008/bindings.json": "0d5564d87f7df1dd41ab591d00eeef105631549c5f4e7e2e31a8e70b07a0bb85",
+    "experiments/round-008/aliases.json": "eb596aa39fc7cab01777349a3673cb8b121a31799a3a6df14d5761c47a4256b3",
+    "experiments/round-008/buffer.json": "c34054c37cf10521682ee49b203f61aaa7ad167eafa79e6b55f6bc92c302daf5",
+    "experiments/round-008/padding.json": "d4713587c497db79ffc68fa3f5ebbaf137212ffc9f75114e869dca6570f9fbbc",
+    "experiments/round-008/schedule.json": "eee87934260cd378a056a1ade57fd4fb403c386a1a5330c6a8515f856b1174f7",
+    "experiments/round-008/offload.json": "171ab3378f42461149e63ad02d73b33f607b0abebd2149565df609782e9c548d",
+    "experiments/round-008/freeze.json": "fc3f57362f5cf347ec9df77792ac781acfa24f205fea6695c477fa46fb7acbf6",
+    "experiments/round-008/capacity.json": "5d4222232edf19df362e109ee9414c2fab95f140e064d79cf7d0364918f51980",
+    "experiments/round-008/52340019005a626fa9c6/command.json": "d96ae5cf397510fb676c4fc01adf9f9647c292b0d9a62a2612cb7c61564a0900",
+    "experiments/round-008/52340019005a626fa9c6/run.log": "f97f4bfebd44335978f1955cdaf9973f304da0e57fcbe9a7f4e20407e65e2bef",
+    "experiments/round-008/52340019005a626fa9c6/status.json": "3fcf365c70bf262b9592ec1998f4c4609c36c75d846b67c5e86d7c9f03f07176",
+    "experiments/round-008/52340019005a626fa9c6/r0.jsonl": "110acf95ac28039b73b2ca56735797a7c27ed52612868ccfbf00fd5be050448c",
+    "experiments/round-008/e351f73783044f9fad7b/r3.jsonl": "5e347f36bef5283bbbee6785a8ae2160c7d530fb0d0c00fb898423654d21d74f",
+    "experiments/round-008/e351f73783044f9fad7b/command.json": "479327467fab3dd280a16c308ebad222510abfeb03f4d7cb2dc29e17796d0012",
+    "experiments/round-008/e351f73783044f9fad7b/r1.jsonl": "1cd9a3526ed0266bb9864507e8d150c435db12f8b0646adbceca120520f28ade",
+    "experiments/round-008/e351f73783044f9fad7b/r2.jsonl": "2167cb8dea72cbec621832aedd5a8c724e7f52d3f947f35be3f53b27ee15096c",
+    "experiments/round-008/e351f73783044f9fad7b/run.log": "d068b60dc15620b7b495a4c9bc8948984de9dc8b6ab5cb72b5097f288536f8a0",
+    "experiments/round-008/e351f73783044f9fad7b/status.json": "3fcf365c70bf262b9592ec1998f4c4609c36c75d846b67c5e86d7c9f03f07176",
+    "experiments/round-008/e351f73783044f9fad7b/r0.jsonl": "8e9512cd8be9706c904cf2e57856abb2dfef73046c710970d2e8e3a0e1d86ed3",
+    "experiments/round-008/176370b03389c30d2354/command.json": "1054be7abddf81bf222a913c91bf39e79c6e7f30425d988a7173d5dadf07c3a0",
+    "experiments/round-008/176370b03389c30d2354/run.log": "3559c5f7b09bef44ff1e90cf0761dea94faf43ee15ed06ee0351ee3cf7940b7d",
+    "experiments/round-008/176370b03389c30d2354/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+    "experiments/round-008/176370b03389c30d2354/r0.jsonl": "c0a106f2cef6d8dd51b4af628db141c56a6609a1a147a24c47cebbb9252e2c69",
+    "experiments/round-008/0acd5253941c03db606f/command.json": "0bdcb8bca3bddb16da569b5503307da2928a59bdba32b4e4a6a9f954b0dffe00",
+    "experiments/round-008/0acd5253941c03db606f/run.log": "a6a0c8d0139cd0891b181a72bc47719bdddc857992af5177f3d98a120bb5d8d3",
+    "experiments/round-008/0acd5253941c03db606f/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+    "experiments/round-008/0acd5253941c03db606f/r0.jsonl": "cf68703618af5dc13abdb6b685514b4796531b3b711bf50581630787b964c097",
+    "experiments/round-008/cpu-baseline.json": "e6e5c1b58ae2328a2da20785c9df74bb8f5a93cc87769b8e098578e4a3a7ed6e",
+    "experiments/round-008/cpu-candidate.json": "1a6d7b872c2899f6d40f2db20f696f4a31fafec7cde4ab8477d249959963be78",
+    "experiments/round-008/cpu-tail-1.log": "6158e904c68672d6a65d334ce0266f13b8dd9481612f3847c9fddda7f7d3e464",
+    "experiments/round-008/cpu-tail-1.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "experiments/round-008/1c1bdc77a595ec791c89-launch.json": "aa7b444f5637446081b6f52cf6a87a97f35496a7ad4b50f9b8405c0f5bc11041",
+    "experiments/round-008/1c1bdc77a595ec791c89/command.json": "1ddd60d0bfead3bae9f66389042cb8c58ea9139acef34cd25483e5e16ba6f1e2",
+    "experiments/round-008/1c1bdc77a595ec791c89/r1.jsonl": "bf725b2bfe68a199d31aa4e258771967b6bc0547b19197e67b31a0673a325bc3",
+    "experiments/round-008/1c1bdc77a595ec791c89/run.log": "f410403204fc301913f71dc7914fbea3341c7edef3b091e5d1e42c46e38c96f6",
+    "experiments/round-008/1c1bdc77a595ec791c89/status.json": "3fcf365c70bf262b9592ec1998f4c4609c36c75d846b67c5e86d7c9f03f07176",
+    "experiments/round-008/1c1bdc77a595ec791c89/r0.jsonl": "5c4610574b3e3b4180ffabd075d786f6b907c03171d0eaf3ac6316e9e30a8356",
+    "experiments/round-008/0acd5253941c03db606f-launch.json": "dace0c1a8abbc192f60bd5ffb15726d634c3b79b423a617632f37de8e2c30f25",
+    "experiments/round-008/176370b03389c30d2354-launch.json": "4b22c5b485601af88bb12bfefceb2defd05d4bbc50bc2f1dd3499810b566d5a7",
+    "experiments/round-008/52340019005a626fa9c6-launch.json": "4ab100de9a088c31134de955f409dcba44cc69ab6b8330026e7ce83263d91a5f",
+    "experiments/round-008/a4f9856a3982056e277a-launch.json": "111cd9e05644a12c9783da1e4659914632064acef59908dc25147c85dcce748e",
+    "experiments/round-008/a4f9856a3982056e277a/command.json": "e7aa837ddee485916e9c1609e9acec556379a73d52b62573dfab0115a6b9dea5",
+    "experiments/round-008/a4f9856a3982056e277a/run.log": "33695215a38f44c71d6357f9fa6ee7f393a678b0246c96f2a83b9f7131472329",
+    "experiments/round-008/a4f9856a3982056e277a/status.json": "3fcf365c70bf262b9592ec1998f4c4609c36c75d846b67c5e86d7c9f03f07176",
+    "experiments/round-008/a4f9856a3982056e277a/r0.jsonl": "31495ee4f18d82198dce86a2d5d14179b603ca20cdc7226e1055be57203b5778",
+    "experiments/round-008/bbe793f3ac3587c4030c-launch.json": "dc7efdd6d17e15a3535ff17cedfcae46b0c68843b32568d121bcc303dd38ae84",
+    "experiments/round-008/bbe793f3ac3587c4030c/command.json": "8bbaaebe8be5fb9449a45fb36c9bf5900889d55954f55c1f5f357abe0c6ab4a9",
+    "experiments/round-008/bbe793f3ac3587c4030c/r1.jsonl": "eb15899f02281dc6a23a6339ea5e359bc5b417f5c0bf8572741c92c06e85d0de",
+    "experiments/round-008/bbe793f3ac3587c4030c/run.log": "1e2fcfc8f91ae98e97a08fc30c1ecdc5fc292fe9b2c1364d8f52a3d67ae65da6",
+    "experiments/round-008/bbe793f3ac3587c4030c/status.json": "3fcf365c70bf262b9592ec1998f4c4609c36c75d846b67c5e86d7c9f03f07176",
+    "experiments/round-008/bbe793f3ac3587c4030c/r0.jsonl": "ef8f81e843ae757a8fe3c9d88066d1eaa1e8811f7c3768d0f71e579c14bd0ab5",
+    "experiments/round-008/e351f73783044f9fad7b-launch.json": "e61c7a8b42faeb0cfb18bfc1682f8b9ba24033f5fdf3bfcea3f3bd9311fdd73f",
+    "experiments/round-008/snapshot_cost.json": "2a27aec94ddd649c69f557818ffb0789a55bbf03cf9d3859f7f5ca5a680cc6a0",
+    "experiments/round-008/prior-capture/index.json": "00424a1bf4d1ed42f16f0ed6e0829d6a3a26a8f68bbe7426e7e256d9d7f909e5",
+    "experiments/round-008/prior-sources.json": "8c895063d2e7afd42a5cb5d9dc6b8a4a313201071508bcf0f9354e1d01d5e059",
+    "experiments/round-008/previous-jobs.json": "fec234d377c8eb5c17e1ed0dde7ea25dbce49b10ad1a4d2f289843cae9f9cecf",
+    "experiments/round-008/buffer-sources.json": "495e3f3da10debfb0fde25eeca518de2d950233a85fffbef7140c8eb2c0cc3af",
+    "experiments/round-008/buffer-jobs.json": "844c7e47cfac44f2e4ef5fce9c54cc275692321de699b2b58bd1db89ff90e849",
+    "experiments/round-008/before-change.json": "61e041bd139fd5c30377e6b9def1207c02cda81f4f68e3a93953495100f4f496",
+    "experiments/round-008/padding-sources.json": "392f8280b9692d747e6a71e25cb7e612e30f31f0ff2c1c58d5b1030cfecf637d",
+    "experiments/round-008/policy-before.json": "f2581cd1c5e6e06c3c41785261ecc3ef8838eef46064167f209207402f7676e1",
+    "experiments/round-008/policy_regression.json": "061a0da492ff15702c4bb6292edfe8a18328fff09c78d4ec84750a8ab021ae9e",
+    "experiments/round-008/previous-main.json": "32424b0ae784ed27f3c4a6a8b75f05f4eedb024642e6f83436c10b21f81eee25",
+    "experiments/round-008/attempts.json": "02b0651ae68542ac27c966e0b033df66427e1d7a9d06781075e0466cb411976d",
+    "experiments/round-008/freeze-before.json": "9263cda6c5440c7feff3efcb1ceb54e61c9d1ddb89ee7d0e60885e8d9be4388d",
+    "experiments/round-008/freeze-probe.json": "e4b46b0daae95c9214d195443d76ff68e7c6eb1799596f7786126220f7bd51d5",
+    "experiments/round-008/capacity-before.json": "7f0957d99d7159ee3a5d8f3b986aad1fa8d3be5f3f13b87dd91749cdd48d69ec",
+    "experiments/round-008/capacity-probe.json": "472a1da6c3b652a9860ea6598261de65409ddfec523ecffa0fa4b99a17fe2b27",
+    "experiments/round-008/prior-capacity.json": "3e5da45a5c0423a64e759d29d0bccaf36f2b1dc0c843d511fb1bd620705aac57"
+  },
+  "source_manifest": "sources.json",
+  "baseline_commit": "572604b3a6a20451423f76cc1218cb5325fad914",
+  "totals": {
+    "nonzero": 1938478,
+    "changed": 1938475,
+    "nonzero_changed": 1938475,
+    "rounded_nonzero": 3,
+    "outside": 0,
+    "omitted": 0,
+    "rounded_elements": 96
+  },
+  "raw_sha256": {
+    "failed_eager": {
+      "experiments/round-008/6c0fac3ed5979b9f44ff/command.json": "c281ac39d213313f76abead0aef3ab9c866b44b5311504ce841184df9b52e254",
+      "experiments/round-008/6c0fac3ed5979b9f44ff/status.json": "3fcf365c70bf262b9592ec1998f4c4609c36c75d846b67c5e86d7c9f03f07176",
+      "experiments/round-008/6c0fac3ed5979b9f44ff/run.log": "29d9970b4e064267249529c2a3a716671db1c0cc93b87ecec81c5864ec2e1eb5",
+      "experiments/round-008/6c0fac3ed5979b9f44ff/used.yaml": "13ea516dbe19002b57a2c4b209ba751ca2d114ee5f80d9e22d21b4e026e545fb",
+      "experiments/round-008/6c0fac3ed5979b9f44ff/resolved.txt": "4ecda07fd78085ef88b7aaf7940a4f0dc55712f99727b3162453329419fb9359",
+      "experiments/round-008/6c0fac3ed5979b9f44ff/r0.jsonl": "7b655c018a80e23fa3cc6a1f335f2f98afd2b6f4ee93882c938ffb474a98339e",
+      "experiments/round-008/6c0fac3ed5979b9f44ff/r1.jsonl": "d91a9c063e88e2c4478a244c38a4af19edf776e55e997e4e3179b7ec72cdb4ea",
+      "experiments/round-008/6c0fac3ed5979b9f44ff/r2.jsonl": "eae6bb1cf8edfa60c22a4cbeae98679857c4c3d95727580398486174f8d2b368",
+      "experiments/round-008/6c0fac3ed5979b9f44ff/r3.jsonl": "29e9588c49f5fdb08e39dbecefaf7ab5b25020e8aad360687a26cfd293232387",
+      "experiments/round-008/6c0fac3ed5979b9f44ff/r4.jsonl": "b8df1433d50594a65b0c2b13d58b844119cf5bda5fe3d373a1479255b61c137b",
+      "experiments/round-008/6c0fac3ed5979b9f44ff/r5.jsonl": "14550ff3cec5a81f7e0bcfd172e456199b82c39a90ab5b712592c9064157ae12",
+      "experiments/round-008/6c0fac3ed5979b9f44ff/r6.jsonl": "0c3a142e8f69de74b194f8e753bf670ff8ad987a06c0acd9fa6c533960673e42",
+      "experiments/round-008/6c0fac3ed5979b9f44ff/r7.jsonl": "83e4f6e1a1929abcbb2f90846310d72fc1e93a5a81cb9ca24d9eaafe4813aef7"
+    },
+    "failed_joint": {
+      "experiments/round-008/056b9fc5296fc599d434/command.json": "9da2f42916593c5351f80a52eb22b0042fa9629eae7b33b6e9a13c7f6b7dbc18",
+      "experiments/round-008/056b9fc5296fc599d434/status.json": "3fcf365c70bf262b9592ec1998f4c4609c36c75d846b67c5e86d7c9f03f07176",
+      "experiments/round-008/056b9fc5296fc599d434/run.log": "b71b1e51484a54aadd51eb1ec80d80612e7519a9ce74797ce58e4ba57234eb28",
+      "experiments/round-008/056b9fc5296fc599d434/used.yaml": "a068d94034eb497ede78e5700dde233ec97193c471a5d58eacff86bb6a16fecb",
+      "experiments/round-008/056b9fc5296fc599d434/resolved.txt": "7918b1f93335e39955c79141184210dbb81a1463669f2d07ec745407965525aa",
+      "experiments/round-008/056b9fc5296fc599d434/r0.jsonl": "7b655c018a80e23fa3cc6a1f335f2f98afd2b6f4ee93882c938ffb474a98339e",
+      "experiments/round-008/056b9fc5296fc599d434/r1.jsonl": "d91a9c063e88e2c4478a244c38a4af19edf776e55e997e4e3179b7ec72cdb4ea",
+      "experiments/round-008/056b9fc5296fc599d434/r2.jsonl": "eae6bb1cf8edfa60c22a4cbeae98679857c4c3d95727580398486174f8d2b368",
+      "experiments/round-008/056b9fc5296fc599d434/r3.jsonl": "29e9588c49f5fdb08e39dbecefaf7ab5b25020e8aad360687a26cfd293232387",
+      "experiments/round-008/056b9fc5296fc599d434/r4.jsonl": "b8df1433d50594a65b0c2b13d58b844119cf5bda5fe3d373a1479255b61c137b",
+      "experiments/round-008/056b9fc5296fc599d434/r5.jsonl": "14550ff3cec5a81f7e0bcfd172e456199b82c39a90ab5b712592c9064157ae12",
+      "experiments/round-008/056b9fc5296fc599d434/r6.jsonl": "0c3a142e8f69de74b194f8e753bf670ff8ad987a06c0acd9fa6c533960673e42",
+      "experiments/round-008/056b9fc5296fc599d434/r7.jsonl": "83e4f6e1a1929abcbb2f90846310d72fc1e93a5a81cb9ca24d9eaafe4813aef7"
+    },
+    "device_baseline": {
+      "experiments/round-008/5d05e5b5badae0207ffe/command.json": "c3e2e57b0bce580f797d359b595b204749f5c9e9444bb2eb0889987802f57a88",
+      "experiments/round-008/5d05e5b5badae0207ffe/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/5d05e5b5badae0207ffe/run.log": "22f3ee02d6dd50702df793910e73e27b155482cc10435e4bc8d9bb4e890b4ba1",
+      "experiments/round-008/5d05e5b5badae0207ffe/used.yaml": "d223b9345042d543f32a5aacc45d9e73ef77ce7074066706d95fde077b85b4f6",
+      "experiments/round-008/5d05e5b5badae0207ffe/resolved.txt": "0b26805b5c77ee44b512be4b310cda7c1791cab41ae09b6badeddef2df6ca7ff",
+      "experiments/round-008/5d05e5b5badae0207ffe/r0.jsonl": "31e4b9a345e2b506cde7fa446ff26d3c8dc14eee0c9db06a99e8798dfe057d81",
+      "experiments/round-008/5d05e5b5badae0207ffe/r1.jsonl": "17c9437891434df1fb0641a1dd9df5fef57963d9a42e5cd55d035071102d8db6",
+      "experiments/round-008/5d05e5b5badae0207ffe/r2.jsonl": "610ac52bff9e5fb4d504f707153b6d5f23a701a345444a3b62f2a3be186f4789",
+      "experiments/round-008/5d05e5b5badae0207ffe/r3.jsonl": "c565e1eb52928da18d1d62255c01e82725c048c0e03ae6ee20e5926183627221",
+      "experiments/round-008/5d05e5b5badae0207ffe/r4.jsonl": "377b15714be441971a4c7235f0a6ed4383542aee902a315f34fece0e29c6d476",
+      "experiments/round-008/5d05e5b5badae0207ffe/r5.jsonl": "42e09c2392b98f3b1a5d3f164c0fbc282a87c41ac4e0c0eb8b9ccd64a07b5932",
+      "experiments/round-008/5d05e5b5badae0207ffe/r6.jsonl": "ac6d34ea70e896a4f02af4317882133e9d906fb342d718196be453ecc349d6ec",
+      "experiments/round-008/5d05e5b5badae0207ffe/r7.jsonl": "9272a4f0105cc0ec94342070736e3b21bdf5e0618e4e2bf9d5232a3308371871"
+    },
+    "direct_baseline": {
+      "experiments/round-008/60f3c6aa1a53d35d371c/command.json": "9c12b4afcaab47adc039979b16b316621773ed42d40c34cad066552a6ba4213b",
+      "experiments/round-008/60f3c6aa1a53d35d371c/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/60f3c6aa1a53d35d371c/run.log": "813a0308aab510cd73addb1f5adbed8a9f7041bc7fd56245ab59a9a8865f285e",
+      "experiments/round-008/60f3c6aa1a53d35d371c/used.yaml": "7d4410562fa2730aee8a95ebbd1f454807940787e321a849fe8bba1a3432b73b",
+      "experiments/round-008/60f3c6aa1a53d35d371c/resolved.txt": "df67cbe168dc295754c0f4d8fdf737b26acb5ec44ed8a632a7be9583964ea7ea",
+      "experiments/round-008/60f3c6aa1a53d35d371c/r0.jsonl": "052c8d505c7f38b0645771fff71a189463c9c4d1c1c2fb024ac7a4e19d7c173e",
+      "experiments/round-008/60f3c6aa1a53d35d371c/r1.jsonl": "cc09ace4a6e8273b7ff27f63191bc944d7e544396203c0d376b1f0b0572a066c",
+      "experiments/round-008/60f3c6aa1a53d35d371c/r2.jsonl": "cdcbe21dc8fd1c68b5e4daa9dfe139c71e78a64b84d610bced4d60e1d4edd28b",
+      "experiments/round-008/60f3c6aa1a53d35d371c/r3.jsonl": "42e822894d02221b8880588e59f2d44b18043f00076f97a626d6a70ea7b85c60",
+      "experiments/round-008/60f3c6aa1a53d35d371c/r4.jsonl": "d07620986ba3c058def0ede7fec59289d695ba181dec1a833d073d7168afb5d4",
+      "experiments/round-008/60f3c6aa1a53d35d371c/r5.jsonl": "29f13c2f6645c85d442ef62cf6c4871de59ed17ce08a393fb552222b7d31542a",
+      "experiments/round-008/60f3c6aa1a53d35d371c/r6.jsonl": "c49584f2a74a1a506e649eeb69bc6ea575aeb75c1b327aa6a05176ac93ad0f39",
+      "experiments/round-008/60f3c6aa1a53d35d371c/r7.jsonl": "1e8d65e159d26c1d60218c9312704ee972844b9762cd349913e0266df53fb751"
+    },
+    "capacity": {
+      "experiments/round-008/aca278995960d4858786/command.json": "e7aa837ddee485916e9c1609e9acec556379a73d52b62573dfab0115a6b9dea5",
+      "experiments/round-008/aca278995960d4858786/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/aca278995960d4858786/run.log": "60ccd4b7feea0ee2e2b7d17a3fe818dcc4b8e66141ba3d7392324a2088f1092c",
+      "experiments/round-008/aca278995960d4858786/r0.jsonl": "10c49208c9aa25fee90bbbef0d38a8be874a48fefd6cc2c8712b54f2758a49f2"
+    },
+    "unit": {
+      "experiments/round-008/de81801f76269aef57f5/command.json": "eba59831c0aa5045d505262df44c3d1c59f5d4f252c49371b718b27f97819538",
+      "experiments/round-008/de81801f76269aef57f5/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/de81801f76269aef57f5/run.log": "c800bddfb7a7c6c24d809efade9b7d4ef9274ae55ec4bdefbac87968100d5821",
+      "experiments/round-008/de81801f76269aef57f5/r0.jsonl": "1c08a74cd436a4ccbb4950384cb42683d264570971fb1510bf7c37d145c0d0c8"
+    },
+    "frozen_joint": {
+      "experiments/round-008/c57ebfef37fec06ac757/command.json": "817aad9be598eefba4f5917774fff2cf497a7bd5930f38c4506452e342b2b82a",
+      "experiments/round-008/c57ebfef37fec06ac757/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/c57ebfef37fec06ac757/run.log": "43f611bcc18a5c810507ac382f05a93098fba071db5f973d5eb971975fdf8e3c",
+      "experiments/round-008/c57ebfef37fec06ac757/used.yaml": "f2fb5a101f7d6e0cb245bdd358031ef88ca9d199e3cddf036902ca045ed9f88a",
+      "experiments/round-008/c57ebfef37fec06ac757/resolved.txt": "c85824b5ce7f5549bf7183391c3b3ac04fc472d64b269f0fcc45cab7713dc9ca",
+      "experiments/round-008/c57ebfef37fec06ac757/r0.jsonl": "c47e83ec492f7a8762142b7426f0a6679f2b7818b6ceb62fa96f0f8e4d6e661f",
+      "experiments/round-008/c57ebfef37fec06ac757/r1.jsonl": "6904475b6ddf60ebe2a85abd7cc76842712734c02c744619daca0a4f06680f12",
+      "experiments/round-008/c57ebfef37fec06ac757/r2.jsonl": "54773d9b3a12f529dbdb4071d6eed605222434780266576c8829b5257e5ec31c",
+      "experiments/round-008/c57ebfef37fec06ac757/r3.jsonl": "a83a555f59a0c65427b2e95040c83ca7ebb9bc32e21cfcbc5e16551a8bae91ed",
+      "experiments/round-008/c57ebfef37fec06ac757/r4.jsonl": "b57dd875e7a7332ff78f9909ccc504944e6edaf8ded9a9283a658cd644b060a3",
+      "experiments/round-008/c57ebfef37fec06ac757/r5.jsonl": "f3eca2e9d7404791366ef90808d8f7fbc595884e5464637aa64e6cff3d7dc1be",
+      "experiments/round-008/c57ebfef37fec06ac757/r6.jsonl": "28af22111e7a2a8be7fc666839d9e4c2fd7c6bc08b5f2a67c60be0064eeb00e8",
+      "experiments/round-008/c57ebfef37fec06ac757/r7.jsonl": "948d7ef738129e59913a18ec233e43790867a9ad0d07356be78de022be8ceae7"
+    },
+    "frozen_eager": {
+      "experiments/round-008/f4976fd25dbbadd2b48f/command.json": "363b56269d85de377843f230cd16d35732c8700e4bafc4e8bdc0d04a3428208a",
+      "experiments/round-008/f4976fd25dbbadd2b48f/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/f4976fd25dbbadd2b48f/run.log": "3a01435447f946133ef9214129d03fc16fcf429bca35530baba25f0ea133c99f",
+      "experiments/round-008/f4976fd25dbbadd2b48f/used.yaml": "2833864dc06252faa2b872126c13d40c65dee988eb5dd4b880ae0974453f6962",
+      "experiments/round-008/f4976fd25dbbadd2b48f/resolved.txt": "5df7a981746226f7fd4d618729587d7d3ab26bcfbf9f80d02c44925bb4ecd96d",
+      "experiments/round-008/f4976fd25dbbadd2b48f/r0.jsonl": "bed56ef1e0585dcf476d3526062c600c7e6593ee9eec040972f4d4a60fa48937",
+      "experiments/round-008/f4976fd25dbbadd2b48f/r1.jsonl": "b1efb556240636bb4f2b636a761f7373270f9553e05e91343b36b6823481b81f",
+      "experiments/round-008/f4976fd25dbbadd2b48f/r2.jsonl": "87aa1d8e0e03b55d0f595343de16f9cd7ef8241a27c135fb50e7570383cda192",
+      "experiments/round-008/f4976fd25dbbadd2b48f/r3.jsonl": "685b946c3a479a57e8c5d40d8942ed105d7d940ce469c62601253909f2bd7512",
+      "experiments/round-008/f4976fd25dbbadd2b48f/r4.jsonl": "ce345dc95d7583a7adbb6ef1a81434e79601c68c2b628dc954de8327299b3ec0",
+      "experiments/round-008/f4976fd25dbbadd2b48f/r5.jsonl": "9f4e6af53c90a2c4843a95706cc384aae600ec7007ce7107c1e49c0d23dd9e19",
+      "experiments/round-008/f4976fd25dbbadd2b48f/r6.jsonl": "89a432fb20ef35b8862300211672a5acfdec725593937984ef21775135a181b4",
+      "experiments/round-008/f4976fd25dbbadd2b48f/r7.jsonl": "f31101ca73720cb939c453bfe4e56d40173a11c063337fa4528c5869a3463bbb"
+    },
+    "joint": {
+      "experiments/round-008/0a5140e391a3bb30c344/command.json": "9332e07e2d456494e1bc7db7143c0cbeb56e71a6cea82151a5ae261265d18e39",
+      "experiments/round-008/0a5140e391a3bb30c344/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/0a5140e391a3bb30c344/run.log": "4e8ffc374c44baaecd54e8b470231ba3901379aa5f3535905c90df30c086aa3f",
+      "experiments/round-008/0a5140e391a3bb30c344/used.yaml": "a068d94034eb497ede78e5700dde233ec97193c471a5d58eacff86bb6a16fecb",
+      "experiments/round-008/0a5140e391a3bb30c344/resolved.txt": "fa05f7c17b729cac61e3c3b9bbd2f5c5376635504f332c6be74153032f0074a8",
+      "experiments/round-008/0a5140e391a3bb30c344/r0.jsonl": "375bd8e448758f19e0682cbe046e5d53639392299c9c338a7ea2fa7e320b2acc",
+      "experiments/round-008/0a5140e391a3bb30c344/r1.jsonl": "21558feedabc44673169462bf04eb07796bd58550e05ad2f8900696b9fb40010",
+      "experiments/round-008/0a5140e391a3bb30c344/r2.jsonl": "bdb9332a8f60cd54c71dbea44e281c9a3800655076c33f6a7db620d189b1d80c",
+      "experiments/round-008/0a5140e391a3bb30c344/r3.jsonl": "59c5695b88685b130b13594b704ca4f9fcdf6693f4e7daeb8270d05029158eb8",
+      "experiments/round-008/0a5140e391a3bb30c344/r4.jsonl": "efd33d25c8127d148eccd6da6a140a0d84c697b40bc05fda6332665756be3618",
+      "experiments/round-008/0a5140e391a3bb30c344/r5.jsonl": "4231210b30da6ac3d50d8c18501b201f6cfe6e7b8a74b7d17bb61f3cab16254b",
+      "experiments/round-008/0a5140e391a3bb30c344/r6.jsonl": "bfa5e9181eeb61ed9191d72f73f143f0569090e0750f24b6f111b32bdb51fe4a",
+      "experiments/round-008/0a5140e391a3bb30c344/r7.jsonl": "1dd204f8a030b9fcc7cff15913aa0b7067a83706f675ef12766db58f614e297e"
+    },
+    "eager": {
+      "experiments/round-008/a3a518eaf4696302fbb4/command.json": "18a7bd45e3f25b10c2fb6fc9b17e79efc8379f0d1054956e0401794261c3f44c",
+      "experiments/round-008/a3a518eaf4696302fbb4/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/a3a518eaf4696302fbb4/run.log": "8325cb9701da1cdfefca4a85acf9821f678e4ad54780ed7d346729e8c62e8553",
+      "experiments/round-008/a3a518eaf4696302fbb4/used.yaml": "13ea516dbe19002b57a2c4b209ba751ca2d114ee5f80d9e22d21b4e026e545fb",
+      "experiments/round-008/a3a518eaf4696302fbb4/resolved.txt": "0786cb02bb33fe4ba617d556843efd719c216745b44f7d31933198e9148e5868",
+      "experiments/round-008/a3a518eaf4696302fbb4/r0.jsonl": "3729075394340dc767d9df6103c09141ae75e5d0d279ae1e99b3fa75d7e9dea1",
+      "experiments/round-008/a3a518eaf4696302fbb4/r1.jsonl": "7d55656d162c64abaf5a03dd232a4642653a01ba7f6cc6e2bca33ab4aa48480d",
+      "experiments/round-008/a3a518eaf4696302fbb4/r2.jsonl": "25ff52bfec9438fe34be76319344ae73c69f3732867210dc5ec880d04a363cc6",
+      "experiments/round-008/a3a518eaf4696302fbb4/r3.jsonl": "39da374f087ff8f09cef58612fa1a234b60af7aeb15c11122666177ca67894e3",
+      "experiments/round-008/a3a518eaf4696302fbb4/r4.jsonl": "2fe0c7c06d72cce40840f1ec98e518f97a3c9f90e581faf710f10a1403122df5",
+      "experiments/round-008/a3a518eaf4696302fbb4/r5.jsonl": "2b513b2df1c5483c1dcf2405c87061c61011a0766d0eb6c8c9d454ebc57242e0",
+      "experiments/round-008/a3a518eaf4696302fbb4/r6.jsonl": "19e69fca4330bf4cb24b19bbbb40ce1e1adf581bcf3c50667a4bbd395cff5241",
+      "experiments/round-008/a3a518eaf4696302fbb4/r7.jsonl": "30b7e21d1f9d4da5e99580cd19a2bb4e637f0ea3aac1395c7d6960b62d192c2b"
+    },
+    "direct_candidate": {
+      "experiments/round-008/1e56e3173898e7b61c12/command.json": "a7fd09bf2b72fc52806842eb80951410ebd9808f6511c95cab6c1ac23bc5f48b",
+      "experiments/round-008/1e56e3173898e7b61c12/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/1e56e3173898e7b61c12/run.log": "c6f66be3be45a3edfc46ec0d2dd48b07169bd0272dc51b9051a2c376160efa13",
+      "experiments/round-008/1e56e3173898e7b61c12/used.yaml": "7d4410562fa2730aee8a95ebbd1f454807940787e321a849fe8bba1a3432b73b",
+      "experiments/round-008/1e56e3173898e7b61c12/resolved.txt": "da51cda6b4afa066f4a44953437170759237f161b7fe29a9fd8c1302d5dc1006",
+      "experiments/round-008/1e56e3173898e7b61c12/r0.jsonl": "265f0a3d2872e244f3a3e92bdd050f3f4fa7ec0e663b6a4c6d49e27e2c2003cf",
+      "experiments/round-008/1e56e3173898e7b61c12/r1.jsonl": "5585fc2c0783f9f5795feb687aa93feaa2432f09160622fe7fd463a63bb8ffa3",
+      "experiments/round-008/1e56e3173898e7b61c12/r2.jsonl": "5cf2ec7075e4251e3a28e0cf7ee08a9278c743641ddfe4da205af7c0e5627bb0",
+      "experiments/round-008/1e56e3173898e7b61c12/r3.jsonl": "9fa2061da343c22888333082bc0a0ab12d8a83ad5f12afb6bb8ae898fd4c9849",
+      "experiments/round-008/1e56e3173898e7b61c12/r4.jsonl": "1ba50000a14959e8a99177f3789a44d65e0514251728108d6c9329625cd5e102",
+      "experiments/round-008/1e56e3173898e7b61c12/r5.jsonl": "3a9cb08c3a1bcca39fff7286ec87701c78b0a564cbe2fd5f3568923d815add79",
+      "experiments/round-008/1e56e3173898e7b61c12/r6.jsonl": "d72bf0ec8f3fd9936f5b4dd62d040d61a2cfc16ed70f919d5378baa85cd3ac0b",
+      "experiments/round-008/1e56e3173898e7b61c12/r7.jsonl": "78f2745d798edece9878e8513d9b9e4764d6736485ff793d991ecd719a686747"
+    },
+    "eager_off": {
+      "experiments/round-008/a086ae9ed10f26b503da/command.json": "03a9d433fb3a7040d68753b889d40cfea87819859347ed82431f7063117d2958",
+      "experiments/round-008/a086ae9ed10f26b503da/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/a086ae9ed10f26b503da/run.log": "3178905764a4aae5d5a8db20c38c270b405d0ba0f60f95246e92b522c9aa4142",
+      "experiments/round-008/a086ae9ed10f26b503da/used.yaml": "d6ef962d1924128767a0821c13d71aa79fb232bf7ae728b1b75280ae5b591fde",
+      "experiments/round-008/a086ae9ed10f26b503da/resolved.txt": "eb5b58d1834fe7f0855df08fec6eec489a9170be2bca9cefcf06447814bcde29",
+      "experiments/round-008/a086ae9ed10f26b503da/r0.jsonl": "05e20a2f20a52b5229a331ab9a14d0cb59f4592753bfda5d0e30378118099821",
+      "experiments/round-008/a086ae9ed10f26b503da/r1.jsonl": "e83f585ca4bfa22f87e7a13bc9bbc63ae46379ac49634249a65738da6699ca1d",
+      "experiments/round-008/a086ae9ed10f26b503da/r2.jsonl": "d579087157a2b29bf44509ae6d64b0c08d8ac9322c18f9826ccc9ac247e85894",
+      "experiments/round-008/a086ae9ed10f26b503da/r3.jsonl": "1f907478ca25dee516aeea65b236c825c0acd84237a51a63548dd31c02a0ddcd",
+      "experiments/round-008/a086ae9ed10f26b503da/r4.jsonl": "84b50b5a71b96642f91cafac2edd8548a0f9e69a58328a9a669f0cc69dd077ca",
+      "experiments/round-008/a086ae9ed10f26b503da/r5.jsonl": "196e7e27f45f34b93b12d549c32fe8660a3c4c37544139a461bfbfd0d38b8d84",
+      "experiments/round-008/a086ae9ed10f26b503da/r6.jsonl": "3cec34490f1b7a466c6ad1623d9add3877a8cc8fed0f737bb138799a25cfd346",
+      "experiments/round-008/a086ae9ed10f26b503da/r7.jsonl": "d4ed9f4d126afd5119feb8cab2792d47c4eaf91d8cbd618e384068466e0543b4"
+    },
+    "joint_off": {
+      "experiments/round-008/ed9886bb010657d482ab/command.json": "58ee7a61969d624c9d8070acef3537024c591e1eb2a16b1c1595d8820a1d7a9e",
+      "experiments/round-008/ed9886bb010657d482ab/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/ed9886bb010657d482ab/run.log": "ac7e4a0bb4bb1729fe7e6d4757fe11198ebd4c88887de5d5db7d95d8e13468b3",
+      "experiments/round-008/ed9886bb010657d482ab/used.yaml": "5f19bad4382446e98e51229b23de9caa5fcf542b56dd48182fef6fe5c0c83e69",
+      "experiments/round-008/ed9886bb010657d482ab/resolved.txt": "bc68d67447f3507b4aa4e9af45604806f2708a58d61317be507b85b37a87be74",
+      "experiments/round-008/ed9886bb010657d482ab/r0.jsonl": "1f052bd3fe5bd7c5c23375e7de3a49e285904daf42a2cfb24d5cb3b6e9ac18b8",
+      "experiments/round-008/ed9886bb010657d482ab/r1.jsonl": "ac3d7811deb41c6dd6f6c7d12ef85b557f76fe70ca5a99f252063f4ee321e231",
+      "experiments/round-008/ed9886bb010657d482ab/r2.jsonl": "fc44abf9fcd1ce07a30de52b0a9b1ff2458d96aa874dc679fc0178f2ec796b3c",
+      "experiments/round-008/ed9886bb010657d482ab/r3.jsonl": "43f0ed13edeb954b23f39f93bf21fb35c86f0cbc04681584a5bfdf817ddd65bc",
+      "experiments/round-008/ed9886bb010657d482ab/r4.jsonl": "ec77f905d1a34d605d14d812a7958dc3d60d6fea332660d5979431fdcb56899c",
+      "experiments/round-008/ed9886bb010657d482ab/r5.jsonl": "2d0f4993c9f851130978b5e1caa87ddafaaa4b3f209ee7bf4bdae6ccdc62fe3a",
+      "experiments/round-008/ed9886bb010657d482ab/r6.jsonl": "f2be306d4844809915ddcef367052292765e2e2c466c0ab379f47c1dfe3b3a71",
+      "experiments/round-008/ed9886bb010657d482ab/r7.jsonl": "8b7fb0fc7c2199fe5b5b059ae3fb80b3b046231f0152e20ffbeebec43c2b1dbe"
+    },
+    "small": {
+      "experiments/round-008/2d2fc9c622cb3b9e062c/command.json": "1f4d837b551fad04897dec37792a7c23cea04788c25181ab92a2322ebf673bb5",
+      "experiments/round-008/2d2fc9c622cb3b9e062c/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/2d2fc9c622cb3b9e062c/run.log": "79e4842a7955b1e0617557c6fa453d363e0f6ac9abcc54aa99096345e7ce3d6a",
+      "experiments/round-008/2d2fc9c622cb3b9e062c/used.yaml": "5924687a69544d24c3799862d5900687eada822dcf781d3360bf41f2d9a3f279",
+      "experiments/round-008/2d2fc9c622cb3b9e062c/resolved.txt": "81634d87561c88cee88027fbe93a678718bb4afe06448af7f696cabf6737b907",
+      "experiments/round-008/2d2fc9c622cb3b9e062c/r0.jsonl": "bb60e79ef4f375600486a65d5b142a02cfb959420a31959917f0e474c570dde2",
+      "experiments/round-008/2d2fc9c622cb3b9e062c/r1.jsonl": "55c3d368345daab609f3b4223857adae77afd256c010e07ae84cf82a830c1010",
+      "experiments/round-008/2d2fc9c622cb3b9e062c/r2.jsonl": "de7dfe1c59d615b047b649634eebdb94862b87f3a11a2d5f97a1e5cc1b3501d1",
+      "experiments/round-008/2d2fc9c622cb3b9e062c/r3.jsonl": "dda8b61ef89577b87cb4ee9b1a38bcaac8c09039c9aeb41a9e3752044a7340f4",
+      "experiments/round-008/2d2fc9c622cb3b9e062c/r4.jsonl": "6fcfa5f10cc198b27e6b4c0da15cda1a182ad488f964c2ee145f89d4420845b9",
+      "experiments/round-008/2d2fc9c622cb3b9e062c/r5.jsonl": "2c13a27eeffb0450fcb36dbd557a4e6db6691a8c0ea67f44188721e9e2eb77d3",
+      "experiments/round-008/2d2fc9c622cb3b9e062c/r6.jsonl": "567c63b4bfed5a49cc2ec3adc27ce0728466210eb1f9d9b8584bd12b091e3dd8",
+      "experiments/round-008/2d2fc9c622cb3b9e062c/r7.jsonl": "ba96646c3f2889f886f8bb13131788091ea2c0ee8054596f0a5281422cbaf782"
+    },
+    "large": {
+      "experiments/round-008/5b4bf98e3a48b72152c7/command.json": "485e1437e065dcf3604d591495a2d3081452cd763fad41085f54b2a0f36de451",
+      "experiments/round-008/5b4bf98e3a48b72152c7/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/5b4bf98e3a48b72152c7/run.log": "5cf6ccface130ebdaf3743aea680144085f02cde42646e2ecaef6ddbc3e29b82",
+      "experiments/round-008/5b4bf98e3a48b72152c7/used.yaml": "5924687a69544d24c3799862d5900687eada822dcf781d3360bf41f2d9a3f279",
+      "experiments/round-008/5b4bf98e3a48b72152c7/resolved.txt": "20440b39645c1bfb9a11dd69051f5cee43c2a63a1256249e91dc00d30287c72e",
+      "experiments/round-008/5b4bf98e3a48b72152c7/r0.jsonl": "ac84020b13cb45caa1a263ff6ae85530c881745b8ebc66e41c195125235591db",
+      "experiments/round-008/5b4bf98e3a48b72152c7/r1.jsonl": "b33750fed3abffa27d094c0c76ae3672d58f5f0683730464de68881514021df1",
+      "experiments/round-008/5b4bf98e3a48b72152c7/r2.jsonl": "0d9bfcfc649be089842ad072a3300ea8a9b9a13f5d414ff56dab14ad7c79476c",
+      "experiments/round-008/5b4bf98e3a48b72152c7/r3.jsonl": "db5415032534ae9df6c2580683066f28c616640ca5822fb00d181d053b890b97",
+      "experiments/round-008/5b4bf98e3a48b72152c7/r4.jsonl": "cdcfe3fb9c3a1da61310c0ea25caa5975b36a490065bcb8e3dea5f937f6c630c",
+      "experiments/round-008/5b4bf98e3a48b72152c7/r5.jsonl": "fb6ca1fa7e7e62589942c4849b0f0d57b32f9ce62070a3b8c4ab0d1047782340",
+      "experiments/round-008/5b4bf98e3a48b72152c7/r6.jsonl": "cc3fc3c9270a536c63a323989455c5f0f22693027d6b8769ba444d17011ce7db",
+      "experiments/round-008/5b4bf98e3a48b72152c7/r7.jsonl": "6b8d9c02fa93352c60a2b3fff09b7c330ae05d4420410b9e762a2f0232d79a7f"
+    },
+    "device_candidate": {
+      "experiments/round-008/56984063f9faa6c16b56/command.json": "412ae53b25d1e940b28641f81082e409a38b742ad2d4831103dc256c1c27f40c",
+      "experiments/round-008/56984063f9faa6c16b56/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/56984063f9faa6c16b56/run.log": "d9f4761d2ecd92a75297ef279b2297a034598bbdb23eed1914c3c279ad4383e3",
+      "experiments/round-008/56984063f9faa6c16b56/used.yaml": "d223b9345042d543f32a5aacc45d9e73ef77ce7074066706d95fde077b85b4f6",
+      "experiments/round-008/56984063f9faa6c16b56/resolved.txt": "df532de0fa74b168c7dc8eeb8201ab0a315eef7e950adcfe0af265bba4e24e9b",
+      "experiments/round-008/56984063f9faa6c16b56/r0.jsonl": "c18ba8807e3e4cb210ad8588dc727dcfd12a44633a452587fd42e430dcbb0cbe",
+      "experiments/round-008/56984063f9faa6c16b56/r1.jsonl": "097859abde8937b0ecc25a0fe84b87d273d4fe6a1ac0d59ab51be2c572eb627b",
+      "experiments/round-008/56984063f9faa6c16b56/r2.jsonl": "afbbb69626370fefab6018bdb666d3f3b0f752de6280007b1f9fb30a3d57028e",
+      "experiments/round-008/56984063f9faa6c16b56/r3.jsonl": "0a5aeb12d4042c104e8f8c0ce600134eeeca15de6724832f0a4aae0da3f51df5",
+      "experiments/round-008/56984063f9faa6c16b56/r4.jsonl": "c22b6576b508371a779eac57c2aad61872d8135b7d3d030da668409f825ed688",
+      "experiments/round-008/56984063f9faa6c16b56/r5.jsonl": "c4ed493d0e5b3515b39197906af537edc569be51719d50bcfef1b5843841291a",
+      "experiments/round-008/56984063f9faa6c16b56/r6.jsonl": "53ae2154e31e6b90ab9230f196da94c365cf9eb264150be5ab648514aa4166cb",
+      "experiments/round-008/56984063f9faa6c16b56/r7.jsonl": "0564faebec193736da5a871d26d59ad877f395e25b77012dc0c94165300c22e4"
+    },
+    "freeze": {
+      "experiments/round-008/4c33b05f8bb0ea0f09dc/command.json": "8bbaaebe8be5fb9449a45fb36c9bf5900889d55954f55c1f5f357abe0c6ab4a9",
+      "experiments/round-008/4c33b05f8bb0ea0f09dc/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/4c33b05f8bb0ea0f09dc/run.log": "92de353d3df6c6dc09ef17f5139525e2631479ee32b018f7d278529f8c0ec0d9",
+      "experiments/round-008/4c33b05f8bb0ea0f09dc/r0.jsonl": "fe5b2aa304366d66d3bfc6636be6254d62567e4275d5a4ff852fc08b5043c6fd",
+      "experiments/round-008/4c33b05f8bb0ea0f09dc/r1.jsonl": "2eee766a2494c0e77cd98bc0134a509d696ce9b811f5b0386cdf070b09a4b445"
+    },
+    "rounding": {
+      "experiments/round-008/88e96352ffd268839e5c/command.json": "e72b9a0a8b1f1ec1ba27f74182c304865dcebbd36d1fe819e6b40fc14ee7618c",
+      "experiments/round-008/88e96352ffd268839e5c/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/88e96352ffd268839e5c/run.log": "d8a19d4d8cea4aaf8284a9a7701807a5eed3c157364f26ae05acb3766addd312",
+      "experiments/round-008/88e96352ffd268839e5c/r0.jsonl": "2e9d580ceda193e5767cadc43c5d091cb574f200cbde21eb4b0fb461e32fa3dc"
+    },
+    "history_probe": {
+      "experiments/round-008/c522098d17bea4d1a404/command.json": "273c87162b1d46d5879d1dd1e14a4861d1c6b7f5f3ce2646e590b38ab411de62",
+      "experiments/round-008/c522098d17bea4d1a404/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/c522098d17bea4d1a404/run.log": "dcdb5c840fd4e2a8f19b4b421dc72bc3da11cb88b7b93cbb0902a66796d0d481",
+      "experiments/round-008/c522098d17bea4d1a404/r0.jsonl": "4740e32e1b7e9414716dc86e935acbb29becf55bc6f0acafad201f2fb9dbbefc"
+    },
+    "policy": {
+      "experiments/round-008/bdf4565e8f02ced17548/command.json": "1ddd60d0bfead3bae9f66389042cb8c58ea9139acef34cd25483e5e16ba6f1e2",
+      "experiments/round-008/bdf4565e8f02ced17548/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/bdf4565e8f02ced17548/run.log": "f9c03d6ea69513a20dfc7ca3c56a5e36d992b453fd2f046d98124b257aba0a5e",
+      "experiments/round-008/bdf4565e8f02ced17548/r0.jsonl": "70ba65fea75f39be2b4fc0e6438b5672dd0163b2bea18cea449f093999504bde",
+      "experiments/round-008/bdf4565e8f02ced17548/r1.jsonl": "b331988f6c2951a6a309ea206bbcd089935af868b26c44721e0f711d7397d7a5"
+    },
+    "schedule": {
+      "experiments/round-008/b5580389b1f26dee7a42/command.json": "48ee5c73f4cc882fb9795ef99ddced41e90912276c2b6fe7610831f41a2a041c",
+      "experiments/round-008/b5580389b1f26dee7a42/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/b5580389b1f26dee7a42/run.log": "df53fa7a76c3574170d7321e5c06f23f116e95ef3512822867c42cbb46909630",
+      "experiments/round-008/b5580389b1f26dee7a42/r0.jsonl": "c2b39f11fe80d4d5566641e019b70a892da8a00736f07ebfe6b18e2cd59922a6",
+      "experiments/round-008/b5580389b1f26dee7a42/r1.jsonl": "d686b905d2c856c5e51374eae3cd46ae782f3eab2f681fff582a258269cc4193"
+    },
+    "native_baseline": {
+      "experiments/round-008/1f238357f4856f77be01/command.json": "fe086e0874a1c28ca495fef688df72192dbc2b369299f41c81c6405ec98033c0",
+      "experiments/round-008/1f238357f4856f77be01/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/1f238357f4856f77be01/run.log": "4e1c9861cbc275fe6e1ca93940ffca0f509d3b443ca449698d91b1b8804acb7a",
+      "experiments/round-008/1f238357f4856f77be01/r0.jsonl": "3ed8e7837b002aefc1a4c55e8e063b52ec354cdff22117c4729bbed23ee6bb5a",
+      "experiments/round-008/1f238357f4856f77be01/r1.jsonl": "7ac6b1d9edc8579251cd19c3d9818bc24ec6bb6fa14145538340aa8cfc6c9568"
+    },
+    "native": {
+      "experiments/round-008/1b1c631f59a7445e0526/command.json": "32ba503721468695531d645022b327d5549697f24ce8bc7a2d5d155d189f8d15",
+      "experiments/round-008/1b1c631f59a7445e0526/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/1b1c631f59a7445e0526/run.log": "a786a4901f0775d43de7f2c4f1b2e3c98dbe60669897c292f4f339b5444c8927",
+      "experiments/round-008/1b1c631f59a7445e0526/r0.jsonl": "6d47a46939d727017a4ae9679d82ae2a73cc5c5e0c86dfa3e04e90ace5abe02e",
+      "experiments/round-008/1b1c631f59a7445e0526/r1.jsonl": "dba7983ab1f495619697d23df335bcdaa273144f8ef2d4bf30a8c03cbd1f31bd"
+    },
+    "padding": {
+      "experiments/round-008/9d1e9b76e84f5106ff67/command.json": "af9cc19487f7d152ca56914c4efa1335fc92ff072a62077f9debb3ed90442933",
+      "experiments/round-008/9d1e9b76e84f5106ff67/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/9d1e9b76e84f5106ff67/run.log": "2f10f299520237ee3937b38d2cbe786b1a0a1563efc84bccfbffe363edb69f97",
+      "experiments/round-008/9d1e9b76e84f5106ff67/r0.jsonl": "f75892901877ad27dac8996b17e5ddfc8424f83c024b45c4b7fc42c33a914105",
+      "experiments/round-008/9d1e9b76e84f5106ff67/r1.jsonl": "18f330b57fe5e53893447628286a3b8a91e1277181ffaba4826c46b0272682cd",
+      "experiments/round-008/9d1e9b76e84f5106ff67/r2.jsonl": "0fba73ba43e375ba6d950700884ba04382b0d6886f15d5b8b0879fcef98816df",
+      "experiments/round-008/9d1e9b76e84f5106ff67/r3.jsonl": "6bd19c2ac816eb4213949be0bfbca4acaa79718f13225600dccad7dbd8268f54"
+    },
+    "distributed": {
+      "experiments/round-008/5fde90d3ee7ac005aa71/command.json": "2eeca79334c732d01680af9b8b766395bda0e9aec108623e92d6e42e919ec214",
+      "experiments/round-008/5fde90d3ee7ac005aa71/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/5fde90d3ee7ac005aa71/run.log": "f2f23a01ff677bf581ac1d578d4673daa5246c568395449dfaab521a895d778d",
+      "experiments/round-008/5fde90d3ee7ac005aa71/r0.jsonl": "93324efd2afa2930f88bac4d254ca869a4d263b8cdb108e5f80698c148524143",
+      "experiments/round-008/5fde90d3ee7ac005aa71/r1.jsonl": "95bea954bc345dc580c33c64d9abae80a001081afcef969182bdfa7d9db3f987"
+    },
+    "lifecycle": {
+      "experiments/round-008/8349fb9409992e1acaf6/command.json": "d26f853fcef05be5a5b4bdee6fa9bf9e69a4c3d98e48ea6a0d08ebe3621c5dd7",
+      "experiments/round-008/8349fb9409992e1acaf6/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/8349fb9409992e1acaf6/run.log": "2653caa71e8d80dd9cc919289c6698da397573bb0e5dfdb36d68578bd84371b2",
+      "experiments/round-008/8349fb9409992e1acaf6/r0.jsonl": "f99a79118974f81bdd97597e98aa6cc3d411398e15b742a7b571dfb7495d69e3"
+    },
+    "boundary": {
+      "experiments/round-008/a3dabaa4d5ddec2e784b/command.json": "90de89c07f8c039775fc992442e7eaff7e910a61b6e18b4a8f887e45679f609e",
+      "experiments/round-008/a3dabaa4d5ddec2e784b/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/a3dabaa4d5ddec2e784b/run.log": "522180719683e358fdfb4aea53eee5b2a02629d3cea95ddc11bf024765795e7d",
+      "experiments/round-008/a3dabaa4d5ddec2e784b/r0.jsonl": "30a9a3a3d10989320ebd210e0d8a7a1cf4a1cffa6f142d0e2d0f685104d00649",
+      "experiments/round-008/a3dabaa4d5ddec2e784b/r1.jsonl": "70759fa24b4d9e642961f63e31b716d8a568ff959e2852ae389ea242e3ca05f4"
+    },
+    "micro": {
+      "experiments/round-008/e276647647d73f778457/command.json": "e902fadbf28bdb8a5e12689ccf7ee79dbefc4f2e9e880075734b7cca33844005",
+      "experiments/round-008/e276647647d73f778457/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/e276647647d73f778457/run.log": "7c10d920838eabfb4b772eb72db0f24299035dd972cef2f76b4a8fa34ff61801",
+      "experiments/round-008/e276647647d73f778457/r0.jsonl": "d9ab9551c65d1a5ce5a7bbac3132b75bd1731fc6ec873d1d8f6cc2f49af3e83b"
+    },
+    "contracts": {
+      "experiments/round-008/c0940b5b1198482998d0/command.json": "a71d3aef8f660f7796a88a4d6785a1da2fabc8d3fe72f3e37651c3d499561a77",
+      "experiments/round-008/c0940b5b1198482998d0/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/c0940b5b1198482998d0/run.log": "fdc2b618be3710f03dd6f7753282eab6d4d39df20970a74347cc2a7809049e6f",
+      "experiments/round-008/c0940b5b1198482998d0/r0.jsonl": "ee55c7e8dcf317cb12d166c3a4b3449832c9c6af6492ed667cb3666fb12ea15c",
+      "experiments/round-008/c0940b5b1198482998d0/r1.jsonl": "bdfa0447a3d0d876f1337f9387c87ae975a7028f2570ab964e742f59777601b7"
+    },
+    "repaired": {
+      "experiments/round-008/86dae05df3057465a703/command.json": "63a17831fe7f48ef98f9897bf9408245d0abd757bb79bcf26dea72f7ce82f78e",
+      "experiments/round-008/86dae05df3057465a703/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/86dae05df3057465a703/run.log": "9eff3e70de410298b0dcbc66519d35b19c2aa8a857ae99118820c7c46ce38e3d",
+      "experiments/round-008/86dae05df3057465a703/r0.jsonl": "a138b38454614020b7d166056a8e9e05e25119ca504c1dd067f70e61f594dea7"
+    },
+    "buffer": {
+      "experiments/round-008/e8e4d4f5ee4f3e0227b2/command.json": "d086b10cb16af63455c788b1f7340b349ab7d0ca41ef060cb3e2b6ea49639a72",
+      "experiments/round-008/e8e4d4f5ee4f3e0227b2/status.json": "bfdedf06596faa2042b0fedd9653ec1023d2e96ed56dc40b607985bc8438c1d5",
+      "experiments/round-008/e8e4d4f5ee4f3e0227b2/run.log": "0bc63eeeba3c9f5674c7a826848b342ed9e1ff9aadde69b94f6cbac19ca592c4",
+      "experiments/round-008/e8e4d4f5ee4f3e0227b2/r0.jsonl": "99af44aa5b935d5c0b5332da2a6875463542a5b7da5233c680dad1a72cc2126a"
+    }
+  },
+  "normalized_configs_equal": true,
+  "version": {
+    "patch": "2273938b3d030811035c5b3c96129f1f79bf7301d67aa51d8f590d297f64c56f",
+    "files": {
+      "hyper_parallel/compile/compiler.py": [
+        "40ac8b1084ba6423dcd2e9b9c31d741e9d5ef857fc09c96490b649d5888d055d",
+        "85dd16923326ed01a93218d9c64e0e8a62548b7a7062177cf8442c38022f837a"
+      ],
+      "hyper_parallel/compile/graph_shard_init.py": [
+        "40abee40d73cb1754fd2db5ad13f809d4a11cd44bf8583201278c5b4d0bcaff3",
+        "da17d0335dd3aedbfda3ca7afb11ae042705943d2243614b9eab22612884ee5d"
+      ],
+      "hyper_parallel/compile/mixed_precision.py": [
+        "e1161d355167c64c9451f8c8c0d84e774dad0e8c7531d7dc426e50257a9b1a62",
+        "6f0aead4780f0bd8d693adcaad9cc9ded9d64cecc6015bccdeaa4e4969a724a2"
+      ],
+      "hyper_parallel/compile/passes/parallel/fsdp_pass.py": [
+        "4009a7ea4ab48e07de61cf1d8c9c55926ead95ed206ce8960c44fbee06b43e0f",
+        "31f12826a7323991c552c270df9288192f9aa16ab32bc2d6c613aea394f0a1a7"
+      ],
+      "hyper_parallel/compile/tracer/graph_tracer.py": [
+        "62147c0869b54e527e20a92f69e3a1f18be8c518ffff50e249287ce5a4c81498",
+        "f85274813cc77fc9978ab496f588e465085811019783fcb34eb1209bd0452e0b"
+      ],
+      "hyper_parallel/components/modules/engram/engram_family.py": [
+        "35557475f2fc3d8c2d36e7e77ec6690cadc8f96af431f3ad77f58ac6775ed2cd",
+        "b076a77ea827c2948859129a7c2a58ab2b4131900aeb9b1d18824ece8590ebd6"
+      ],
+      "hyper_parallel/components/modules/engram/host_engram_table.py": [
+        "37b49891a22280d80755c8931bd55566c0cf814827dfcf85bbd044a81aad32f8",
+        "7e4081c4e5a0967e93994446e1504f6ce849efceb204fd8e8ab2b03d53bc2e7f"
+      ],
+      "hyper_parallel/components/modules/engram/host_graph.py": [
+        null,
+        "5986b071787c43193d8117375174a62af297dfa3ff0cfe0bf1080720c4169e66"
+      ],
+      "hyper_parallel/components/modules/engram/host_optimizer.py": [
+        "e28d78fb411d7b6705de1d56563f8d4c07f49d951ec8e15d34faed888ee99eed",
+        "f956909b7ace390b96a86efc1bb906415c839e1db0236ef99ae0f68f02be9cb8"
+      ],
+      "hyper_parallel/components/modules/engram/host_source.py": [
+        "5b3e5f9fd00092987ba358f2ab75665261724cf604606dac2c7ee70cfa9ce188",
+        "19ea922fb11184472681e6d4eb54c8cb4d150f56454e158f07d8a071af1fce16"
+      ],
+      "hyper_parallel/components/modules/engram/host_state.py": [
+        "8d342e10c8955d58450689286b2b199803922a4384dda021857e01906827eae2",
+        "60b4ab77e6def1be106610d72d55e569ab906ba53d2e7d0402abd381d53b7f6f"
+      ],
+      "hyper_parallel/components/modules/engram/parallel_engram.py": [
+        "6cf8ea113c85dd34910c0b5861a1b44b7cadd40974437856197ec364484abad3",
+        "659fe905d2e5ab4e8524a976ada28f0fdccb7a9443db8c34a25d999ef91e70e6"
+      ],
+      "hyper_parallel/components/modules/module_family.py": [
+        "0eeb4c1fed04b571df47c000f928c7728dcd44f466557f681c1d03100ac35ab9",
+        "4c88fe820617bfd28b7d24f0342a55fd664b6ef83597a0eaa38959e4ee292154"
+      ],
+      "hyper_parallel/core/utils/clip_grad.py": [
+        "7df0e3680c9b9a155404473b56f78f639fb0793e7c3b1fa6331279cb57e4e784",
+        "2e456c9390f62c9d4d401b2462e2545e8b1d5dabe0d0f53778cfd9f53422306b"
+      ],
+      "hyper_parallel/models/_transformers/model_builder.py": [
+        "3cb24465c0ea41cbeced6814d37bc820acc18f4709d05881638c17ad7dee9777",
+        "9651ae95852d707a124a9522ae1de160d18b65ce9580ea00e0105601a98eba86"
+      ],
+      "hyper_parallel/models/external_state.py": [
+        "2ccbfec7a82e2c0bacbc539e48628395fa920d5861f6968ad66561eac84d65b5",
+        "ce259f52cf9cb012c0863ecf40877f1963f33883a1b065cd998e520f2be37f0f"
+      ],
+      "hyper_parallel/models/replacement.py": [
+        "76c73ea1ed361a6117374b34e0dedfd0dfa41af5315352b12866de886f5625a9",
+        "6f7af3d7cb51649a496b17d73d62b3fcef8cf469b49d2af4692ec1018541de9b"
+      ],
+      "tests/ut/auto_models/models/deepseek_v41/test_host_table.py": [
+        "de60a3127fd4475aa92546ddbea5439a5545c5caf443ccda7d473a04316e71ca",
+        "0038c5df080dad2f3bd72c8cba26204e3bf3ff2235dce56b8d43f866c34d9d98"
+      ],
+      "tests/ut/components/modules/test_engram_family_binding.py": [
+        "3dc85b05a27a01bfbd6ae84c9981d31eccbacdfd4918af6bc83a6fc6a8b827ef",
+        "77723347bf83c85db2bc3f31c9bbcc66de3f1211a50a90ebd90d9767847be9c0"
+      ],
+      "tests/ut/core/utils/test_clip_grad_norm_shard.py": [
+        "7aa95a21cf10ebf8ba0fbc35e5ff8670252b2332a7b906998c24e344389c62dc",
+        "75d436a1fcd042711a0f3ddffa5ee15261bb407c74ca2baa274cc1c45e12f43f"
+      ]
+    },
+    "verified": {
+      "failed_eager": {
+        "job": "6c0fac3ed5979b9f44ff",
+        "manifest": "1fc40bba0bdf124bae2a3766a14484224e2bba05fb1eef2fc196de7bf7206dee",
+        "command": {
+          "baseline": true,
+          "ranks": 8,
+          "timeout": 1800,
+          "script": "train.py",
+          "args": [
+            "eager"
+          ]
+        },
+        "config": "9a033c31389c4160d5ea99e6a5fecebd70fe6cabef2cf267f5b91d9adcf6f928"
+      },
+      "failed_joint": {
+        "job": "056b9fc5296fc599d434",
+        "manifest": "1fc40bba0bdf124bae2a3766a14484224e2bba05fb1eef2fc196de7bf7206dee",
+        "command": {
+          "baseline": true,
+          "ranks": 8,
+          "timeout": 1800,
+          "script": "train.py",
+          "args": [
+            "joint"
+          ]
+        },
+        "config": "2ab6c9580545d673a6029f935b76f8603baaad2bf7ba40cceb35eec49ed59647"
+      },
+      "device_baseline": {
+        "job": "5d05e5b5badae0207ffe",
+        "manifest": "1fc40bba0bdf124bae2a3766a14484224e2bba05fb1eef2fc196de7bf7206dee",
+        "command": {
+          "baseline": true,
+          "ranks": 8,
+          "timeout": 600,
+          "script": "train.py",
+          "args": [
+            "eager",
+            "--direct",
+            "--device",
+            "--save",
+            "--steps",
+            "2"
+          ]
+        },
+        "config": "31fde4ee94b4fc8b817c3215385d6605e505688486157113adaedb22f0766778"
+      },
+      "direct_baseline": {
+        "job": "60f3c6aa1a53d35d371c",
+        "manifest": "1fc40bba0bdf124bae2a3766a14484224e2bba05fb1eef2fc196de7bf7206dee",
+        "command": {
+          "baseline": true,
+          "ranks": 8,
+          "timeout": 1800,
+          "script": "train.py",
+          "args": [
+            "eager",
+            "--direct",
+            "--save",
+            "--audit"
+          ]
+        },
+        "config": "65a84a9014cfcd5a2a236de8437ca11ad7a70e60382718b5141bc57273cb18d7"
+      },
+      "capacity": {
+        "job": "aca278995960d4858786",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 1,
+          "timeout": 300,
+          "script": "capacity.py",
+          "args": []
+        }
+      },
+      "unit": {
+        "job": "de81801f76269aef57f5",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 0,
+          "timeout": 360,
+          "script": "unit.py",
+          "args": []
+        }
+      },
+      "frozen_joint": {
+        "job": "c57ebfef37fec06ac757",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 8,
+          "timeout": 1800,
+          "script": "frozen_train.py",
+          "args": [
+            "joint",
+            "60f3c6aa1a53d35d371c"
+          ]
+        }
+      },
+      "frozen_eager": {
+        "job": "f4976fd25dbbadd2b48f",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 8,
+          "timeout": 1800,
+          "script": "frozen_train.py",
+          "args": [
+            "eager",
+            "60f3c6aa1a53d35d371c"
+          ]
+        }
+      },
+      "joint": {
+        "job": "0a5140e391a3bb30c344",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 8,
+          "timeout": 1800,
+          "script": "train.py",
+          "args": [
+            "joint",
+            "--audit",
+            "--init",
+            "60f3c6aa1a53d35d371c"
+          ]
+        },
+        "launcher": {
+          "baseline": false,
+          "ranks": 8,
+          "timeout": 1800,
+          "script": "auto_port.py",
+          "args": [
+            "joint",
+            "--audit",
+            "--init",
+            "60f3c6aa1a53d35d371c"
+          ]
+        },
+        "HCCL_NPU_SOCKET_PORT_RANGE": "auto",
+        "config": "2ab6c9580545d673a6029f935b76f8603baaad2bf7ba40cceb35eec49ed59647"
+      },
+      "eager": {
+        "job": "a3a518eaf4696302fbb4",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 8,
+          "timeout": 1800,
+          "script": "train.py",
+          "args": [
+            "eager",
+            "--audit",
+            "--init",
+            "60f3c6aa1a53d35d371c"
+          ]
+        },
+        "launcher": {
+          "baseline": false,
+          "ranks": 8,
+          "timeout": 1800,
+          "script": "auto_port.py",
+          "args": [
+            "eager",
+            "--audit",
+            "--init",
+            "60f3c6aa1a53d35d371c"
+          ]
+        },
+        "HCCL_NPU_SOCKET_PORT_RANGE": "auto",
+        "config": "9a033c31389c4160d5ea99e6a5fecebd70fe6cabef2cf267f5b91d9adcf6f928"
+      },
+      "direct_candidate": {
+        "job": "1e56e3173898e7b61c12",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 8,
+          "timeout": 1800,
+          "script": "train.py",
+          "args": [
+            "eager",
+            "--direct",
+            "--audit",
+            "--init",
+            "60f3c6aa1a53d35d371c"
+          ]
+        },
+        "launcher": {
+          "baseline": false,
+          "ranks": 8,
+          "timeout": 1800,
+          "script": "auto_port.py",
+          "args": [
+            "eager",
+            "--direct",
+            "--audit",
+            "--init",
+            "60f3c6aa1a53d35d371c"
+          ]
+        },
+        "HCCL_NPU_SOCKET_PORT_RANGE": "auto",
+        "config": "65a84a9014cfcd5a2a236de8437ca11ad7a70e60382718b5141bc57273cb18d7"
+      },
+      "eager_off": {
+        "job": "a086ae9ed10f26b503da",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 8,
+          "timeout": 1800,
+          "script": "train.py",
+          "args": [
+            "eager",
+            "--steps",
+            "2",
+            "--off",
+            "--audit",
+            "--init",
+            "60f3c6aa1a53d35d371c"
+          ]
+        },
+        "launcher": {
+          "baseline": false,
+          "ranks": 8,
+          "timeout": 1800,
+          "script": "auto_port.py",
+          "args": [
+            "eager",
+            "--steps",
+            "2",
+            "--off",
+            "--audit",
+            "--init",
+            "60f3c6aa1a53d35d371c"
+          ]
+        },
+        "HCCL_NPU_SOCKET_PORT_RANGE": "auto",
+        "config": "0c8542fdae069175565ae93f280ed708f3f28bc08c71d37151fe5a7921eafd96"
+      },
+      "joint_off": {
+        "job": "ed9886bb010657d482ab",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 8,
+          "timeout": 1800,
+          "script": "train.py",
+          "args": [
+            "joint",
+            "--steps",
+            "2",
+            "--off",
+            "--audit",
+            "--init",
+            "60f3c6aa1a53d35d371c"
+          ]
+        },
+        "launcher": {
+          "baseline": false,
+          "ranks": 8,
+          "timeout": 1800,
+          "script": "auto_port.py",
+          "args": [
+            "joint",
+            "--steps",
+            "2",
+            "--off",
+            "--audit",
+            "--init",
+            "60f3c6aa1a53d35d371c"
+          ]
+        },
+        "HCCL_NPU_SOCKET_PORT_RANGE": "auto",
+        "config": "53f07628a04593f67cfa4005e20d4105b5cb007abd22ee1f12eeca5e64f57e78"
+      },
+      "small": {
+        "job": "2d2fc9c622cb3b9e062c",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 8,
+          "timeout": 1800,
+          "script": "train.py",
+          "args": [
+            "joint",
+            "--steps",
+            "2",
+            "--bucket",
+            "4096",
+            "--audit",
+            "--init",
+            "60f3c6aa1a53d35d371c"
+          ]
+        },
+        "launcher": {
+          "baseline": false,
+          "ranks": 8,
+          "timeout": 1800,
+          "script": "auto_port.py",
+          "args": [
+            "joint",
+            "--steps",
+            "2",
+            "--bucket",
+            "4096",
+            "--audit",
+            "--init",
+            "60f3c6aa1a53d35d371c"
+          ]
+        },
+        "HCCL_NPU_SOCKET_PORT_RANGE": "auto",
+        "config": "102a94e118b4372c5cfb089d7e2c0d82e799a44b7ed3dcd119299fc364520575"
+      },
+      "large": {
+        "job": "5b4bf98e3a48b72152c7",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 8,
+          "timeout": 1800,
+          "script": "train.py",
+          "args": [
+            "joint",
+            "--steps",
+            "2",
+            "--bucket",
+            "13984",
+            "--audit",
+            "--init",
+            "60f3c6aa1a53d35d371c"
+          ]
+        },
+        "launcher": {
+          "baseline": false,
+          "ranks": 8,
+          "timeout": 1800,
+          "script": "auto_port.py",
+          "args": [
+            "joint",
+            "--steps",
+            "2",
+            "--bucket",
+            "13984",
+            "--audit",
+            "--init",
+            "60f3c6aa1a53d35d371c"
+          ]
+        },
+        "HCCL_NPU_SOCKET_PORT_RANGE": "auto",
+        "config": "102a94e118b4372c5cfb089d7e2c0d82e799a44b7ed3dcd119299fc364520575"
+      },
+      "device_candidate": {
+        "job": "56984063f9faa6c16b56",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 8,
+          "timeout": 600,
+          "script": "train.py",
+          "args": [
+            "eager",
+            "--direct",
+            "--device",
+            "--init",
+            "5d05e5b5badae0207ffe",
+            "--steps",
+            "2"
+          ]
+        },
+        "launcher": {
+          "baseline": false,
+          "ranks": 8,
+          "timeout": 600,
+          "script": "auto_port.py",
+          "args": [
+            "eager",
+            "--direct",
+            "--device",
+            "--init",
+            "5d05e5b5badae0207ffe",
+            "--steps",
+            "2"
+          ]
+        },
+        "HCCL_NPU_SOCKET_PORT_RANGE": "auto",
+        "config": "31fde4ee94b4fc8b817c3215385d6605e505688486157113adaedb22f0766778"
+      },
+      "freeze": {
+        "job": "4c33b05f8bb0ea0f09dc",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 2,
+          "timeout": 360,
+          "script": "freeze.py",
+          "args": []
+        }
+      },
+      "rounding": {
+        "job": "88e96352ffd268839e5c",
+        "command": {
+          "baseline": false,
+          "ranks": 0,
+          "timeout": 180,
+          "script": "rounding.py",
+          "args": [
+            "a3a518eaf4696302fbb4",
+            "0a5140e391a3bb30c344"
+          ]
+        },
+        "project_imported": false
+      },
+      "history_probe": {
+        "job": "c522098d17bea4d1a404",
+        "command": {
+          "baseline": false,
+          "ranks": 0,
+          "timeout": 360,
+          "script": "history_probe.py",
+          "args": []
+        },
+        "project_imported": false
+      },
+      "policy": {
+        "job": "bdf4565e8f02ced17548",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 2,
+          "timeout": 360,
+          "script": "policy.py",
+          "args": []
+        }
+      },
+      "schedule": {
+        "job": "b5580389b1f26dee7a42",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 2,
+          "timeout": 360,
+          "script": "schedule.py",
+          "args": []
+        }
+      },
+      "native_baseline": {
+        "job": "1f238357f4856f77be01",
+        "manifest": "1fc40bba0bdf124bae2a3766a14484224e2bba05fb1eef2fc196de7bf7206dee",
+        "command": {
+          "baseline": true,
+          "ranks": 2,
+          "timeout": 360,
+          "script": "subset.py",
+          "args": [
+            "native_controls.py"
+          ]
+        }
+      },
+      "native": {
+        "job": "1b1c631f59a7445e0526",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 2,
+          "timeout": 360,
+          "script": "subset.py",
+          "args": [
+            "native_controls.py"
+          ]
+        }
+      },
+      "padding": {
+        "job": "9d1e9b76e84f5106ff67",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 4,
+          "timeout": 360,
+          "script": "subset.py",
+          "args": [
+            "padding.py"
+          ]
+        }
+      },
+      "distributed": {
+        "job": "5fde90d3ee7ac005aa71",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 2,
+          "timeout": 360,
+          "script": "subset.py",
+          "args": [
+            "distributed.py"
+          ]
+        }
+      },
+      "lifecycle": {
+        "job": "8349fb9409992e1acaf6",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 1,
+          "timeout": 360,
+          "script": "subset.py",
+          "args": [
+            "lifecycle.py"
+          ]
+        }
+      },
+      "boundary": {
+        "job": "a3dabaa4d5ddec2e784b",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 2,
+          "timeout": 180,
+          "script": "subset.py",
+          "args": [
+            "boundary.py"
+          ]
+        }
+      },
+      "micro": {
+        "job": "e276647647d73f778457",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 1,
+          "timeout": 240,
+          "script": "subset.py",
+          "args": [
+            "micro.py"
+          ]
+        }
+      },
+      "contracts": {
+        "job": "c0940b5b1198482998d0",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 2,
+          "timeout": 360,
+          "script": "subset.py",
+          "args": [
+            "contracts.py"
+          ]
+        }
+      },
+      "repaired": {
+        "job": "86dae05df3057465a703",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 1,
+          "timeout": 240,
+          "script": "subset.py",
+          "args": [
+            "reproduce.py"
+          ]
+        }
+      },
+      "buffer": {
+        "job": "e8e4d4f5ee4f3e0227b2",
+        "manifest": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+        "command": {
+          "baseline": false,
+          "ranks": 1,
+          "timeout": 240,
+          "script": "subset.py",
+          "args": [
+            "buffer.py"
+          ]
+        }
+      }
+    },
+    "baseline": "572604b3a6a20451423f76cc1218cb5325fad914",
+    "candidate": "5acaa050071d6d9b32977784a144d53efdee36c0c076b5ae5841f3f86b4511ad",
+    "reuse": "e94b662f7b8e9a5ed8b9238b86b65f5ca2d58e5de6337ab2d000640aaf4e6a90"
+  },
+  "negative": {
+    "missing_id": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "missing_id"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 230, in verify\n    observe(d,1)\n  File \"/work/acceptance/scripts/transfer_check.py\", line 71, in observe\n    assert counted==runtime['transfers']==logged['transfers']==json.loads(logged['log'].split('lookup_transfers=')[1]),'copy mismatch'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: copy mismatch\n"
+    },
+    "double_count": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "double_count"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 230, in verify\n    observe(d,1)\n  File \"/work/acceptance/scripts/transfer_check.py\", line 71, in observe\n    assert counted==runtime['transfers']==logged['transfers']==json.loads(logged['log'].split('lookup_transfers=')[1]),'copy mismatch'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: copy mismatch\n"
+    },
+    "sync_as_gradient": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "sync_as_gradient"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 230, in verify\n    observe(d,1)\n  File \"/work/acceptance/scripts/transfer_check.py\", line 67, in observe\n    account(counted,forward,backward,h,w)\n  File \"/work/acceptance/scripts/transfer_check.py\", line 29, in account\n    assert dtype=='torch.bfloat16' and size==[h,w] and volume==2*h*w,'gradient or sync payload'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: gradient or sync payload\n"
+    },
+    "missing_last": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "missing_last"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 228, in verify\n    samples(d,20,0,True)\n  File \"/work/acceptance/scripts/final_parameters.py\", line 18, in samples\n    assert len(events)==n, 'missing final step'\n           ^^^^^^^^^^^^^^\nAssertionError: missing final step\n"
+    },
+    "missing_trace": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "missing_trace"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 229, in verify\n    check_history(d,0)\n  File \"/work/acceptance/scripts/allocation_check.py\", line 24, in check_history\n    assert len(obs)==1,'missing compile trace'\n           ^^^^^^^^^^^\nAssertionError: missing compile trace\n"
+    },
+    "missing_layout_phase": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "missing_layout_phase"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 229, in verify\n    check_history(d,0)\n  File \"/work/acceptance/scripts/allocation_check.py\", line 28, in check_history\n    assert [s['until'] for s in stages]==STAGES,'incomplete interval'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: incomplete interval\n"
+    },
+    "missing_allocations": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "missing_allocations"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 229, in verify\n    check_history(d,0)\n  File \"/work/acceptance/scripts/allocation_check.py\", line 42, in check_history\n    assert set(s['hist'])=={'alloc','free_completed'},'incomplete allocation histogram'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: incomplete allocation histogram\n"
+    },
+    "muon_present": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "muon_present"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 206, in verify\n    matrices(records,0)\n  File \"/work/acceptance/scripts/check_contracts.py\", line 59, in matrices\n    assert z['dense']==DENSE and z['host_isolated'] and z['shard_shape']==[2,4], 'unexpected dense leaves'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: unexpected dense leaves\n"
+    },
+    "missing_graph_first": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "missing_graph_first"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 206, in verify\n    matrices(records,0)\n  File \"/work/acceptance/scripts/check_contracts.py\", line 52, in matrices\n    exact_cases(items,['order'],product(first))\n  File \"/work/acceptance/scripts/check_contracts.py\", line 21, in exact_cases\n    assert Counter(actual)==Counter(expected),'case coverage'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: case coverage\n"
+    },
+    "fp32_metadata": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "fp32_metadata"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 207, in verify\n    bindings(records)\n  File \"/work/acceptance/scripts/check_contracts.py\", line 83, in bindings\n    check_meta(z['metadata'])\n  File \"/work/acceptance/scripts/check_contracts.py\", line 72, in check_meta\n    assert m['forward']==m['gradient']=='torch.bfloat16' and m['shape']==m['backward_shape']==[4,2], 'lookup metadata'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: lookup metadata\n"
+    },
+    "alias_mutation": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "alias_mutation"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 208, in verify\n    aliases(records)\n  File \"/work/acceptance/scripts/check_contracts.py\", line 108, in aliases\n    check_diagnostic(z,'aliases model parameter or buffer '+repr(source))\n  File \"/work/acceptance/scripts/check_contracts.py\", line 40, in check_diagnostic\n    assert row['before']==row['after'],'side effect on rejection'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: side effect on rejection\n"
+    },
+    "missing_alias_view": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "missing_alias_view"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 208, in verify\n    aliases(records)\n  File \"/work/acceptance/scripts/check_contracts.py\", line 104, in aliases\n    exact_cases(invalid,['mode','case','phase'],combinations)\n  File \"/work/acceptance/scripts/check_contracts.py\", line 21, in exact_cases\n    assert Counter(actual)==Counter(expected),'case coverage'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: case coverage\n"
+    },
+    "lost_contribution": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "lost_contribution"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 194, in verify\n    pair(sample,trace)\n  File \"/work/acceptance/scripts/check_buffer.py\", line 88, in pair\n    assert sorted(z['chunks'])==sorted(parts),'incorrect individual contributions'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: incorrect individual contributions\n"
+    },
+    "snapshot_alias": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "snapshot_alias"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 194, in verify\n    pair(sample,trace)\n  File \"/work/acceptance/scripts/check_buffer.py\", line 117, in pair\n    snapshot_bytes=storage(z,dtype,n,mode,requests,parts))\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/acceptance/scripts/check_buffer.py\", line 53, in storage\n    assert len(set(snapshots+[writes[0]['storage']]))==3,'request isolation'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: request isolation\n"
+    },
+    "wrong_snapshot": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "wrong_snapshot"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 194, in verify\n    pair(sample,trace)\n  File \"/work/acceptance/scripts/check_buffer.py\", line 117, in pair\n    snapshot_bytes=storage(z,dtype,n,mode,requests,parts))\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/acceptance/scripts/check_buffer.py\", line 59, in storage\n    assert sorted(down)==sorted(snapshots),'wrong backward snapshot'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: wrong backward snapshot\n"
+    },
+    "stale_output": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "stale_output"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 194, in verify\n    pair(sample,trace)\n  File \"/work/acceptance/scripts/check_buffer.py\", line 86, in pair\n    assert z['mode']==mode and z['outputs']==expected,'stale request'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: stale request\n"
+    },
+    "lost_copy": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "lost_copy"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 194, in verify\n    pair(sample,trace)\n  File \"/work/acceptance/scripts/check_buffer.py\", line 107, in pair\n    assert len(down)==2*per_call,'missing return copy'\n           ^^^^^^^^^^^^^^^^^^^^^\nAssertionError: missing return copy\n"
+    },
+    "swap_requests": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "swap_requests"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 194, in verify\n    pair(sample,trace)\n  File \"/work/acceptance/scripts/check_buffer.py\", line 117, in pair\n    snapshot_bytes=storage(z,dtype,n,mode,requests,parts))\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/acceptance/scripts/check_buffer.py\", line 65, in storage\n    assert chunk==parts[snapshots.index(identity)],'wrong contribution owner'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: wrong contribution owner\n"
+    },
+    "stale_recompute": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "stale_recompute"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 194, in verify\n    pair(sample,trace)\n  File \"/work/acceptance/scripts/check_buffer.py\", line 117, in pair\n    snapshot_bytes=storage(z,dtype,n,mode,requests,parts))\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/acceptance/scripts/check_buffer.py\", line 63, in storage\n    assert call['ids']==requests[snapshots.index(identity)],'wrong lookup snapshot'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: wrong lookup snapshot\n"
+    },
+    "physical_sum": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "physical_sum"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 171, in verify\n    for shard in (partial,empty,replica):check_range(shard,3)\n                                         ^^^^^^^^^^^^^^^^^^^^\n  File \"/work/acceptance/scripts/check_padding.py\", line 54, in validate\n    assert result['local']==ref['local'] and z['reduction']==[[ref['local'],ref['dense']]],'physical reduction'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: physical reduction\n"
+    },
+    "lost_empty_range": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "lost_empty_range"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 171, in verify\n    for shard in (partial,empty,replica):check_range(shard,3)\n                                         ^^^^^^^^^^^^^^^^^^^^\n  File \"/work/acceptance/scripts/check_padding.py\", line 45, in validate\n    assert z['physical']==[rows,8] and z['valid']==[length,8] and z['interval']==[start,stop],'effective coverage'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: effective coverage\n"
+    },
+    "dense_grad_detached": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "dense_grad_detached"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 171, in verify\n    for shard in (partial,empty,replica):check_range(shard,3)\n                                         ^^^^^^^^^^^^^^^^^^^^\n  File \"/work/acceptance/scripts/check_padding.py\", line 63, in validate\n    assert z['clipped'][:length]==z['optimizer_grad'][:length]==result['grad']==ref['grad'],'optimizer gradient'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: optimizer gradient\n"
+    },
+    "sparse_grad_stale": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "sparse_grad_stale"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 171, in verify\n    for shard in (partial,empty,replica):check_range(shard,3)\n                                         ^^^^^^^^^^^^^^^^^^^^\n  File \"/work/acceptance/scripts/check_padding.py\", line 68, in validate\n    assert result['sparse']==ref['sparse'],'sparse clipping'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: sparse clipping\n"
+    },
+    "repeated_replica": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "repeated_replica"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 171, in verify\n    for shard in (partial,empty,replica):check_range(shard,3)\n                                         ^^^^^^^^^^^^^^^^^^^^\n  File \"/work/acceptance/scripts/check_padding.py\", line 46, in validate\n    assert z['plan']['representatives']['matrix']==(not replica or rank==0),'replica duplication'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: replica duplication\n"
+    },
+    "lost_binding": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "lost_binding"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 171, in verify\n    for shard in (partial,empty,replica):check_range(shard,3)\n                                         ^^^^^^^^^^^^^^^^^^^^\n  File \"/work/acceptance/scripts/check_padding.py\", line 40, in validate\n    assert z['rank']==rank and z['current'] and z['same_graph'],'layout identity'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: layout identity\n"
+    },
+    "stale_coefficient": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "stale_coefficient"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 171, in verify\n    for shard in (partial,empty,replica):check_range(shard,3)\n                                         ^^^^^^^^^^^^^^^^^^^^\n  File \"/work/acceptance/scripts/check_padding.py\", line 62, in validate\n    assert result['norm']==ref['norm'] and result['clip']==ref['clip'],'joint coefficient'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: joint coefficient\n"
+    },
+    "skipped_weight": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "skipped_weight"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 171, in verify\n    for shard in (partial,empty,replica):check_range(shard,3)\n                                         ^^^^^^^^^^^^^^^^^^^^\n  File \"/work/acceptance/scripts/check_padding.py\", line 65, in validate\n    assert result['weight']==ref['weight'] and result['table']==ref['table'],'parameter mismatch'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: parameter mismatch\n"
+    },
+    "ignored_defer": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "ignored_defer"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 147, in verify\n    guards(gates,False)\n  File \"/work/acceptance/scripts/check_policy.py\", line 54, in guards\n    assert z['error'] and z['mode'] in z['error'] and 'Host joint graph' in z['error'],'policy diagnostic'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: policy diagnostic\n"
+    },
+    "seeded_write": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "seeded_write"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 148, in verify\n    guards(pos,True)\n  File \"/work/acceptance/scripts/check_policy.py\", line 56, in guards\n    assert s==z['after'],'rejection side effects'\n           ^^^^^^^^^^^^^\nAssertionError: rejection side effects\n"
+    },
+    "changed_switch": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "changed_switch"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 147, in verify\n    guards(gates,False)\n  File \"/work/acceptance/scripts/check_policy.py\", line 53, in guards\n    config(z)\n  File \"/work/acceptance/scripts/check_policy.py\", line 36, in config\n    assert c[SYNC]==(mode!=SYNC) and c[REPL]==(['proj.weight'] if mode==REPL else []) and c[OFFLOAD]==(mode==OFFLOAD),'policy rewritten'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: policy rewritten\n"
+    },
+    "offload_late": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "offload_late"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 147, in verify\n    guards(gates,False)\n  File \"/work/acceptance/scripts/check_policy.py\", line 63, in guards\n    assert z['phases']==[] and z['manager']=='NoneType' and not z['eager'],'late rejection'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: late rejection\n"
+    },
+    "missing_cast_free": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "missing_cast_free"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 147, in verify\n    guards(gates,False)\n  File \"/work/acceptance/scripts/check_policy.py\", line 45, in guards\n    assert [(z['mode'],z['dtype']) for z in direct]==[(m,d) for m in MODES for d in types],'policy coverage'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: policy coverage\n"
+    },
+    "micro_sync": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "micro_sync"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 149, in verify\n    controls(pos,1)\n  File \"/work/acceptance/scripts/check_policy.py\", line 115, in controls\n    assert z['batches'][1]['gradient']==d['pre']==[reduction(defer)]*n,'BF16 reduction timing'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: BF16 reduction timing\n"
+    },
+    "wrong_replica": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "wrong_replica"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 149, in verify\n    controls(pos,1)\n  File \"/work/acceptance/scripts/check_policy.py\", line 105, in controls\n    assert z['global_shape']==[4,4] and z['shard']==[n,4],'replication mismatch'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: replication mismatch\n"
+    },
+    "offloaded_grad": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "offloaded_grad"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 149, in verify\n    controls(pos,1)\n  File \"/work/acceptance/scripts/check_policy.py\", line 101, in controls\n    assert z['weight_device']==z['grad_device']==('cpu' if offload else 'npu:'+str(rank)),'offload residency'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: offload residency\n"
+    },
+    "ordinary_unobserved": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "ordinary_unobserved"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 149, in verify\n    controls(pos,1)\n  File \"/work/acceptance/scripts/check_policy.py\", line 80, in controls\n    assert tuple((z['mode'],z['meta'],z['eager']) for z in seq)==CONTROLS,'control coverage'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: control coverage\n"
+    },
+    "host_in_adamw": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "host_in_adamw"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 149, in verify\n    controls(pos,1)\n  File \"/work/acceptance/scripts/check_policy.py\", line 100, in controls\n    assert z['optimizer']==['AdamW','SparseAdam'] and z['host_excluded'] and z['dense_lr']==.0001,'Host optimizer ownership'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Host optimizer ownership\n"
+    },
+    "lost_joint_step": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "lost_joint_step"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 149, in verify\n    controls(pos,1)\n  File \"/work/acceptance/scripts/check_policy.py\", line 125, in controls\n    assert z[field]==cases[2][field],'eager mismatch'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: eager mismatch\n"
+    },
+    "native_mutation": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "native_mutation"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 150, in verify\n    native_compare(native,baseline,pos)\n  File \"/work/acceptance/scripts/check_policy.py\", line 165, in native_compare\n    assert rows==get(baseline,key) and [z['mode'] for z in rows]==['default',*MODES],'native baseline mismatch'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: native baseline mismatch\n"
+    },
+    "thawed_on_cpu": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "thawed_on_cpu"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 116, in verify\n    verify_freeze(proof,0)\n  File \"/work/acceptance/scripts/check_freeze.py\", line 59, in worker\n    assert [s['trainable'] for s in stages]==[not frozen]*2+[trainable]*2,'lost freeze'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: lost freeze\n"
+    },
+    "new_owner": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "new_owner"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 116, in verify\n    verify_freeze(proof,0)\n  File \"/work/acceptance/scripts/check_freeze.py\", line 60, in worker\n    assert len({s['identity']for s in stages})==len({s['table']for s in stages})==1,'owner identity'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: owner identity\n"
+    },
+    "missing_freeze_stage": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "missing_freeze_stage"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 116, in verify\n    verify_freeze(proof,0)\n  File \"/work/acceptance/scripts/check_freeze.py\", line 58, in worker\n    assert [s['phase']for s in stages]==['after_freeze','before_cpu','after_cpu','before_capture'],'missing phase'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: missing phase\n"
+    },
+    "stale_graph_step": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "stale_graph_step"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 116, in verify\n    verify_freeze(proof,0)\n  File \"/work/acceptance/scripts/check_freeze.py\", line 78, in worker\n    assert z['entries']==[graph['identity']]*idx,'graph reuse'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: graph reuse\n"
+    },
+    "frozen_backward": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "frozen_backward"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 116, in verify\n    verify_freeze(proof,0)\n  File \"/work/acceptance/scripts/check_freeze.py\", line 80, in worker\n    assert z['calls']==[1,int(trainable)] and z['chunks']==int(trainable),'sparse contribution'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: sparse contribution\n"
+    },
+    "frozen_install": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "frozen_install"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 116, in verify\n    verify_freeze(proof,0)\n  File \"/work/acceptance/scripts/check_freeze.py\", line 94, in worker\n    assert z['grad'][-1] is None and z['local']==z['clipped']==[[],[]],'frozen grad'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: frozen grad\n"
+    },
+    "frozen_moments": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "frozen_moments"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 116, in verify\n    verify_freeze(proof,0)\n  File \"/work/acceptance/scripts/check_freeze.py\", line 95, in worker\n    assert z['sparse_sq']==0 and not before['state'] and not a['state'],'frozen state'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: frozen state\n"
+    },
+    "frozen_mutation": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "frozen_mutation"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 116, in verify\n    verify_freeze(proof,0)\n  File \"/work/acceptance/scripts/check_freeze.py\", line 96, in worker\n    assert before['weight']==a['weight'] and not changed,'frozen rows'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: frozen rows\n"
+    },
+    "included_frozen_norm": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "included_frozen_norm"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 116, in verify\n    verify_freeze(proof,0)\n  File \"/work/acceptance/scripts/check_freeze.py\", line 91, in worker\n    assert z['norm']==ref['norm'] and z['clip']==ref['clip'] and z['norm']>1 and 0<z['clip']<1,'norm or clip'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: norm or clip\n"
+    },
+    "skipped_sparse_step": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "skipped_sparse_step"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 116, in verify\n    verify_freeze(proof,0)\n  File \"/work/acceptance/scripts/check_freeze.py\", line 99, in worker\n    assert all(any(x!=0 for x in row)for row in z['local'][1]) and changed==hits,'row update'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: row update\n"
+    },
+    "missing_dense_step": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "missing_dense_step"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 116, in verify\n    verify_freeze(proof,0)\n  File \"/work/acceptance/scripts/check_freeze.py\", line 88, in worker\n    assert a['dense']['engram.wkv.weight']!=before['dense']['engram.wkv.weight'],'dense update'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: dense update\n"
+    },
+    "stale_row_value": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "stale_row_value"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 116, in verify\n    verify_freeze(proof,0)\n  File \"/work/acceptance/scripts/check_freeze.py\", line 79, in worker\n    hits=check_lookup(z,env['assets'])\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/acceptance/scripts/check_freeze.py\", line 37, in check_lookup\n    assert u['output']==expected and u['dtype']=='torch.bfloat16','lookup precision'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: lookup precision\n"
+    },
+    "triple_frozen": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "triple_frozen"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 88, in verify\n    capacity_checks(cfg,fault)\n  File \"/work/acceptance/scripts/preflight.py\", line 73, in capacity_checks\n    verify_capacity(data,src)\n  File \"/work/acceptance/scripts/check_capacity.py\", line 98, in validate\n    row=compute(z,name,[16,2],trainable,state_step,src,prior)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/acceptance/scripts/check_capacity.py\", line 58, in compute\n    if not prior:assert expected==value,'capacity mismatch'\n                        ^^^^^^^^^^^^^^^\nAssertionError: capacity mismatch\n"
+    },
+    "drop_retained": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "drop_retained"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 88, in verify\n    capacity_checks(cfg,fault)\n  File \"/work/acceptance/scripts/preflight.py\", line 73, in capacity_checks\n    verify_capacity(data,src)\n  File \"/work/acceptance/scripts/check_capacity.py\", line 98, in validate\n    row=compute(z,name,[16,2],trainable,state_step,src,prior)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/acceptance/scripts/check_capacity.py\", line 58, in compute\n    if not prior:assert expected==value,'capacity mismatch'\n                        ^^^^^^^^^^^^^^^\nAssertionError: capacity mismatch\n"
+    },
+    "dropped_second": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "dropped_second"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 88, in verify\n    capacity_checks(cfg,fault)\n  File \"/work/acceptance/scripts/preflight.py\", line 73, in capacity_checks\n    verify_capacity(data,src)\n  File \"/work/acceptance/scripts/check_capacity.py\", line 98, in validate\n    row=compute(z,name,[16,2],trainable,state_step,src,prior)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/acceptance/scripts/check_capacity.py\", line 47, in compute\n    assert set(z['moments'])==(MOMENTS if state_step else set()),'moment coverage'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: moment coverage\n"
+    },
+    "log_created_state": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "log_created_state"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 88, in verify\n    capacity_checks(cfg,fault)\n  File \"/work/acceptance/scripts/preflight.py\", line 73, in capacity_checks\n    verify_capacity(data,src)\n  File \"/work/acceptance/scripts/check_capacity.py\", line 98, in validate\n    row=compute(z,name,[16,2],trainable,state_step,src,prior)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/acceptance/scripts/check_capacity.py\", line 44, in compute\n    assert z['state_present']==(state_step is not None),'unexpected state entry'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: unexpected state entry\n"
+    },
+    "reserved_placeholders": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "reserved_placeholders"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 88, in verify\n    capacity_checks(cfg,fault)\n  File \"/work/acceptance/scripts/preflight.py\", line 73, in capacity_checks\n    verify_capacity(data,src)\n  File \"/work/acceptance/scripts/check_capacity.py\", line 93, in validate\n    assert a['read_ops']==['profiler._record_function_exit._RecordFunction'] and not a['read_outputs'],'tensor work in statistics'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: tensor work in statistics\n"
+    },
+    "changed_at_read": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "changed_at_read"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 88, in verify\n    capacity_checks(cfg,fault)\n  File \"/work/acceptance/scripts/preflight.py\", line 73, in capacity_checks\n    verify_capacity(data,src)\n  File \"/work/acceptance/scripts/check_capacity.py\", line 100, in validate\n    assert a['after'][name]['storage']==at_return=={k:z[k]for k in at_return},'statistics side effect'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: statistics side effect\n"
+    },
+    "frozen_adam_step": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "frozen_adam_step"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 88, in verify\n    capacity_checks(cfg,fault)\n  File \"/work/acceptance/scripts/preflight.py\", line 73, in capacity_checks\n    verify_capacity(data,src)\n  File \"/work/acceptance/scripts/check_capacity.py\", line 98, in validate\n    row=compute(z,name,[16,2],trainable,state_step,src,prior)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/acceptance/scripts/check_capacity.py\", line 45, in compute\n    assert z['state_step']==state_step,'state advanced'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: state advanced\n"
+    },
+    "frozen_adam_value": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "frozen_adam_value"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 88, in verify\n    capacity_checks(cfg,fault)\n  File \"/work/acceptance/scripts/preflight.py\", line 73, in capacity_checks\n    verify_capacity(data,src)\n  File \"/work/acceptance/scripts/check_capacity.py\", line 119, in validate\n    assert before['moments']==after['moments'] and before['storage']==after['storage'],'frozen state modified'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: frozen state modified\n"
+    },
+    "wrong_storage": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "wrong_storage"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 88, in verify\n    capacity_checks(cfg,fault)\n  File \"/work/acceptance/scripts/preflight.py\", line 73, in capacity_checks\n    verify_capacity(data,src)\n  File \"/work/acceptance/scripts/check_capacity.py\", line 98, in validate\n    row=compute(z,name,[16,2],trainable,state_step,src,prior)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/acceptance/scripts/check_capacity.py\", line 54, in compute\n    assert t['elements']*t['itemsize']==t['storage_bytes'],'storage bytes'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: storage bytes\n"
+    },
+    "missing_table_log": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "missing_table_log"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 88, in verify\n    capacity_checks(cfg,fault)\n  File \"/work/acceptance/scripts/preflight.py\", line 73, in capacity_checks\n    verify_capacity(data,src)\n  File \"/work/acceptance/scripts/check_capacity.py\", line 94, in validate\n    assert [x['table']for x in a['entries']]==TABLES and len(a['at_return'])==2,'table coverage'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: table coverage\n"
+    },
+    "missing_network_log": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "missing_network_log"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 88, in verify\n    capacity_checks(cfg,fault)\n  File \"/work/acceptance/scripts/preflight.py\", line 84, in capacity_checks\n    full_rank(trace,role,0,src,read(root/'prior-capacity.json')[role]['workers'][0])\n  File \"/work/acceptance/scripts/check_capacity.py\", line 212, in full_rank\n    assert len(records)==n and [a['step']for a in records]==list(range(1,n+1)),'missing capacity sample'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: missing capacity sample\n"
+    },
+    "wrong_network_log": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "wrong_network_log"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 88, in verify\n    capacity_checks(cfg,fault)\n  File \"/work/acceptance/scripts/preflight.py\", line 84, in capacity_checks\n    full_rank(trace,role,0,src,read(root/'prior-capacity.json')[role]['workers'][0])\n  File \"/work/acceptance/scripts/check_capacity.py\", line 222, in full_rank\n    item=compute(z,TARGET,shape,not frozen,None if frozen else i,observation_source(manifest))\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/acceptance/scripts/check_capacity.py\", line 58, in compute\n    if not prior:assert expected==value,'capacity mismatch'\n                        ^^^^^^^^^^^^^^^\nAssertionError: capacity mismatch\n"
+    },
+    "bad_log_position": {
+      "command": [
+        "/opt/python/3.12/bin/python",
+        "acceptance/scripts/recheck.py",
+        "--challenge",
+        "bad_log_position"
+      ],
+      "exit": 1,
+      "stderr": "Traceback (most recent call last):\n  File \"/work/acceptance/scripts/recheck.py\", line 27, in <module>\n    verify(sys.argv[2])\n  File \"/work/acceptance/scripts/preflight.py\", line 88, in verify\n    capacity_checks(cfg,fault)\n  File \"/work/acceptance/scripts/preflight.py\", line 84, in capacity_checks\n    full_rank(trace,role,0,src,read(root/'prior-capacity.json')[role]['workers'][0])\n  File \"/work/acceptance/scripts/check_capacity.py\", line 225, in full_rank\n    assert order[id(one(d,event,i))]<order[id(z)]<order[id(one(d,end,i))],'wrong capacity timing'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: wrong capacity timing\n"
+    }
+  }
+}

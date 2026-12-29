@@ -1,0 +1,127 @@
+{
+  "round": 7,
+  "objective": "# DeepSeek V4.1 Host Engram 整图混精训练需求\n\n## 1. 需求背景与目标\n\n显存不足限制了 DeepSeek V4.1 的整图训练。以 Flash 模型为例，即使只保留前 4 层，仍包含一张原始规模的 Engram 表，共 384,006,168 行，每行 256 个元素。缩短序列能减少激活显存，但不会减少这张表的行数。\n\n在每卡 32 GiB 的八卡环境中，即使能将 BF16 表权重及其稠密梯度均匀切到 8 张卡上，两者同时驻留时，每卡仍需 45.78 GiB。\n\n设备侧张量容量估算：\n\n| 设备侧张量 | 整表容量 | 理想八等分后每卡 |\n|---|---:|---:|\n| BF16 权重 | 183.11 GiB | 22.89 GiB |\n| BF16 权重和同形状的 BF16 梯度 | 366.22 GiB | 45.78 GiB |\n\n以上按元素数量和数据类型估算，未计入优化器状态、模型其他参数、激活和通信缓冲。实际占用取决于分片方式与梯度表示。\n\n每个微批通常只访问表中的少量行。Host Engram 将整表保留在 CPU，按需传输命中行。前向对行号去重，将命中行转换为 BF16 后传到 NPU。反向只回传命中行的梯度，在 CPU 上以 FP32 累积。这样，查表所需的设备内存主要取决于当批请求量和命中行数。原表以 FP32 存储时，单份权重仍需约 366.22 GiB 主机内存。\n\n当前阻塞：\n\n为单独验证 Host 模式的整图训练流程，复现用例将表缩小到 100,776 行。在相同八卡配置下，eager 完成了 20 步，联合图在首步前就因混精策略校验失败退出。缩桶用例未发生显存溢出，当前阻塞发生在模型装配阶段。\n\n需求目标：\n\n在 HyperParallel 的 TextTrainer 中开启 GraphCompiler 联合图后，保留 Host 表、混精策略和并行配置。训练期间整表保持在 CPU，NPU 上不出现整表权重或整表稠密梯度。每一步的查表结果、稀疏梯度、全局梯度范数和参数更新与 eager 一致。\n\n## 2. 如何复现\n\n使用 DeepSeek V4.1 纯文本训练，对比以下两次运行。除编译开关和输出目录外，其余配置相同。\n\n### 模型与数据\n\n- 模型层数：4 层\n- 路由专家数：8\n- hidden size：5120\n- 序列长度：4096\n- 在线文本分词与 packing\n\n### Host 表\n\n- 保留 Engram 模块。\n- 使用缩桶资产 engram-b4096.json。\n- 模型配置及 plan_overrides 中的 Engram 模块均指定 engram_storage_backend: host。\n\n### 八卡并行配置\n\n- FSDP：4\n- TP：2\n- SP：开启\n- EP：2\n- EDP 分片：4\n- VP：1\n- PP：1\n- CP：1\n\n### 精度配置\n\n- model_init_dtype=bfloat16\n- fsdp_config.mix_precision.param_dtype=bfloat16\n- fsdp_config.mix_precision.reduce_dtype=bfloat16\n- fsdp_config.mix_precision.cast_forward_inputs=false\n- mixed_precision.enabled=false\n- 优化器 fp32_main_params=false\n- Host 表独立保持 CPU FP32\n\n### 训练配置\n\n- 优化器：AdamW\n- 学习率：0.0001\n- 梯度裁剪阈值：1.0\n- 全量激活重计算\n- 全局 batch：4\n- 微批：1\n- 确定性训练\n- 随机种子：42\n- 训练步数：20\n\n### 对比路径\n\neager：\n\n- compile.enabled=false\n- compile.use_joint_graph=false\n- 原复现结果为完成 20 步。\n\nGraphCompiler 联合图：\n\n- compile.enabled=true\n- compile.use_joint_graph=true\n- 原复现结果为在 _validate_external_state_build() 退出，尚未执行首步前向。\n\n原始错误信息：\n\nValueError: External Host state requires BF16 forward and bfloat16 reduction policy\n\n本例的 BF16 策略来自 fsdp_config.mix_precision。两组配置中顶层 mixed_precision.enabled 都为 false，仅凭这个顶层开关无法判断 FSDP 混精策略是否生效。\n\n以上为需求提出时的复现现象。请基于当前最新开发基线实际验证，以实测结果为准。\n\n## 3. 验收标准\n\n### 3.1 显存占用\n\n- 核对首次捕图和后续训练步的张量驻留位置。\n- 记录各卡峰值显存。\n- 固定输入和命中行数，增大哈希桶数后，NPU 上不得出现随整表行数增长的权重副本或稠密梯度。\n- 核对实际传输的行数和字节数。\n\n### 3.2 整网可用\n\n- 按第 2 节配置，eager 和 GraphCompiler 联合图均在真实八卡 NPU 环境完成 20 步。\n- 保留 Host 表和原有混精、并行、裁剪设置。\n- 另做关闭重计算的对照。\n\n### 3.3 动静精度一致\n\n- 采用同一份 eager 初始权重和逐步相同的输入。\n- 核对 8 卡 × 20 步的 loss 与全局梯度范数，要求逐值一致。\n- 检查裁剪前后梯度。\n- 检查命中行 ID。\n- 检查行梯度及更新后有效参数。\n- 确认非零梯度对应的表行确实更新。\n\n### 3.4 动态图无回归\n\n- 改动前后的 eager 使用相同初值和输入。\n- loss、全局梯度范数、梯度与更新后参数零误差。\n- 原有设备侧 Engram 训练行为保持不变。\n\n### 3.5 异常与统计正确\n\n- 覆盖连续微批。\n- 覆盖跨卡越界。\n- 覆盖 VP 分片边界。\n- 对照实际查表和搬运次数核验统计。\n- 确保重计算不重复累积梯度。\n\n## 4. 需求范围\n\n本需求聚焦 TextTrainer 的前反向联合图，VP=1、PP=1。\n\n独立词表并行、流水线并行、Host 稀疏优化器断点恢复和其他终端编译后端不在本次验收范围内。",
+  "delivery": "inbox/delivery/",
+  "accepted_findings": [
+    {
+      "round": 1,
+      "id": "R1-01",
+      "location": "hyper_parallel/compile/tracer/graph_tracer.py:568-573,773,794-800",
+      "issue": "P1 联合图复用时未校验 Host 表的 requires_grad。捕图后冻结表仍会写入稀疏梯度并参与裁剪和更新，反向切换则会静默丢失行梯度。",
+      "evidence": "CPU 亲自复现。用可训练表捕图后将同一参数设为 requires_grad=False，输入 [3,3,4] 仍产生一次反向写入，行梯度为 [[2,2],[1,1]]，重新捕获冻结状态则为零次。反向切换时旧图写入零次，新图写入一次。捕图依据外部参数的 requires_grad 决定反向节点，重放校验却只比较 model_state 内的稠密参数。HostEngramState.check_identities 也未检查该属性。现有 test_swapped_trainable_parameters 只覆盖稠密参数。",
+      "suggestion": "独立保存捕图时外部参数的可训练名称集合，在执行任何图节点前校验，变化时拒绝重放并要求重新编译。增加冻结和解冻两个方向的回归测试，断言失败时查表计数、待累积行及稠密梯度均未改变，同时保留正常权重原地更新后的图复用。"
+    },
+    {
+      "round": 1,
+      "id": "R1-02",
+      "location": "hyper_parallel/compile/compiler.py:399-406,554-557；hyper_parallel/trainer/base.py:768-801,1480-1485",
+      "issue": "P1 新放行的 Host 联合图配合 Muon 和矩阵分片时，外部优化器分支跳过最终参数布局绑定，Muon 会将分片当作完整矩阵独立执行 Newton–Schulz，导致稠密参数更新错误。指定的 AdamW 主配置不触发此问题。",
+      "evidence": "CPU 模拟 FSDP4、TP2、EP2 分片并调用实际 BaseTrainer._build_optimizer 和编译流程，观察到投影矩阵的逻辑形状为 (12,4)，本地形状为 (2,4)，但 _optimizer_needs_layouts=False、parameter_views=None，该参数仍在 Muon 的无通信集合中。普通联合图分支会延迟绑定。sharding_category.py:303-305 将普通参数归入无通信集合，muon.py:897-930 对其执行本地矩阵更新。另用项目 Newton–Schulz 实现计算同一 BF16 矩阵，整矩阵和分两片计算的首元素分别约为 0.1934 和 0.4453。未运行真实多卡优化器步骤。",
+      "suggestion": "让 Host 协调器中的稠密优化器复用普通联合图的延迟绑定流程，使用 optimizer_parameter_layouts 构造有效分片视图，并在绑定后安装 swap。若本次只支持 AdamW，应在编译修改模型前明确拒绝需要矩阵布局的优化器。增加两分片 Muon 用例，对照完整矩阵更新并确认 Host 参数仍排除在稠密优化器之外。"
+    },
+    {
+      "round": 1,
+      "id": "R1-03",
+      "location": "hyper_parallel/compile/compiler.py:554-557；hyper_parallel/components/modules/engram/host_state.py:284-293,354-359,380-401",
+      "issue": "P2 配置 host 后端但没有实际 Engram 层时，编译器跳过布局绑定，Trainer 仍使用外部状态的联合裁剪逻辑。形状相同的不同稠密分片会被当作副本，导致全局范数偏小和裁剪错误。",
+      "evidence": "CPU 模拟两卡 FSDP 并使用实际空 HostEngramState 复现。全局形状 (2,1)、本地形状 (1,1) 的权重在编译器中具有正确布局，但外部状态的 _graph_layouts 为 None。调用项目的覆盖范围与代表卡选择函数，仅选中 rank 0，传入编译器布局时则选中两卡。两片梯度分别为 3、4 时对应范数为 3 和 5。配置构建允许 v41_engram_layer_ids=[]，BaseTrainer.clip_grad_norm 只判断外部状态是否存在。现有空状态测试未检查分片范数。",
+      "suggestion": "对提供 bind_joint_layouts 的状态执行布局绑定，即使其 parameters 为空，或在 PP1 且没有任何 Host 表时统一走普通稠密路径。增加空表、两分片、梯度分别为 3 和 4 的测试，检查全局范数为 5 及实际裁剪系数。"
+    },
+    {
+      "round": 1,
+      "id": "R1-04",
+      "location": "hyper_parallel/components/modules/engram/host_graph.py:45-50,76-79；hyper_parallel/compile/passes/pipeline.py:94-95,197",
+      "issue": "P2 前向查表算子没有声明副作用。查表结果未参与最终输出时，死代码消除会删除整个查表，连带跳过逻辑行越界检查、跨卡错误协商和查表统计。",
+      "evidence": "CPU 亲自复现。在调用 embed(ids) 后仅返回独立稠密参数求和，逻辑行数 16、物理行数 17，输入包含行 16 时 eager 抛出 IndexError，联合图正常返回 2。另模拟其他卡上报越界，eager 调用一次校验归约并抛错，联合图调用零次且正常返回。查表结果实际参与损失时两条路径均抛错。当前仅反向算子注册了 has_side_effect。",
+      "suggestion": "将前向查表的校验与统计副作用纳入 FX 保留机制，例如为 lookup 注册副作用，或拆出必须执行的校验节点。增加查表输出未使用的有效输入、本地越界和模拟远端越界测试，并核对重计算时的查表次数。"
+    },
+    {
+      "round": 1,
+      "id": "R1-05",
+      "location": "hyper_parallel/compile/compiler.py:552-568,702-729",
+      "issue": "P2 编译器在绑定 Host 布局前已发布 _joint_graph，布局生成或绑定异常没有进入现有的初始化失败保护。调用方捕获异常后再次执行，会运行尚未完成副本梯度初始化及后置钩子的图。",
+      "evidence": "CPU 亲自复现。令 bind_joint_layouts 抛出 RuntimeError，首次调用失败后 is_compiled=True 且 _post_compile_error=None，再次调用返回损失 43，查表和反向写入各一次，已登记的后置钩子从未执行。使用缺少有效分片网格的 MeshContext 触发布局生成异常也得到相同结果。现有 test_failed_restore_hook_prevents_first_and_subsequent_graph_execution 仅覆盖已进入受保护钩子列表的异常。",
+      "suggestion": "将布局计算与绑定作为首个受保护的编译后初始化操作，统一记录失败状态并阻止后续执行。增加布局生成及绑定异常注入用例，断言后续 forward_backward 和新增钩子均拒绝执行，且没有查表或梯度写入。"
+    },
+    {
+      "round": 1,
+      "id": "R1-06",
+      "location": "hyper_parallel/compile/compiler.py:271-285,554-557；hyper_parallel/components/modules/engram/host_state.py:113-117,287-290；hyper_parallel/core/utils/clip_grad.py:134-137",
+      "issue": "P2 编译器支持在同名稠密 Parameter 被替换后刷新布局，但 Host 状态只在首次编译时保存布局字典。编译后、首次裁剪前替换同形状参数，会使联合范数计算查找旧字典并抛出 KeyError。",
+      "evidence": "CPU 单卡网格亲自复现。编译后以相同名称和形状替换 scale，再基于当前参数构造 AdamW。编译器布局已包含新参数，Host 布局仍只含旧参数。联合图前反向成功返回损失 43，prepare_optimizer_step 随后抛出 KeyError。对照组在编译前替换参数，范数约为 30.6431。项目 test_parameter_layouts_are_lazy_and_refresh_replaced_parameters 明确覆盖编译器刷新行为，但未检查 Host 消费方。",
+      "suggestion": "在联合图重放或裁剪前依据当前参数签名刷新外部布局，布局变化时一并清除 norm_shard_plan。若已有优化器绑定使替换不安全，应在产生梯度前明确拒绝。增加编译后、优化器构造前替换同名参数的回归用例，对照新建编译器的范数与裁剪结果。"
+    },
+    {
+      "round": 1,
+      "id": "R1-07",
+      "location": "hyper_parallel/components/modules/engram/host_graph.py:63-68；hyper_parallel/components/modules/engram/parallel_engram.py:148-161；hyper_parallel/components/modules/engram/host_engram_table.py:182-185；hyper_parallel/components/modules/engram/host_optimizer.py:64-73",
+      "issue": "P2 新增 device_to_host_bytes 只统计梯度载荷，未记录设备端行 ID 到 CPU 的传输。联合图反向会额外回传一次去重 ID，当前统计无法反映这一实际搬运差异。",
+      "evidence": "源码证明，未实测 NPU 总线流量。前向 local_ids.to('cpu') 搬运 int64 行号，联合图反向又执行 unique.cpu()，eager 反向复用已保存的 CPU 行号。record_backward 仅累计行梯度元素数乘计算类型字节数，日志没有独立行号字节字段。以 2 个唯一行、宽度 2 的 BF16 查表为例，不计控制标量，联合图一次前反向包含 16 字节前向行号、16 字节反向行号和 8 字节梯度，现有字段只反映 8 字节。CPU 用例确认该字段为 8，项目测试未核对行号搬运。",
+      "suggestion": "分别记录前向行号、反向行号、权重和梯度的搬运次数与字节数，明确区分方向总量和梯度载荷，并随 clear_step 清零。增加重复 ID、连续微批及重计算开关的测试，按真实拷贝调用核对各项统计，验证 eager 反向没有重复行号传输。"
+    },
+    {
+      "round": 2,
+      "id": "R2-01",
+      "location": "hyper_parallel/components/modules/engram/host_state.py:119-123,236-245；hyper_parallel/trainer/base.py:768-790；hyper_parallel/core/optimizer/sinkhorn.py:102-109,171-185",
+      "issue": "P1 Host 联合图仅拒绝 Muon。使用 Sinkhorn 构建器且实际叶优化器只有 Sinkhorn 和 AdamW 时，分片矩阵会被当作完整矩阵独立归一化，静默产生错误更新。指定的 AdamW 主配置不触发此问题。",
+      "evidence": "CPU 亲自复现。构造 Host 表、scale 和 lm_head，调用实际 BaseTrainer._build_optimizer 并模拟两卡 FSDP 编译。优化器叶为 adamw、sinkhorn、engram_sparse，图成功编译。lm_head 的逻辑形状为 (4,2)，实际优化器参数为普通 (2,2) 分片，Sinkhorn._norm_groups 返回两个空组。使用项目 Sinkhorn._update_parameter 对同一 BF16 梯度矩阵 [[1,1],[1,0],[2,1],[3,4]] 做受控计算，学习率和 correction 均设为 1，完整矩阵首元素更新约为 -0.7188，分片独立更新约为 -0.4082。构建器允许通过 param_patterns 将其他矩阵路由到 AdamW，因此没有 Muon 叶的组合可达。未执行真实多卡训练。",
+      "suggestion": "将需要全局矩阵布局的 Sinkhorn 纳入 Host 联合图兼容性检查，在缺少有效布局支持时明确拒绝，或为其绑定带全局形状、有效行数和分片通信组的优化器视图。增加仅含 Sinkhorn、AdamW 和 Host SparseAdam 的两分片回归用例，覆盖两种构造顺序，并对照完整矩阵更新。"
+    },
+    {
+      "round": 2,
+      "id": "R2-02",
+      "location": "hyper_parallel/compile/tracer/graph_tracer.py:714-729,861-865,889-891；hyper_parallel/components/modules/engram/host_graph.py:45-55",
+      "issue": "P2 公开的 trace_model_graph 入口绕过 Host 联合图精度校验。VP1 表配置为 FP32 查表时，真实查表返回 FP32，捕图使用固定 BF16 的假实现，导致反向图静默降低行梯度精度。",
+      "evidence": "CPU 亲自复现。通过 hyper_parallel.compile.tracer 导出的 trace_model_graph 捕获 FP32 Host 表，再调用 run_traced_graph，输入 [3,3,4]，使用 FP32 scale 和 1.001 的损失系数。eager 行梯度为 [[2.0040,2.0060],[1.0020,1.0030]]，联合图为 [[2,2],[1,1]]。生成的 FX 图在 host_engram_backward 前插入了 BF16 转换。同一模型通过 GraphCompiler.compile 会被明确拒绝，基线直接追踪也无法成功。现有精度测试没有覆盖此公开入口。",
+      "suggestion": "提取不依赖编译器调度配置的 Host 表绑定校验，在进入追踪和重放上下文时统一检查查表 dtype、VP 及必要元数据，或让假实现准确表达受支持的实际 dtype。增加直接调用公开追踪入口的 FP32 负例和 BF16 正例，确认拒绝发生在任何查表或梯度写入之前。"
+    },
+    {
+      "round": 2,
+      "id": "R2-03",
+      "location": "hyper_parallel/compile/tracer/graph_tracer.py:255-260,683-685,853-865,881",
+      "issue": "P2 将外部表从 FX 状态中排除时也移除了输入与 Host 参数之间的存储别名检查。捕图或重放传入 Host 权重的视图，图内对输入的原地操作可以绕过稀疏优化器直接改写表行。",
+      "evidence": "CPU 亲自复现。使用独立输入捕图，随后将 embed.weight.detach()[3] 作为同形状输入重放，在查表前执行输入 add_(1)，表第 3 行从 [6,7] 变为 [7,8]，损失为 354，独立副本对照损失为 324。首次捕图直接传入该视图也被接受。基线的公开追踪入口会拒绝这一 Host 存储别名，候选仍拒绝普通稠密参数的别名。现有 test_model_state_aliases 只验证普通参数和缓冲区。",
+      "suggestion": "在捕图和重放的 _reject_state_aliases 检查中同时纳入 external.parameters，继续将这些参数排除在 FX 输入和稠密梯度之外。增加直接传入 Host 参数及其 detach 切片的回归测试，验证捕图和重放均在执行前拒绝，表内容、统计及待累积梯度保持不变。"
+    },
+    {
+      "round": 3,
+      "id": "R3-01",
+      "location": "hyper_parallel/components/modules/engram/host_graph.py:94-102",
+      "issue": "P2 联合图直接保存调用方的行号张量。当同一前向中两次查表使用预分配行号缓冲区的不同切片，并在首次查表后填充第二个切片时，即使两个切片完全不重叠，联合图仍因共享版本计数器而捕图失败。相同的 eager 调用可以正常完成。",
+      "evidence": "CPU 亲自复现。创建形状为 (2,3) 的局部行号缓冲区，先写入并查询第一行 [3,3,4]，再写入并查询第二行 [4,4,5]，两次结果分别赋予系数 1 和 3。基线和候选 eager 均返回损失 208，稀疏行 3、4、5 的梯度分别为 [2,2]、[7,7]、[3,3]。候选联合图在 host_graph.py 第 101 行读取 ctx.saved_tensors 时报告版本 2 与预期版本 1 不符，int32 和 int64 均可复现。eager 保存去重后的独立行号，联合图保存原始视图。在隔离进程中将保存对象改为 ids.clone() 后，联合图与 eager 的损失、稠密梯度及稀疏梯度完全一致。现有连续微批测试未覆盖同一次前向中共享行号缓冲区的情况。",
+      "suggestion": "在 _JointRows.forward 中保存本次请求独立的行号快照，或保存等价且不受后续写入影响的请求映射，保持内存开销与请求量成正比。增加两次查表使用同一缓冲区不重叠切片的回归测试，覆盖 int32、int64，断言捕图成功、两次反向贡献各写入一次，合并后的行号及梯度与 eager 逐值一致。"
+    },
+    {
+      "round": 4,
+      "id": "R4-01",
+      "location": "hyper_parallel/compile/compiler.py:281-286,1281-1285；hyper_parallel/components/modules/engram/host_state.py:319-325,354-364；hyper_parallel/core/utils/clip_grad.py:224-227",
+      "issue": "P2 当稠密参数的第 0 维不能被 FSDP 分片度整除时，Host 联合图按包含补齐行的物理梯度计算范数。eager 只归约有效行。额外的零行可能改变 FP32 求和顺序，导致全局范数、裁剪后的稀疏梯度和 Host 参数更新无法逐值一致。",
+      "evidence": "CPU 确定性环境亲自复现，模拟 FSDP4、TP2 的分片布局及集合通信元数据，调用实际 HSDPParamV2.apply_reduced_grad、GraphCompiler._accumulate_grads、HostEngramState.prepare_optimizer_step 和优化器 step。使用逻辑形状 (15,8) 的 BF16 投影矩阵，末分片有效形状为 (3,8)，物理形状为 (4,8)。有效梯度首元素为 4，其余为 1/1024，补齐行及其他分片贡献为零，归一化后的 Host 行梯度为 [3/1024,3/1024]，裁剪阈值为 1。基线和候选 eager 范数均为 4.000004291534424，联合图为 4.000004768371582。裁剪后的行梯度首元素分别为 0.0007324209436774254 和 0.0007324208272621036，零初值表行经 SparseAdam 更新后分别为 -0.000999568379484117 和 -0.0009995682630687952。源码中 eager 在 hsdp_param.py:522-526 截除补齐行，联合图已有有效形状信息，但 Host 范数计算直接使用完整物理梯度。改用 16 行矩阵或在对照实验中仅归约有效行，差异消失。现有项目测试未覆盖该非整除分片的逐值对照。未验证目标 NPU 上是否发生相同舍入差异。",
+      "suggestion": "在绑定 Host 联合图布局时同时传递每个稠密参数的有效本地形状，复用 compiler.py:326-334 的有效行数计算。范数归约前按有效范围截取梯度，保留原始物理梯度引用用于原地裁剪，并随布局刷新同步失效。增加上述 (15,8) 与 (16,8) 的分片对照测试，检查范数、裁剪系数、稀疏梯度和更新后表行逐值相等，同时覆盖有效行数为零的尾部分片。"
+    },
+    {
+      "round": 5,
+      "id": "R5-01",
+      "location": "hyper_parallel/compile/mixed_precision.py:54-68；hyper_parallel/compile/compiler.py:446-457；hyper_parallel/models/_transformers/model_builder.py:649-659",
+      "issue": "P2 Host 联合图中，稠密参数均为 BF16 时，requires_grad_sync=false 或非空 replicate_params 会绕过已有的兼容性检查。连续微批仍逐次归约，可能改变全局范数、裁剪和参数更新。显式要求复制的参数也可能被实际分片。",
+      "evidence": "CPU 亲自复现，集合通信使用两卡模拟。外部 FP32 表被正确排除后，BF16 稠密参数的计算和归约转换均为 None，编译器在检查同步及复制配置前提前返回。使用零初值 (2,1) 投影矩阵和 Host 表，两次微批的两卡输入分别为 (512,-512) 和 (1,1)。关闭逐微批同步时，调用项目 HSDPParamV2 累积及归约逻辑得到 eager 梯度 0，实际联合图两次执行 ReduceScatter 后得到梯度 1。归一化除数为 4、裁剪阈值为 1 时，范数分别为 1.5811388492584229 和 1.620185136795044，AdamW 更新后权重分别为 0 和 -0.00010013580322265625，SparseAdam 一阶矩也不同。恢复默认同步后结果逐值一致。另设 replicate_params=['proj.weight']，eager 解析为 DDPMeshInfo，联合图仍将该矩阵切成 (1,1)。存在需要转换的稠密 FP32 参数时，两种设置均会被现有检查拒绝。现有初始化分片测试只检查是否跳过预分片，未覆盖最终编译和更新。",
+      "suggestion": "在 Host 联合图分片前统一检查同步和显式复制配置，使校验独立于是否需要 dtype 转换。尚未实现对应调度时明确拒绝这些组合。增加全 BF16 稠密参数加 FP32 Host 表的两卡模拟回归，分别覆盖延迟同步、显式复制和默认配置，检查拒绝时没有修改参数，并以两次抵消微批核对支持路径的范数及最终更新。"
+    },
+    {
+      "round": 5,
+      "id": "R5-02",
+      "location": "hyper_parallel/models/_transformers/model_builder.py:133-136,649-659,897-910；hyper_parallel/compile/graph_shard_init.py:71-80；hyper_parallel/compile/compiler.py:2260-2266",
+      "issue": "P2 新放行的 Host 联合图接受 fsdp_config.enable_offload=true，但未执行稠密权重和梯度的 CPU 卸载。依赖该设置控制显存的配置会额外保留设备侧稠密分片，可能导致显存不足。Host 表自身仍保持在 CPU。",
+      "evidence": "源码证明并通过 CPU 编译模拟核对。基线的 Host 联合图装配会拒绝该组合，候选校验仅核对精度。图模式跳过 eager 的 FSDP2Manager 包装，而 eager 的 fsdp_adapter.py:352-355 会在开关开启时选择 CPUOffloadPolicy。候选图模式将稠密参数物化到目标设备，随后用 empty_like(param) 分配梯度，未消费卸载策略。模拟 FSDP4、TP2、SP、EP2、EDP4 和全量重计算，分别开启及关闭预分片，切换 enable_offload 后编译均成功，参数布局及完整 FX 代码保持相同。未实测 NPU 显存增量。项目设计文档也将参数及梯度卸载列为联合图尚未集成的能力。",
+      "suggestion": "在 Host 联合图装配阶段明确拒绝 enable_offload=true，直到能够实现与 eager 一致的稠密权重及梯度卸载。增加带 Host 表的配置回归，覆盖预分片和普通初始化两条路径，断言不支持的配置在设备物化前失败，同时保留默认关闭卸载时的正常捕图。"
+    },
+    {
+      "round": 6,
+      "id": "R6-01",
+      "location": "hyper_parallel/models/_transformers/model_builder.py:567-583,688-697,887-888；hyper_parallel/components/modules/engram/host_source.py:48-52",
+      "issue": "P2 新放行的 Host 联合图构造路径会丢失 freeze_config 对 Engram 表的冻结设置。表在物化后重新变为可训练参数，非零行梯度参与联合裁剪，SparseAdam 随后更新本应冻结的权重。",
+      "evidence": "CPU 亲自复现。用项目微型 DeepSeek V4.1 配置和实际 Engram 模块，设置 freeze_config='model.layers.0.engram.embed'，分别通过直接构造后调用 apply_model_infrastructure 和 HyperAutoModelForCausalLM.from_config 构造模型。两条路径在 allocate_owner_rows 前均为 requires_grad=False，分配 CPU 权重后均变为 True。使用实际 GraphCompiler 执行词嵌入和 Engram 融合子路径，输入 [[1,2,3,4]]，两者均产生一次反向写入，SparseAdam 更新了行 0、1、3、6、10、11。隔离对照中保留物化前的冻结标记后，反向写入和更新行均为零，直接构造路径的范数由约 4.2672 变为 4.2665。根因是 swap_tensors 接收的 nn.Parameter(rows.contiguous()) 默认启用梯度。该分配函数在基线已有相同行为，基线会拒绝上述两种 Host 联合图构造，本次放行后使问题进入实际更新路径。现有冻结测试只检查冻结操作本身或捕图后的状态变化，未覆盖物化期间的状态保持。",
+      "suggestion": "在 allocate_owner_rows 交换张量前保存原参数的 requires_grad，构造新 Parameter 时显式传入该值，与 materialize_for_recovery 的处理保持一致。增加完整 meta 构造和仅延迟分配 Host 表两种回归用例，分别覆盖冻结及可训练配置，检查物化后标记、稀疏梯度、联合范数、SparseAdam 状态和更新后的有效表行。"
+    }
+  ]
+}
