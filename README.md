@@ -4,6 +4,18 @@
 
 [安装](#安装) · [运行第一个任务](#运行第一个任务) · [配置模型](#配置模型) · [状态与恢复](#状态与恢复) · [Ascend 八卡训练](#ascend-八卡训练) · [角色隔离与交付记录](docs/workflow.md) · [案例索引](docs/cases.md)
 
+## 复制到Codex，一键启动
+
+在 Codex 中打开**要开发的项目**。点击下方链接，复制代码块，替换 `【】` 中的内容后发送。
+
+| 场景 | 复制哪份 Prompt |
+| --- | --- |
+| 首次使用，希望 Codex 负责部署、跟踪和交付 | [通用版](prompts/general.md)，只填开发需求 |
+| 熟悉 RSI，想用几句话启动任务 | [极简版](prompts/minimal.md)，只填开发需求 |
+| 需要真实八卡 NPU 验收 | 复制[通用版](prompts/general.md)，再追加 [Ascend 八卡补充版](prompts/ascend-8npu.md)，填好环境信息后一起发送 |
+
+RSI 需要可用的 Linux 环境和已登录的 Codex CLI。启动任务会产生模型用量，八卡预检还会占用已分配的设备。请勿在 Prompt 中填写密码、密钥或登录凭据。
+
 ## 安装
 
 普通项目不需要 NPU 或指定名称的容器。准备 **Linux、Python 3.10+、Git、Codex CLI 和 bubblewrap**。控制器仅使用 Python 标准库。运行环境需要允许用户、PID 和 IPC 命名空间以及只读挂载。Codex CLI 需要支持 `exec resume`、`--output-schema` 和账号可用的模型。
