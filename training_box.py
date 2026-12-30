@@ -1,4 +1,4 @@
-"""Private wln training namespace. Started by the Developer's npu tool only."""
+"""Private Ascend training namespace. Started by the Developer's npu tool only."""
 import ctypes as ct
 import errno
 import fcntl
@@ -68,7 +68,7 @@ def loopback():
 
 def main():
     if os.getpid() != 1 or os.geteuid() != 0:
-        raise RuntimeError("Requires the private wln namespaces")
+        raise RuntimeError("Requires the private Ascend training namespaces")
     home, workspace, scripts, output, assets, entry, ranks, *args = sys.argv[1:]
     loopback()
     os.chdir("/")
@@ -87,6 +87,9 @@ def main():
         if Path(path).exists():
             _bind(root, path, True)
     _bind(root, "/usr/local/Ascend/driver", True)
+    prefix = Path(os.environ.pop("RSI_PYTHON_PREFIX"))
+    if prefix != Path(sys.base_prefix) and not prefix.is_relative_to("/usr"):
+        _bind(root, str(prefix), True)
     if Path("/usr/bin/ld.bfd").is_file():
         _bind(root, "/usr/bin/ld.bfd", True, "/etc/alternatives/ld")
     for name in ("null", "zero", "urandom", "random", "full", "tty",

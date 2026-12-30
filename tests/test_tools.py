@@ -174,18 +174,25 @@ class DeveloperCommand(TemporaryCase):
 
         idle = "No running processes found in NPU 4 \nNo running processes found in NPU 5 "
         ids = ["8", "9", "10", "11"]
-        with patch("npu.os.open", side_effect=open_test_lock), \
+        with patch("npu.board_ids", return_value=[4, 5]), patch("npu.os.open", side_effect=open_test_lock), \
              patch("npu.subprocess.check_output", return_value=idle) as info:
             with npu.lease(ids, wait=0):
                 with self.assertRaises(TimeoutError), npu.lease(["9"], wait=0):
                     self.fail("overlapping device acquired")
-            info.assert_called_once()
+            self.assertEqual(sum(c.args[0] == ["npu-smi", "info"] for c in info.call_args_list), 1)
             info.return_value = "No running processes found in NPU 4 "
             with self.assertRaises(TimeoutError), npu.lease(ids, wait=0):
                 self.fail("board 5 has not been confirmed idle")
             info.return_value = idle
             with npu.lease(ids, wait=0):
                 pass
+
+    def test_board_mapping_single_dual_missing_and_remapped(self):
+        table = "1 0 7 7 D\n1 1 8 8 D\n1 2 - - Mcu\n5 0 9 9 D\n"
+        self.assertEqual(npu.board_ids(["9", "8", "7"], table), [5, 1, 1])
+        for invalid in ("", "0 0 8 2 D", table + "1 0 8 8 D"):
+            with self.assertRaises(ValueError):
+                npu.board_ids(["8"], invalid)
 
 
 @unittest.skipUnless(LINUX, "Linux controller uses fcntl")

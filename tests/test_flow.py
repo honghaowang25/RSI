@@ -1,8 +1,10 @@
 """Exercise real git snapshots and handoffs with deterministic role responses."""
+import errno
 import json
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import flow
@@ -414,6 +416,57 @@ class Workflow(unittest.TestCase):
         with self.assertRaises(ValueError):
             flow.resume(self.out, self.ask, 1)
         self.assertEqual(self.calls, [])
+
+    def test_disk_full_after_developer_reply_reuses_validated_answer(self):
+        with patch("flow.snapshot", side_effect=OSError(errno.ENOSPC, "No space")):
+            with self.assertRaises(OSError):
+                self.start()
+        self.assertTrue(read(self.state)["pending"])
+        self.assertEqual(flow.resume(self.out, self.ask, 1), 0)
+        self.assertEqual(self.calls, ["analyze", "develop", "review", "decide"])
+        self.assertFalse(self.marker.exists())
+
+    def test_missing_role_output_requires_a_new_role_call(self):
+        with patch("flow.snapshot", side_effect=FileNotFoundError(errno.ENOENT, "configs")):
+            with self.assertRaises(FileNotFoundError):
+                self.start()
+        self.assertNotIn("pending", read(self.state))
+        self.assertEqual(flow.resume(self.out, self.ask, 1), 0)
+        self.assertEqual(self.calls.count("develop"), 2)
+
+    def test_interrupted_after_rename_can_finish_without_calling_roles(self):
+        publish = flow._publish
+
+        def interrupt(*args):
+            publish(*args)
+            raise KeyboardInterrupt
+
+        with patch("flow._publish", side_effect=interrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                self.start()
+        self.assertEqual(read(self.state)["stage"], "export")
+        self.assertEqual(flow.resume(self.out, None, 1), 0)
+        self.assertEqual(read(self.state)["status"], "completed")
+        self.assertEqual(len(self.calls), 4)
+
+    def test_partial_final_never_reports_completion(self):
+        with patch("flow._publish", side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                self.start()
+        write(self.out / "final/summary.md", "partial")
+        with self.assertRaises((OSError, ValueError)):
+            flow.resume(self.out, None, 1)
+        self.assertEqual(read(self.state)["status"], "error")
+        self.assertEqual((self.out / "final/summary.md").read_text(), "partial")
+
+    def test_changed_request_never_reuses_a_pending_answer(self):
+        with patch("flow.snapshot", side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                self.start()
+        flow.save(self.out / "public/objective.json", {"requirement": "different"})
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            flow.resume(self.out, self.ask, 1)
+        self.assertEqual(self.calls, ["analyze", "develop"])
 
     def test_evidence_cannot_reference_private_memory(self):
         develop = self.develop
