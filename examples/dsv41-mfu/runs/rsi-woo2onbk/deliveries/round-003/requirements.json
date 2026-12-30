@@ -1,0 +1,156 @@
+{
+  "round": 3,
+  "objective": "基于本次最新 upstream/master，在 HyperParallel GraphCompiler 上优化 DeepSeek V4.1（DSV4.1）16 个路由专家裁剪网络的整图训练。整网 MFU 相对原始基线提升至少 10%，每个优化小轮的接受阈值为整网 MFU 相对上一已接受版本提升至少 0.5%。在真实八卡 NPU 上完成验收。",
+  "requirements": [
+    {
+      "id": "DSV41-012",
+      "description": "修复 hyper_parallel/components/ops/impl/dsa/indexer_kl.py 中 _prepare_kl_gathers 对动态压缩键数量的特化，恢复受支持的 Indexed 文档打包联合图复用能力，同时保留目标在线配方的受限 FP32 键表优化。",
+      "acceptance_criteria": [
+        "检查形状匹配、选择宽度、键数、临时容量及收益判断中可能依赖符号维度的条件。采用可静态证明的安全选择、原分块回退或等价的动态兼容实现，不能通过禁用输入守卫、关闭动态图或强制重新编译解决。",
+        "在完整 DSA 层、DeepseekV41Runtime 和 IndexedBoundaryResolver 上使用 BF16、CP1、压缩比 2、序列长 512、Indexer Top-K 2、查询分块 256、KL 系数 0.001。分别使用单文档边界 [0,512] 和多文档边界 [0,63,126,189,252,315,378,441,512]，核实对应 256、252 个压缩键。",
+        "以两种相反顺序分别首次捕获，随后交替回放两类输入。每组只编译一次，无新增形状守卫拒绝。逐批核对基线损失、学生梯度、教师分支、梯度裁剪和更新，保留每次捕获及回放的原始记录和退出状态。",
+        "回归重复索引、负索引、全无效行、尾块、非连续键表、混合类型、量化缓存及容量边界。确认不适用时安全回退，适用时仍满足缓存预算和原有梯度累积语义。提供修复前可复现失败及修复后通过的证据。"
+      ],
+      "sources": [
+        "R2-01"
+      ]
+    },
+    {
+      "id": "DSV41-013",
+      "description": "修复 tests/ut/models/test_deepseek_v41_recipes.py 中新增训练配方测试对仓库源码根路径的依赖，使源码检出和单测独立部署两种布局均能检验实际发布的 YAML。",
+      "acceptance_criteria": [
+        "通过可导入的 hyper_parallel.compile 包资源或等价的真实配方读取方式加载 examples/dsv41_graph/train_demo_graph_muon.yaml，两项新增测试共用读取逻辑。保留原有 EP、后端和本轮新增配置及掩码断言。",
+        "分别在源码布局和测试模块、夹具独立部署且包可导入的布局中运行相关测试。后者不依赖测试目录上级存在 hyper_parallel 源码树。提供资源来源、测试命令、真实执行结果及退出状态，不能通过跳过测试或改读固定夹具通过。",
+        "同步调整现有配置反例的注入位置，验证 96 专家、关闭预取、误开梯度重叠、关闭持续掩码输出均能被识别。保留六批交替补齐和两种辅助掩码的后续回放反例，确认错误发生在预期断言处。"
+      ],
+      "sources": [
+        "R2-02"
+      ]
+    },
+    {
+      "id": "DSV41-014",
+      "description": "对修复后的第二轮 KL 键表候选重新核验原阶段收益和最终目标。固定父版 P 仍为首轮已接受的 0.25 GiB 参数预取版本 b6b43ca98dc1b95911a22b1df4336439b3c71078d2384c2f4f7ac215bb2b608c，B0 保持原始快照与共同配置。第二轮候选 78ccb50af2bcb3e5cf6951eedb067caa80382adb2f3bee3546f41028146f4ccb 的差异见 evidence/candidate.patch 和 snapshots/Trial1。该候选八卡增量为 8.551472%，直接累计为 10.155315%，独立确认为 9.922190%，因动态回放回归暂未成为新父版。修复后复验 DSV41-011 的原门槛，继续跟踪 10% 总目标。",
+      "acceptance_criteria": [
+        "保留两轮完整版本链和原始测量，包括第二轮未达标的独立确认。冻结修复版的源码、配置、执行入口和可恢复差异，核对实际导入版本。不得将未修改候选反复重测至出现有利结果。",
+        "保持四层、宽度 5120、专家中间维 2304、序列长 4096、16 路由专家、Top-6、BF16、full AC、FSDP4+TP2/SP+EP2、原输入顺序及训练分支。用真实八卡图和设备记录确认修复后目标负载实际保留预取与 KL 键表优化，核查收集和转换次数、缓存生命周期、通信顺序和最坏卡显存。",
+        "在修复后的完整版本重新执行原定八卡精度、分布式一致性、训练状态与资源回归，沿用冻结容差。通过 DSV41-012 和 DSV41-013 的回归，保存全部原始结果、退出状态和可移交的复算依据。",
+        "复验受修改影响的 P/C 增量及 B0/C 直接累计比较，按原方法分别校准噪声、独立启动和合并有效配对。修复版相对固定 P 的整网 MFU 增量仍须至少 0.5%，超过噪声且两个次序中位收益为正。修复本身不另加 0.5% 门槛。",
+        "累计达到 10% 时，对冻结的修复版以全新独立进程重新完成 B0/B0 和 B0/C 确认。按未舍入收益、噪声带和两种次序判定，完整记录未达标结果。若阶段收益成立而最终确认仍不足，报告真实差距及下一项可归因优化的实测依据，保留阶段送审路径。",
+        "若仍需提速，优先核查 sparse_attention.py 的 reference_sparse_attention。第二轮 7ea0e55c88dc922e7e4f 的 FX 节点 4979 至 4981 和八卡 Prof 显示每步各 16 次 sink 列切片与精度转换，时长中位数约 70.917、55.079 毫秒。分析前向与重算的实际物化、关键路径区间并集及可消除部分，核实保持 FP32 softmax、可学习 sink、矩阵乘精度与反向梯度的等价优化是否具有足够潜力。此处先提供下一轮假设及否定条件，不把当前修复与尚未独立验收的新优化混为一项。"
+      ],
+      "sources": []
+    }
+  ],
+  "regression_requirements": [
+    "DSV41-001",
+    "DSV41-002",
+    "DSV41-003",
+    "DSV41-004",
+    "DSV41-005",
+    "DSV41-006",
+    "DSV41-007",
+    "DSV41-008",
+    "DSV41-009",
+    "DSV41-010",
+    "DSV41-011"
+  ],
+  "constraints": [
+    "总目标为本次最新 upstream/master 上 HyperParallel GraphCompiler 的 DSV4.1 全局 16 个路由专家裁剪网络整图训练，在真实八卡 NPU 上整网 MFU 相对原始基线提升至少 10%。每个新优化小轮相对上一已接受完整版本的整网 MFU 提升至少 0.5%。两者均为相对收益，按未舍入数值判断。",
+    "B0 固定为本次原始源码加经核实的目标运行配置及必要共同适配，P 为最近一次已接受的完整版本，初始 P=B0，C 为本轮候选。失败版本、未接受候选及其他网络不得成为比较起点。补证、正确性修复和最终确认复验原门槛，不额外叠加增量门槛。",
+    "按 public/resources.json 使用 python /npu.py 提供的真实八卡环境，核查 /resources/config.yaml 和所列可用资产，作业内缓存及日志使用 /output。固定同机、同卡及顺序、设备型号、软件栈、通信和运行环境，记录实际版本。模拟、单卡、小模型或局部算子结果仅用于辅助诊断。",
+    "在 B0 定稿后固定模型层数、宽度、注意力及压缩布局、Engram、专家数和 Top-K、学习路由、辅助损失及偏置更新、初值、输入顺序、packing、掩码、有效 token、批量与梯度累积、并行拓扑、精度、重算、优化器、学习率、裁剪及联合图训练路径。上述未由用户指定的具体配方值以优化前核实的共同配置为准。",
+    "允许调节保持训练语义的 GraphCompiler 图变换、通信调度与分桶、预取预算、等价算子融合及内存复用等实现参数，记录实际生效路径。禁止通过固定或强制均衡路由、减少有效工作、关闭训练分支、降低精度、改用非联合图训练或改变计量范围获得收益。保留原有 FP32 激活裁剪顺序、路由权重施加位置及梯度语义。",
+    "正确性判据在候选比较前依据原始基线及精度确定，全程一致。显存须满足八卡实际容量与所设预算，逐卡报告峰值；用户未指定额外的显存降幅、零增长或绝对精度阈值。",
+    "一步包含固定边界内的取数、全部微批前反向、梯度累积和通信、归一化、梯度裁剪、优化器及调度器更新和必要同步。统一日志及输入流水边界，确认设备异步任务完成。每次独立启动排除建图、首捕和预热，预先固定相同的连续稳态窗口，至少包含 20 个完整更新。正式计时关闭 Prof、重型探针和快照。",
+    "每步 t_s 取所有 rank 完整步时的最大值，单位为秒。缺 rank、缺步、重复步、异步未完成、OOM、异常退出或受污染的窗口无效，保留原始记录及原因。不得将窗口内各步视为独立进程重复实验。",
+    "窗口整网 MFU = ΣF_s / (Σt_s × ΣP_device)。F_s 为全局有效模型训练 FLOPs，按实际层型、可见注意力、有效 token 和标签、路由及共享专家核算，排除重复副本、padding、重算、冗余计算及优化器 FLOPs。P_device 为各卡对应精度的可核查峰值 FLOP/s。仅在有效工作量和峰值算力相同时可按窗口总耗时反比复核相对 MFU，缺乏可靠依据时不得虚报绝对 MFU。",
+    "候选筛选、Prof 归因和正式测量分开。参照版 A 取 P 或 B0，每组正式比较先做至少 2 对独立 A/A，以各对 |MFU第二次/MFU第一次−1| 的最大值为噪声带 N，再按 AC、CA、AC 执行 3 对独立 A/C。设备、环境或父版本改变后重估相应噪声，累计对照使用同条件 B0/B0。",
+    "每对收益为 MFU_C/MFU_A−1，汇总取全部有效配对收益的中位数。接受时须达到对应阈值、严格超过 N 且两种次序的中位收益均为正。若噪声覆盖收益或次序反转，先排查漂移，再按预先声明的追加批次复测并合并全部有效对；仍不确定则不接受，禁止挑选最佳样本。",
+    "每轮直接核算 B0/C 累计结果。阶段增量达标仅决定该项优化能否保留，最终完成须有冻结最终版本相对 B0 的独立八卡确认达标证据，并通过全部正确性、资源及回归检查。"
+  ],
+  "previous_result": {
+    "round": 2,
+    "workspace": "workspace/project/",
+    "status": "passed",
+    "report": "第 2 轮阶段条件及历史回归全部通过自测，申请阶段核验。10% 总目标尚未通过独立确认。\n\n候选采用受容量限制的 FP32 键表，跨分块复用，并分散无效索引的重复读取。相对固定父版 P，整网 MFU 增量为 8.551472%，超过 0.5% 门槛及 0.237805% 噪声带。\n\n相对 B0 的直接累计收益为 10.155315%。独立确认收益为 9.922190%，距总目标仍差 0.077810 个百分点，折算约 1.987 毫秒/步。保留全部 30 次正式八卡作业，未择优重跑。\n\n本次补充复核确认冻结源码未变。94 项 CPU 测试、5 个配置反例及新增 12 个掩码回放反例全部通过。修正历史复算脚本的目录依赖，完成 15 项隔离复核，并从逐卡原始纳秒记录独立复算三组收益。共享磁盘报告可用容量为零，现有证据均已成功写入并核验。\n\n完整报告见 experiments/round-002/report.md，补充复核见 experiments/round-002/revalidation/README.md。下一轮可验证 FP32 softmax 后去除 sink 列及精度转换的物化开销。未提交或推送。",
+    "checks": [
+      {
+        "id": "DSV41-001",
+        "passed": true,
+        "script": "acceptance/scripts/r2_final.py",
+        "evidence": "experiments/round-002/history/baseline.json",
+        "detail": "核实原始快照 2648 个文件摘要及八卡基线记录。未获得可直接核验的 upstream 提交号。模型、资产、初值和并行布局保持一致。"
+      },
+      {
+        "id": "DSV41-002",
+        "passed": true,
+        "script": "acceptance/scripts/r2_graph.py",
+        "evidence": "experiments/round-002/graph.json",
+        "detail": "候选联合图 14060 个节点，2470 个重算节点，102 个分片参数。确认实际 EP 替换、辅助分支、梯度累积及优化器更新。每个正式窗口有效监督量为 653279。"
+      },
+      {
+        "id": "DSV41-003",
+        "passed": true,
+        "script": "acceptance/scripts/r2_delivery_review.py",
+        "evidence": "experiments/round-002/history/mechanism.json",
+        "detail": "从归档图和时间线复核 B0 参数收集、梯度归约及 EP 暴露中位数，分别为 194.653、62.287、44.475 毫秒。"
+      },
+      {
+        "id": "DSV41-004",
+        "passed": true,
+        "script": "acceptance/scripts/r2_history.py",
+        "evidence": "experiments/round-002/replay.json",
+        "detail": "独立复算首轮全部有效配对，固定父版 B0 的收益为 1.071565%，超过 0.432464% 噪声带。当前候选保持每微批前向 84 次和反向 88 次预取。"
+      },
+      {
+        "id": "DSV41-005",
+        "passed": true,
+        "script": "acceptance/scripts/r2_regression.py",
+        "evidence": "experiments/round-002/regression.json",
+        "detail": "八卡 30 步精度审计通过。相对 B0 最大归一化损失绝对差为 1.434101e-6，梯度范数和受检更新样本差异为零。预取在途峰值 188907520 B，候选逐卡最大 allocated 与 P 一致。"
+      },
+      {
+        "id": "DSV41-006",
+        "passed": true,
+        "script": "acceptance/scripts/r2_review_ratios.py",
+        "evidence": "experiments/round-002/revalidation/ratios.json",
+        "detail": "从独立启动回执和逐卡整数纳秒复算全部 15 对。增量 8.551472%，累计 10.155315%，独立确认 9.922190%。阶段增量有效，总目标未确认。"
+      },
+      {
+        "id": "DSV41-007",
+        "passed": true,
+        "script": "acceptance/scripts/r2_test_ledger.py",
+        "evidence": "experiments/round-002/offline.json",
+        "detail": "复核首轮 23 个反例。本轮拒绝 13 类错误或不完整记录，并验证追加批次缺失或独立确认缺失时不能提前通过。"
+      },
+      {
+        "id": "DSV41-008",
+        "passed": true,
+        "script": "acceptance/scripts/r2_delivery_review.py",
+        "evidence": "experiments/round-002/history/resume/drift.json",
+        "detail": "重新核对指定慢步的显存变化及中断记录，保留原负收益样本。历史 SIGKILL 来源仍无宿主确证。本轮正式作业均正常退出。"
+      },
+      {
+        "id": "DSV41-009",
+        "passed": true,
+        "script": "acceptance/scripts/r2_delivery_review.py",
+        "evidence": "experiments/round-002/history/resume/separation.json",
+        "detail": "独立复算九个新增预取锚点和 576 MiB 离线分离分析。保持已接受的 0.25 GiB 参数预取预算。"
+      },
+      {
+        "id": "DSV41-010",
+        "passed": true,
+        "script": "acceptance/scripts/revalidate_cpu.py",
+        "evidence": "experiments/round-002/revalidation/portable.json",
+        "detail": "真实配方检查、连续六批交替补齐及动态输入守卫通过。指定训练环境复跑 94 项 CPU 测试，退出码为 0。5 个配置反例及新增 12 个后续微批掩码反例全部被发现。"
+      },
+      {
+        "id": "DSV41-011",
+        "passed": true,
+        "script": "acceptance/scripts/r2_recheck.py",
+        "evidence": "experiments/round-002/final.json",
+        "detail": "冻结候选摘要为 78ccb50af2bcb3e5cf6951eedb067caa80382adb2f3bee3546f41028146f4ccb。KL 目标算子独占时间中位数从 177.119 降至 11.437 毫秒。正式增量 8.551472%，AC 和 CA 中位收益分别为 8.637283% 和 8.537940%，满足阶段门槛。独立确认距总目标仍差 0.077810 个百分点。"
+      }
+    ]
+  }
+}

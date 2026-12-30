@@ -1,0 +1,26 @@
+{
+  "report": "第 3 轮独立检视完成。累计补丁涉及 11 个文件，逐项核对了基线、候选哈希及补丁应用结果。重点检查了 16 专家配方、FSDP 预取、辅助损失掩码、KL 键缓存与梯度回写，以及新增 RMSNorm 反向分支。\n隔离 CPU 环境下，55 项定向测试通过，27 组 BF16 KL 差分用例的损失和学生梯度与基线逐值一致。另有四项既有模型测试在候选上失败。新增 RMSNorm 分支还存在无设备模拟兼容性和极端数值溢出问题，详见本轮意见。\n历轮复核结果如下。\nR1-01 已解决。重新模拟仅更新 mHC 后端的旧配方及各配置独立回退，新增测试均能识别对应错误，并验证交替填充时的掩码和输入结构。\nR2-01 已解决。缓存选择改用静态可证明条件。使用原 BF16 Indexed 反例双向捕获，252、253、254、256 个压缩键均能复用联合图，损失及 15 项参数梯度与基线一致。\nR2-02 已解决。配方改由包资源接口读取，在独立部署测试目录且源码根路径不存在的模拟布局下，两项新增测试均通过。\nFP16 精度验证受当前环境 cpuinfo 初始化失败限制。RMSNorm 的 NPU 专用分支使用 CPU 替身和项目自带的无设备契约验证，未验证真实设备内核。未启动训练，八卡 MFU 和各优化小轮的性能阈值由 Intake 裁决。",
+  "findings": [
+    {
+      "id": "R3-01",
+      "location": "hyper_parallel/components/modules/common/rms_norm.py:108-110，hyper_parallel/components/modules/attention/compressed_sparse_attention2/compressed_sparse_attention2.py:217-220，tests/common/rms_norm_reference.py:20",
+      "issue": "P2 查询归一化无条件向模块级 RMSNorm 调用传入新增关键字 stable_weight_grad，项目现有 CPU 参考实现只接受三个参数，导致多项 DSV4.1 模型回归测试在前向阶段直接失败。",
+      "evidence": "亲自复现。test_modeling_deepseek_v41.py 的 test_router_aux_does_not_seed_padding_attention_gradients、test_shifted_mhc_preserves_dspark_targets_and_backbone_gradients，以及 test_modeling_deepseek_v41_aux_loss.py 的 test_native_forward_backward_preserves_logits_and_checkpoint_keys、test_packed_samples_reach_router_as_distinct_sequences，在基线全部通过，候选全部抛出 unexpected keyword argument 'stable_weight_grad'。仅在内存中为参考函数补充该可选关键字后，四项全部恢复通过。",
+      "suggestion": "让共享 CPU 参考实现兼容新增的仅关键字参数，或仅在适用的设备路径传递该参数。保留现有参考公式，重新运行上述四项模型测试，确保其能继续检查路由、填充、辅助损失和骨干梯度。"
+    },
+    {
+      "id": "R3-02",
+      "location": "hyper_parallel/components/ops/impl/rms_norm.py:125-127,140-144",
+      "issue": "P2 新增权重梯度先计算未归一化输入与上游梯度的乘积，再乘逆 RMS。对于有限且可表示的 BF16 输入，前一个 FP32 乘积可能溢出，使本应有限的权重梯度变为 Inf，并进入后续梯度归约及更新。",
+      "evidence": "亲自复现。使用形状 [1,1,16]、输入各元素为 2^60、上游梯度为 2^68、权重为零以及示例配置的 eps=1e-20，逆 RMS 为 2^-60。独立归一化公式和基线算子替身得到有限权重梯度 2^68，候选 _affine_gradient 先形成 2^128，结果为 Inf。使用相同 CPU 内核替身运行候选自定义反向及联合图也得到 Inf。真实 NPU 内核未执行。新增随机小值测试未覆盖该反例。",
+      "suggestion": "先在 FP32 中计算 normalized = x.float() * inv_rms，再计算 (grad.float() * normalized).sum(dim=(0, 1))，最后转换回权重类型。增加上述有限大数回归用例，断言权重梯度有限且与独立参考公式一致，同时保留非连续输入覆盖。"
+    },
+    {
+      "id": "R3-03",
+      "location": "hyper_parallel/components/ops/impl/rms_norm.py:75-80,130-144",
+      "issue": "P2 新增自定义反向直接调用全局 torch.ops.npu.npu_rms_norm_backward，绕过项目无设备资源估算所提供的 RMSNorm 反向契约。在 CPU FakeTensor 上使用自动后端估算 BF16 CSA2 时，前向成功但反向因缺少真实 NPU 算子而失败。",
+      "evidence": "亲自复现。使用项目 npu_contracts、FakeTensorMode 和 _layer_census._measure，在隔离 CPU 进程中模拟 NPU 后端名称，对查询投影及完整小型 CSA2 层分别执行估算。基线自动后端均完成，候选均在第 142 行抛出缺少 npu_rms_norm_backward 的 AttributeError，显式 native 后端均通过。源码中 _npu_contracts.py:90-97 已为替身注册反向，381-385 将 CPU 调用解析至模拟 NPU 实现，因此仅判断 _NpuRMSNorm 类型无法区分实际内核与替身。完整模型的 census_stack 另有基线同样存在的冻结参数注册限制，本项结论限定于已复现的层级路径。",
+      "suggestion": "将特殊反向限制在实际 NPU 执行路径，或让后端适配器同时提供与前向配套的反向能力，使无设备契约能够使用自身的梯度实现。增加 CPU FakeTensor 回归用例，在 npu_contracts 上下文中对 BF16、三维输入、可训练权重的 CSA2 查询归一化执行反向，并确认退出上下文后后端配置及缓存保持正常。"
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "completed": false,
+  "summary": "第三轮暂不接受。独立复算确认，候选 Stable 相对首轮已接受父版的整网 MFU 提升 8.831570%，相对原始 B0 累计提升 9.801040%，距总目标仍差 0.198960 个百分点，约合每步 5.098 毫秒。动态联合图复用和配方部署问题已修复，但新增 RMSNorm 反向存在数值溢出、模型测试接口及无设备估算三项回归，显存报告另有一处汇总错误。采纳全部三项代码意见。有效父版仍为首轮 0.25 GiB 参数预取版本，已接受累计收益为 1.071565%。下一轮修复并复验原阶段门槛，保留稀疏注意力优化的实测依据。尚无最终版本独立达到 10% 的证据。",
+  "acceptance_review": {
+    "objective_covered": true,
+    "summary": "原始目标、需求注册表及本轮交付一致，14 项有效需求覆盖八卡目标网络、整图执行、训练语义、性能归因、阶段增量及最终独立确认。已只读核对累计补丁、版本摘要、验收脚本、配置、历史记录和本轮逐卡原始数据，独立复算配对收益、噪声、工作量及资源数据，未代跑训练或验收。公开快照仍无可核验的 upstream/master 提交号，版本核验限于本次提供的源码快照。以下证据路径相对 inbox/delivery，H 表示 evidence/round2/history。11 项通过，DSV41-005、011、014 因完整候选回归或证据不一致未通过。",
+    "checks": [
+      {
+        "id": "DSV41-001",
+        "passed": true,
+        "evidence": "复核 public/baseline、acceptance/scripts/r3_chain.py、evidence/chain.json 和 H/B0.diff，原始 2648 个文件的摘要为 51453b83ea771d71fa68a4d91ef26a0bd056e2e62e9b297734404940b16adc6a。H/f167d032613d814e3f39 的 verify_assets.json、resolved.json、逐卡记录及退出状态支持资产来源和基线复现。实际为四层、宽度 5120、专家中间维 2304、序列长 4096、全局 16 路由专家、共享专家 1、Top-6，EP 分区各 8 专家。八卡 Ascend910_9362 使用 FSDP4、TP2/SP、EP2、EDP4、CP1、PP1，GBS8、微批 1、累积 2。历史失败记录支持 native mHC 和持续输出有效掩码两项共同适配。B0 正常完成 30 步，复算第 11 至 30 步总时长 61.527921631 秒。"
+      },
+      {
+        "id": "DSV41-002",
+        "passed": true,
+        "evidence": "核对 project 中 TextTrainer.train_step、GraphCompiler 编译与回放路径、acceptance/scripts/round3_train.py、r3_graph.py、r3_workload.py 以及 evidence/8b07bc27aeea4e2b5e07、a8cfccc6e8a90bf60aa1 的图和运行记录。八卡审计各编译一次、联合图执行 60 次、更新 30 次，保留 full AC、102 个分片参数、真实 EP 替换、学习路由、压缩布局 [0,0,2,2]、Engram、辅助损失和图外 Muon/AdamW。B0 无实际成桶且重叠关闭，候选保留参数预取。逐步工作量相同，使用窗口总耗时反比计算相对 MFU 有依据，未虚报绝对 MFU。"
+      },
+      {
+        "id": "DSV41-003",
+        "passed": true,
+        "evidence": "核对 acceptance/scripts/r3_history.py、H/hypothesis.md、H/mechanism.json 和 H/40a92f74b06623e0132c/timeline 的八卡第 8、9 步记录。按暴露区间并集复算，参数收集、梯度归约和 EP 通信中位暴露时间分别约为 194.653、62.287、44.475 毫秒。原始步时对应首项最低节省约 15.305 毫秒，总目标对应步时上限约 2.796724 秒。预取优先级和梯度重叠筛选结论有实测依据。"
+      },
+      {
+        "id": "DSV41-004",
+        "passed": true,
+        "evidence": "从 H/Prefetch.yaml.diff、H/project.patch、H/launches.json、evidence/history.json 及历史逐卡记录复核首轮固定 B0 对照。六个有效配对收益中位数为 1.071565%，超过 0.5% 和 0.432464% 噪声带，AC、CA 中位收益分别为 1.207110%、0.554420%。历史预取版本摘要与当前 P 一致。当前图仍显示每微批前向 84 次、反向 88 次预取，在途峰值 188907520 B，低于 268435456 B 预算。"
+      },
+      {
+        "id": "DSV41-005",
+        "passed": false,
+        "evidence": "acceptance/scripts/r3_accuracy.py、r3_replicas.py、r3_regression.py 及 evidence/395c5793359d6ca88209、46dbf133cfab15afdbb0、d33f6b88ad2a2af79f4a、8b07bc27aeea4e2b5e07 支持本次八卡审计。复核 30 步、每版 480 个微批记录，输入及路由工作一致，归一化损失最大差 9.581187e-7，受检梯度、更新及状态满足冻结容差。ac5dda54c625abaa461f/run.log 的 133 项测试未覆盖 review.json 中四项已复现失败的模型测试，新增 RMSNorm 还存在有限输入溢出及无设备反向回归。另据 series.json 和 846a43802d850e2ac961/r2.jsonl 第 30 步，候选实测最小可用显存为 42794778624 B，report.md 的 42797928448 B 取自 rank 0。须修复回归、纠正汇总并重新审计完整候选。"
+      },
+      {
+        "id": "DSV41-006",
+        "passed": true,
+        "evidence": "核对 acceptance/scripts/r3_measure.py、r3_ledger.py、r3_review_ratios.py 和 evidence/launches.json、ledger.json、series.json、review_ratios.json、verdict.json。对 20 个有效八卡作业按第 11 至 30 步逐步最大纳秒数独立复算，每窗口有效监督量 653279。P/C 三对收益为 8.831570%、8.927383%、8.155264%，中位数 8.831570%，噪声 0.253020%。B0/C 三对为 9.801040%、9.775785%、10.205720%，中位数 9.801040%，噪声 0.247219%，两组两个次序均正。第二轮直接累计 10.155315% 和独立确认 9.922190% 均保留。本轮持续测量和差距报告义务已履行，累计未触发最终确认。"
+      },
+      {
+        "id": "DSV41-007",
+        "passed": true,
+        "evidence": "核对 acceptance/scripts/r3_integrity.py、r3_test_ledger.py、r3_test_prefix.py，H/resume/offline.json 和 evidence/offline.json、interrupted/negatives.json、recheck.log。首轮前 17 次正式启动可复算为 8 次异常、1 次孤立成功、8 次有效，保留 49a50989e3ae60f1f65b 完成训练但外层失败的反例。台账、测量、序列和判定的样本归属一致，缺失追加配对、错误版本、缺步、缺卡及异常退出等反例均被拒绝。"
+      },
+      {
+        "id": "DSV41-008",
+        "passed": true,
+        "evidence": "acceptance/scripts/r3_resources.py、evidence/interruptions.json、drift.json、resources.csv 和历史原始记录支持漂移分析。H/6239d38edeeeb1457664 的 rank 0 第 19、20、30 步 reserved 均为 19960692736 B，可用量分别为 38906294272、35976216576、35298557952 B，慢步已保留。首轮补齐全部配对。本轮 32 次正式启动中 9 次 SIGKILL、1 次 HCCL 建组失败、2 次孤立成功均有排除依据，余下 20 次正常完成。9944bd00dacf82f9bfbc 第 22 步约 3174 毫秒仍计入窗口。宿主终止原因未获确证，未据此选择性删样。"
+      },
+      {
+        "id": "DSV41-009",
+        "passed": true,
+        "evidence": "核对 acceptance/scripts/r3_history.py、H/resume/separation.json 及 7d253b96013e033f19a0、11f1ab197bc04d0d024a 的通信图和时间线。九处预取变化已区分前后向专家 gate_up_proj 与输出权重，反向相关暴露由约 19.139 降至 6.215 毫秒。566231040 B 小于 576 MiB，输出权重单项 661913600 B 高于该预算，分离假设成立。原 0.25 GiB 版本已经通过首轮正式复测，保留离线分析符合条件，未采用精度失败的 1 GiB 版本。"
+      },
+      {
+        "id": "DSV41-010",
+        "passed": true,
+        "evidence": "project/tests/ut/models/test_deepseek_v41_recipes.py、acceptance/scripts/r3_layout.py、r3_mutations.py 和 evidence/9a6de2c89eb6f345de2f/recipe.jsonl 表明测试实际读取训练配方，核对 16 专家、预取开启、梯度重叠关闭和持续掩码输出。六批交替自然对齐、内部补齐及尾部补齐均检查两种辅助掩码和输入守卫。配置及后续回放反例在预期断言处失败，原 EP 和后端检查仍保留。"
+      },
+      {
+        "id": "DSV41-011",
+        "passed": false,
+        "evidence": "acceptance/scripts/r3_analyze.py、r3_exposure.py 及 evidence/7d253b96013e033f19a0、a8cfccc6e8a90bf60aa1 的 FX 和设备记录支持 KL 键表优化。每步 64 次大张量转换降至 4 次紧凑转换，八卡两步的相关独占区间中位数由约 177.119 降至 11.448 毫秒，紧凑缓存估算 9830400 B，低于 128 MiB。固定 P 的正式增量 8.831570% 已超过门槛。但完整版本引入的 RMSNorm 回归使本项正确性与项目回归条件未满足，须修复后对同一 P 重测，不能将 Stable 升为父版。"
+      },
+      {
+        "id": "DSV41-012",
+        "passed": true,
+        "evidence": "project/hyper_parallel/components/ops/impl/dsa/indexer_kl.py 的 _prepare_kl_gathers 改用静态可证明条件和符号兼容的容量计算。acceptance/scripts/r3_dynamic.py、r3_replay_check.py 及 evidence/75f420a72535f704b6e9 记录修复前两种顺序均在第二批失败。复核 74e6174a88d384aa204e 与 383af5dc40939f6c5c33 的 replay.jsonl，在指定 BF16 完整 DSA 场景中，256、252 个压缩键两种捕获顺序各编译一次，合计 12 批损失、KL、15 项参数裁剪前后梯度和更新后摘要与 B0 一致。ac5dda54c625abaa461f 的相关边界测试通过。"
+      },
+      {
+        "id": "DSV41-013",
+        "passed": true,
+        "evidence": "两项测试共用 _load_muon_graph_recipe，通过 hyper_parallel.compile 包资源读取实际 YAML。acceptance/scripts/r3_layout.py、r3_mutations.py 和 evidence/211ddfdf2eccf61d5e6e、9a6de2c89eb6f345de2f 记录了修改前的路径错误、修改后的源码和独立测试目录两种布局及正常退出。每种布局均执行三项配方测试、五项配置反例和十二项后续掩码反例，未以跳过或固定夹具替代真实配方。"
+      },
+      {
+        "id": "DSV41-014",
+        "passed": false,
+        "evidence": "独立核对累计 candidate.patch 的 11 个差异文件、evidence/chain.json、freeze.json、snapshots、precision.json、stable_graph.json 及 r3_final.py。Stable 摘要为 067bb0867d2b6530337b87b15be051f5adf4cb2e44c3ae4207c9b3f5419a9c68。原动态修复版出现 q_a_norm.weight 梯度差异，后续新增四条 FP32 权重归约链。r3_stable.py 和实际图均显示先计算未归一化输入与上游梯度的乘积，存在 R3-02 的溢出风险。完整候选须通过 DSV41-005 的修复和复验。本轮累计为 9.801040%，尚未触发最终确认。sink.json 的约 125.954 毫秒独占区间为下一方向提供了依据，不能视为已实现收益。"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "id": "R3-01",
+      "accept": true,
+      "reason": "common/rms_norm.py 与 compressed_sparse_attention2.py 的调用会传入 stable_weight_grad，tests/common/rms_norm_reference.py 仍只接受原三个参数。Reviewer 复现的四项基线通过、候选失败的模型测试与源码契约一致，现有 133 项定向测试未覆盖这些调用。应恢复参考实现及模型测试兼容性。"
+    },
+    {
+      "id": "R3-02",
+      "accept": true,
+      "reason": "_affine_gradient 先计算 grad.float() 与 x.float() 的乘积，实际 FX 图也保留这一顺序。给定有限 BF16 输入 2^60 和上游梯度 2^68，中间值 2^128 超过 FP32 有限范围，而先归一化可得到有限的 2^68 权重梯度。CPU 替身反例和计算顺序足以确认风险，尚无该极端用例的真实 NPU 复现记录。"
+    },
+    {
+      "id": "R3-03",
+      "accept": true,
+      "reason": "_StableWeightGrad.backward 直接调用全局 NPU 反向算子，_NpuRMSNorm 类型判断不能区分真实内核和项目的无设备模拟实现。auto_parallel/_npu_contracts.py 已提供自身反向契约，Reviewer 的 FakeTensor 查询投影及小型 CSA2 层复现与代码一致。修复范围限定于本次引入的层级回归。"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "DSV41-015",
+      "description": "恢复新增 RMSNorm 稳定权重梯度选项与现有 CPU 参考实现、DSV4.1 模型测试的接口兼容性。核对 common/rms_norm.py、compressed_sparse_attention2.py 和 tests/common/rms_norm_reference.py，保留原参考公式及适用设备上的训练语义。",
+      "acceptance_criteria": [
+        "提供修改前的关键字参数错误和修改后的实际调用记录。参考路径能够正确处理新增选项，原三参数调用、默认行为及已有后端选择保持兼容。",
+        "在 test_modeling_deepseek_v41.py 中运行 test_router_aux_does_not_seed_padding_attention_gradients 和 test_shifted_mhc_preserves_dspark_targets_and_backbone_gradients，在 test_modeling_deepseek_v41_aux_loss.py 中运行 test_native_forward_backward_preserves_logits_and_checkpoint_keys 和 test_packed_samples_reach_router_as_distinct_sequences。四项均须执行原有前反向及结果断言并通过。",
+        "保留测试源码、环境、测试选择、完整输出及退出状态。不得通过跳过测试、删除原断言或关闭目标训练分支消除失败。"
+      ],
+      "sources": [
+        "R3-01"
+      ]
+    },
+    {
+      "id": "DSV41-016",
+      "description": "修复 hyper_parallel/components/ops/impl/rms_norm.py 中显式权重梯度归约的中间溢出，保持 BF16 查询归一化、FP32 归约、输入梯度及分布式梯度回写语义。同步修正 r3_stable.py、r3_affine_prof.py 等探针中对旧乘法顺序的依赖。",
+      "acceptance_criteria": [
+        "复现形状 [1,1,16]、BF16 输入各元素 2^60、上游梯度 2^68、权重为零、eps 为 1e-20 的反例。依据独立归一化公式核对逆 RMS 为 2^-60，权重梯度各元素为有限的 2^68，输入梯度为零。保留修复前失败和修复后结果。",
+        "采用先在 FP32 中形成归一化输入再乘上游梯度并归约，或具有等价数值安全性的实现。核查直接调用、自定义反向和联合图回放，并以真实 NPU 记录验证适用分支。保留常规 BF16、非连续输入、不同形状、非适用类型和无梯度路径的回归。",
+        "在实际目标图和设备记录中追踪四层 q_a_norm.weight 的梯度来源、转换精度、归约维度、输入梯度和 FSDP 归约就绪位置。检查应能发现恢复危险乘法顺序、漏归约或使用错误梯度来源的反例，允许合法图节点及算子序列改变。",
+        "区分重复执行稳定性与参考精度。复核 evidence/27f275e7e30eb3904f7c/rms*.jsonl 中显式归约和原生梯度的 BF16 差异，按原冻结容差验证修复后的代表性梯度、更新和训练状态，并重点给出第 1、4 步第 2 层 rank 6、7 的结果。"
+      ],
+      "sources": [
+        "R3-02"
+      ]
+    },
+    {
+      "id": "DSV41-017",
+      "description": "恢复 RMSNorm 自定义反向与项目无设备资源估算契约的兼容性，使真实后端及模拟后端使用各自可用的前反向实现。",
+      "acceptance_criteria": [
+        "在 CPU FakeTensorMode 和项目 npu_contracts 上下文中，以自动后端、BF16 三维输入、可训练权重运行 CSA2 查询投影和完整小型 CSA2 层的 _layer_census._measure，保留修复前缺少 npu_rms_norm_backward 的失败证据。",
+        "修复后两条层级路径在无真实 NPU 算子的环境中均能完成前反向估算，输出、梯度形状及类型符合原契约。核对显式 native 路径及退出上下文后的后端配置、缓存恢复和重复调用。",
+        "提供针对真实 NPU 和模拟契约的分支命中证据。真实目标训练仍执行经验证的安全梯度路径，不能通过全局关闭稳定归约、强制所有后端使用 native 或跳过模拟反向来通过。无需修复基线已有的整模型冻结参数注册限制。"
+      ],
+      "sources": [
+        "R3-03"
+      ]
+    },
+    {
+      "id": "DSV41-018",
+      "description": "纠正显存汇总并加强跨作业、跨 rank 的资源验收。第三轮 evidence/report.md 把 rank 0 的可用量当作候选全局最小值，须从逐卡原始记录统一生成可复算的资源结论。",
+      "acceptance_criteria": [
+        "按相同观测区间分别统计 B0、P、C 的逐卡峰值 allocated、峰值 reserved、设备总容量、容量减 reserved 的余量及实测最小可用量。每个极值给出独立的作业、rank 和步号，不假设各指标出现在同一张卡。",
+        "复算第三轮有效正式记录，候选最小可用量应为 42794778624 B，可定位至 846a43802d850e2ac961/r2.jsonl 第 30 步。保留 B0 最坏 allocated 17570478080 B、P 与 C 最坏 allocated 17573078016 B 及原在途预算的独立核对结果。",
+        "验证汇总能识别最大 reserved 与最小可用量分别发生在不同 rank 的情况。将修正后的计算应用于后续完整候选，使原始记录、机器可读结果和报告一致。"
+      ],
+      "sources": []
+    },
+    {
+      "id": "DSV41-019",
+      "description": "修复第三轮 Stable 后复验第二项 KL 键表优化。固定父版 P 仍为首轮已接受的 0.25 GiB 参数预取版本 b6b43ca98dc1b95911a22b1df4336439b3c71078d2384c2f4f7ac215bb2b608c，原始 B0 摘要为 51453b83ea771d71fa68a4d91ef26a0bd056e2e62e9b297734404940b16adc6a。第三轮 Stable 067bb0867d2b6530337b87b15be051f5adf4cb2e44c3ae4207c9b3f5419a9c68 的增量 8.831570%、累计 9.801040%，因 RMSNorm 回归暂未接受。差异及原始记录见 evidence/chain.json、candidate.patch、precision.patch、snapshots 和 round2。保持原八卡目标负载，先修复正确性并复验原门槛。",
+      "acceptance_criteria": [
+        "保留 B0、有效 P、第二轮未通过独立确认的候选、第三轮 Fixed 和 Stable 的可恢复差异及测量记录。冻结修复后源码、配置、入口和实际导入版本。修复本身不另加 0.5% 门槛，不把未接受版本作为新父版。",
+        "通过 DSV41-015 至 018，重跑动态 Indexed 双向捕获、配方独立部署、KL 边界、RMSNorm 及相关模型回归。保留四层、宽度 5120、专家中间维 2304、序列长 4096、16 路由专家、Top-6、BF16、full AC、FSDP4+TP2/SP+EP2、原始输入顺序及所有训练分支。",
+        "在真实八卡上重新执行完整精度、分布式一致性和资源审计。按原容差核对各微批、辅助损失、路由统计、梯度、参数更新、优化器状态和正常退出。用独立图及 Prof 证明预取和 KL 键表优化仍命中，核实缓存预算、生命周期、通信依赖、RMSNorm 新计算顺序及最坏卡余量。",
+        "对冻结修复版分别重新校准 P/P 和 B0/B0 噪声，独立完成无 Prof 的 P/C 增量与 B0/C 累计配对。沿用第 11 至 30 步完整窗口、八卡逐步最大耗时、全部有效配对及异常排除规则。相对固定 P 的增量须至少 0.5%、严格超过噪声且两个次序中位收益均为正。",
+        "累计达到 10% 时，使用全新独立进程再次完成 B0/B0 和 B0/C 确认，按未舍入收益和原噪声、次序条件判定。未达标时保留真实结果及差距，禁止重复抽取有利样本。阶段验收与最终确认分别报告。",
+        "若修复后的阶段收益成立而累计或独立确认仍不足，保留阶段送审路径。更新 sparse_attention.py 中 reference_sparse_attention 的 FP32 softmax、sink 列切片和 BF16 转换时间线，区分前向、重算及可消除区间。第三轮约 125.954 毫秒为独占时间上界，依据修复版实测重新给出下一项优化所需节省时间、等价性边界及否定条件，单独安排后续优化验收。"
+      ],
+      "sources": []
+    }
+  ],
+  "constraints": [
+    "总目标保持为本次最新 upstream/master 对应的 HyperParallel GraphCompiler DSV4.1 全局 16 个路由专家裁剪网络，在真实八卡 NPU 上整网 MFU 相对原始 B0 提升至少 10%。每项新优化相对上一已接受完整版本提升至少 0.5%，均按未舍入相对收益判断。",
+    "保持既有冻结工作量、精度、训练路径、并行拓扑、设备环境、计时窗口、有效工作量核算、噪声校准、交替配对及异常排除规则。正确性修复复验原阶段门槛，不叠加新的增量门槛。",
+    "最终完成必须由冻结最终版本相对 B0 的全新独立八卡确认达到 10%，严格超过对应噪声带且两个执行次序中位收益均为正，同时通过全部有效需求及回归。"
+  ]
+}

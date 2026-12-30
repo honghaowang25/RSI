@@ -1,0 +1,209 @@
+{
+  "status": "passed",
+  "report": "第 8 轮全部 29 项需求及历史回归通过自测，申请阶段及总目标核验。\n\n完成稀疏注意力 BF16 转换与 sink 切片重排，保留 FP32 softmax、可学习 sink 及反向梯度语义。冻结候选 Cast 的源码摘要为 2e319bbb6df9e098341eb706769aed33f8949cb18d193c80d5bbaf1c8c3d6074。\n\n真实八卡正式测量中，相对固定父版 Axis 的整网 MFU 增量为 2.465644%，超过 0.5% 门槛及 0.035168% 噪声带。相对 B0 的直接累计收益为 11.918239%。全新独立确认收益为 12.390935%，超过 10% 总门槛及 0.353832% 噪声带，AC、CA 两种次序中位收益分别为 12.601526% 和 12.390935%。总目标通过自测。\n\n30 次正式启动全部完成八卡 30 步并正常退出，15 对有效测量全部保留。151 项项目测试、4 项指定模型测试、动态联合图回放、算子精度、分布式一致性及资源审计均通过。候选最大 allocated 与 Axis 相同。\n\n早期误用旧版本切换脚本产生两次诊断启动，已保留原始记录并排除在正式测量之外。普通 shell 的 CPU 精度测试曾因 cpuinfo 初始化失败，已在指定训练环境完整复测通过。未提交或推送。\n\n完整报告见 experiments/round-008/report.md，精确配对结果见 review_ratios.json，交付核查见 delivery.json。复算及交付检查退出码均为 0。",
+  "checks": [
+    {
+      "id": "DSV41-001",
+      "passed": true,
+      "script": "acceptance/scripts/r8_final.py",
+      "evidence": "experiments/round-008/round7/round6/round5/round4/round3/round2/history/baseline.json",
+      "detail": "核实原始快照 2648 个文件摘要、共同适配、资产配置及真实八卡基线。未获得可独立核验的 upstream 提交号。"
+    },
+    {
+      "id": "DSV41-002",
+      "passed": true,
+      "script": "acceptance/scripts/r8_graph.py",
+      "evidence": "experiments/round-008/graph.json",
+      "detail": "候选联合图包含 14084 个节点、2474 个重算节点和 102 个分片参数。确认完整训练分支、联合图复用及图外优化器更新。"
+    },
+    {
+      "id": "DSV41-003",
+      "passed": true,
+      "script": "acceptance/scripts/r8_history.py",
+      "evidence": "experiments/round-008/round7/round6/round5/round4/round3/round2/history/mechanism.json",
+      "detail": "隔离复算历史八卡 Prof、通信暴露区间及首轮预取优化依据。"
+    },
+    {
+      "id": "DSV41-004",
+      "passed": true,
+      "script": "acceptance/scripts/r8_history.py",
+      "evidence": "experiments/round-008/history.json",
+      "detail": "复核首轮六对收益中位数 1.071565%，超过 0.432464% 噪声带。当前候选继续保留每微批前向 84 次、反向 88 次预取。"
+    },
+    {
+      "id": "DSV41-005",
+      "passed": true,
+      "script": "acceptance/scripts/r8_regression.py",
+      "evidence": "experiments/round-008/accuracy.json",
+      "detail": "真实八卡完成 30 步、60 微批精度审计。相对 B0 归一化损失最大绝对差为 9.57560902e-7，全局梯度范数、受检梯度及更新样本差异为零。"
+    },
+    {
+      "id": "DSV41-006",
+      "passed": true,
+      "script": "acceptance/scripts/r8_review_ratios.py",
+      "evidence": "experiments/round-008/review_ratios.json",
+      "detail": "逐卡整数纳秒独立复算全部 15 对。增量 2.465644%，直接累计 11.918239%，独立确认 12.390935%，总目标达标。"
+    },
+    {
+      "id": "DSV41-007",
+      "passed": true,
+      "script": "acceptance/scripts/r8_test_ledger.py",
+      "evidence": "experiments/round-008/offline.json",
+      "detail": "32 项错误记录或缺失检查及三个不完整追加批次均被拒绝。缺少独立确认、反向链或必要回归时不能完整通过。"
+    },
+    {
+      "id": "DSV41-008",
+      "passed": true,
+      "script": "acceptance/scripts/r8_drift.py",
+      "evidence": "experiments/round-008/temporal.json",
+      "detail": "30 次正式作业全部正常退出，无正式样本排除。保留全部慢步，计时窗口最大单卡可用显存极差为 2428928 B，跨作业分析见 crossjob.json。"
+    },
+    {
+      "id": "DSV41-009",
+      "passed": true,
+      "script": "acceptance/scripts/r8_history.py",
+      "evidence": "experiments/round-008/round7/round6/round5/round4/round3/round2/history/resume/separation.json",
+      "detail": "复核九个预取锚点及中间预算分离分析。保留 0.25 GiB 预取预算，在途峰值 188907520 B。"
+    },
+    {
+      "id": "DSV41-010",
+      "passed": true,
+      "script": "acceptance/scripts/r8_unit_result.py",
+      "evidence": "experiments/round-008/unit.json",
+      "detail": "151 项项目测试全部通过，覆盖真实配方、固定补齐六批交替输入、辅助掩码、输入守卫及后端契约。"
+    },
+    {
+      "id": "DSV41-011",
+      "passed": true,
+      "script": "acceptance/scripts/r8_analyze.py",
+      "evidence": "experiments/round-008/mechanism.json",
+      "detail": "保留每步 4 次紧凑键表转换。KL 独占时间中位数为 11.445 毫秒，与 Axis 的 11.444 毫秒一致，历史阶段收益无显著回退。"
+    },
+    {
+      "id": "DSV41-012",
+      "passed": true,
+      "script": "acceptance/scripts/r8_replay_check.py",
+      "evidence": "experiments/round-008/dynamic.json",
+      "detail": "Indexed 的 256 和 252 个压缩键双向交替共 12 批，每组仅编译一次。损失、梯度、裁剪和更新与 B0 联合图一致。"
+    },
+    {
+      "id": "DSV41-013",
+      "passed": true,
+      "script": "acceptance/scripts/r8_layout.py",
+      "evidence": "experiments/round-008/layout.json",
+      "detail": "源码与独立部署布局分别通过三个正例，均检出五项配置错误及十二项后续掩码回放错误。"
+    },
+    {
+      "id": "DSV41-014",
+      "passed": true,
+      "script": "acceptance/scripts/r8_evidence.py",
+      "evidence": "experiments/round-008/evidence.json",
+      "detail": "保留完整版本链及第二轮未达标的独立确认，重新核验训练配置、联合图、动态回放和 KL 键表。"
+    },
+    {
+      "id": "DSV41-015",
+      "passed": true,
+      "script": "acceptance/scripts/r8_models.py",
+      "evidence": "experiments/round-008/compat.json",
+      "detail": "原四项指定模型前反向测试全部通过。参考实现记录 11 次默认调用和 6 次显式稳定权重梯度调用。"
+    },
+    {
+      "id": "DSV41-016",
+      "passed": true,
+      "script": "acceptance/scripts/r8_stable.py",
+      "evidence": "experiments/round-008/stable_graph.json",
+      "detail": "真实 NPU 大数反例的直接调用、自定义反向及联合图回放均通过。权重梯度为有限的 2^68，输入梯度为零。四层安全归约链和五类反例均通过。"
+    },
+    {
+      "id": "DSV41-017",
+      "passed": true,
+      "script": "acceptance/scripts/r8_census.py",
+      "evidence": "experiments/round-008/census.json",
+      "detail": "无设备查询投影及完整压缩层共八次前反向估算通过，核实输出、梯度、模块绑定、后端配置及缓存恢复。"
+    },
+    {
+      "id": "DSV41-018",
+      "passed": true,
+      "script": "acceptance/scripts/r8_peaks.py",
+      "evidence": "experiments/round-008/peaks.json",
+      "detail": "复核第三轮最低可用量更正值 42794778624 B。当前候选最大 allocated 为 17573078016 B，与 Axis 相同。最低可用量为 43973677056 B，定位至 75e3515f67c323ccbde7 的 rank 2 第 22 步。"
+    },
+    {
+      "id": "DSV41-019",
+      "passed": true,
+      "script": "acceptance/scripts/r8_final.py",
+      "evidence": "experiments/round-008/final.json",
+      "detail": "冻结候选重新通过八卡精度、资源、联合图和正式比较。保留第三、四轮历史记录及资源漂移证据。"
+    },
+    {
+      "id": "DSV41-020",
+      "passed": true,
+      "script": "acceptance/scripts/r8_checks.py",
+      "evidence": "experiments/round-008/checks.json",
+      "detail": "原 OpSelect 用例及 40 项后端分支检查通过，覆盖 auto、torch_npu、native、稳定归约开关及上下文恢复。"
+    },
+    {
+      "id": "DSV41-021",
+      "passed": true,
+      "script": "acceptance/scripts/r8_memory.py",
+      "evidence": "experiments/round-008/memory.json",
+      "detail": "查询归一化反向工作峰值为 83905028 B，小型 CSA2 为 10312 B，均与独立参考一致。遗漏显式归约临时张量的反例被拒绝。"
+    },
+    {
+      "id": "DSV41-022",
+      "passed": true,
+      "script": "acceptance/scripts/r8_pure.py",
+      "evidence": "experiments/round-008/checks.json",
+      "detail": "纯 CPU 独立运行一项及组合运行两项均通过。初始和结束设备名称均为 privateuseone，未加载真实 NPU 反向算子，模拟前反向断言保留。"
+    },
+    {
+      "id": "DSV41-023",
+      "passed": true,
+      "script": "acceptance/scripts/r8_final.py",
+      "evidence": "experiments/round-008/final.json",
+      "detail": "保留第五轮精确累计 2806800976/28071041611 低于 10% 的原始记录。当前完整版本通过训练精度、资源及收益核查。"
+    },
+    {
+      "id": "DSV41-024",
+      "passed": true,
+      "script": "acceptance/scripts/r8_fixcheck.py",
+      "evidence": "experiments/round-008/fixcheck.json",
+      "detail": "80/96 双向交替各六批，每组仅编译一次。损失与每批 16 个参数梯度与独立 B0 参考逐位一致。内部补齐、尾部补齐、CE 忽略真实位置及无掩码检查通过。"
+    },
+    {
+      "id": "DSV41-025",
+      "passed": true,
+      "script": "acceptance/scripts/r8_lint.py",
+      "evidence": "experiments/round-008/post_lint.json",
+      "detail": "Pylint 3.3.7 使用原项目配置检查累计修改的全部 14 个 Python 文件，零诊断，退出码 0。"
+    },
+    {
+      "id": "DSV41-026",
+      "passed": true,
+      "script": "acceptance/scripts/r8_final.py",
+      "evidence": "experiments/round-008/final.json",
+      "detail": "复核第六轮增量 8.790230%、累计 10.048117% 和未达标的独立确认 9.867107%，保留历史异常记录。"
+    },
+    {
+      "id": "DSV41-027",
+      "passed": true,
+      "script": "acceptance/scripts/r8_lizard.py",
+      "evidence": "experiments/round-008/lizard_post.json",
+      "detail": "Lizard 1.25.0 检查真实累计差异，14 个文件命中 39 个函数，最高 15 CCN、99 NLOC，退出码 0。动态序列轴、共享关系及输入拒绝行为回归通过。"
+    },
+    {
+      "id": "DSV41-028",
+      "passed": true,
+      "script": "acceptance/scripts/r8_history.py",
+      "evidence": "experiments/round-008/history.json",
+      "detail": "隔离复核第七轮已接受 Axis 版本。相对首轮预取增量 8.597235%，相对 B0 累计 9.589340%。保留全部历史配对和跨作业资源变化记录。"
+    },
+    {
+      "id": "DSV41-029",
+      "passed": true,
+      "script": "acceptance/scripts/r8_delivery.py",
+      "evidence": "experiments/round-008/final.json",
+      "detail": "BF16 转换前移在真实八卡前向及重算各命中 8 次，目标区间独占时间中位数从 206.484 降至 147.336 毫秒。真实 NPU 12 组梯度对照和双向动态回放通过。相对 Axis 增量 2.465644%，累计 11.918239%，独立确认 12.390935%，阶段及总目标均通过自测。完整交付摘要见 delivery.json。"
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "status": "passed",
+  "report": "第 4 轮全部 19 项阶段条件及历史回归通过自测，申请阶段核验。10% 总目标尚未达成。\n\n修复了 RMSNorm 参考接口、FP32 权重梯度中间溢出及无设备资源估算兼容性。冻结候选摘要为 24a73371713b74852e9784f2d80ea7c15a484621eb2da40649cb4feca7474505。135 项相关单测、4 项指定模型测试、动态回放及真实八卡精度审计均通过。\n\n相对固定父版 P 的整网 MFU 增量为 8.343622%，超过 0.5% 门槛及 0.210486% 噪声带。相对 B0 的直接累计收益为 9.669925%，超过 8.388343% 噪声带。两组正反次序收益均为正。距总目标仍差 0.330075 个百分点，约 8.445 毫秒/步，未触发独立确认。\n\n21 次正式启动中，20 次组成有效配对，1 次因设备繁忙退出。保留全部有效慢步，两次基线作业出现可用显存漂移，额外占用来源尚未确证。第三轮显存汇总已更正。下一项可独立验证 sink 切片和 BF16 转换融合，本轮实测独占区间上界为 125.946 毫秒。\n\n完整报告见 experiments/round-004/report.md，交付核查见 experiments/round-004/delivery.json。全部复算退出码为 0。未提交或推送。",
+  "checks": [
+    {
+      "id": "DSV41-001",
+      "passed": true,
+      "script": "acceptance/scripts/r4_final.py",
+      "evidence": "experiments/round-004/round3/round2/history/baseline.json",
+      "detail": "复核原始快照 2648 个文件摘要、共同适配、资产及八卡基线。没有可独立核验的 upstream 提交号。"
+    },
+    {
+      "id": "DSV41-002",
+      "passed": true,
+      "script": "acceptance/scripts/r4_graph.py",
+      "evidence": "experiments/round-004/graph.json",
+      "detail": "修复版联合图 14076 个节点、2470 个重算节点、102 个分片参数。保留完整训练分支、梯度累积及图外优化器更新。"
+    },
+    {
+      "id": "DSV41-003",
+      "passed": true,
+      "script": "acceptance/scripts/r4_history.py",
+      "evidence": "experiments/round-004/round3/round2/history/mechanism.json",
+      "detail": "隔离复算历史八卡 Prof 和通信暴露区间，确认首轮参数收集优化依据。"
+    },
+    {
+      "id": "DSV41-004",
+      "passed": true,
+      "script": "acceptance/scripts/r4_history.py",
+      "evidence": "experiments/round-004/history.json",
+      "detail": "复核首轮固定父版收益 1.071565%，超过 0.432464% 噪声带。修复版保留每微批前向 84 次、反向 88 次预取。"
+    },
+    {
+      "id": "DSV41-005",
+      "passed": true,
+      "script": "acceptance/scripts/r4_regression.py",
+      "evidence": "experiments/round-004/accuracy.json",
+      "detail": "八卡 30 步、60 微批完整审计通过。归一化损失最大绝对差 9.581187e-7，全局梯度范数、受检梯度及更新样本差异为零。"
+    },
+    {
+      "id": "DSV41-006",
+      "passed": true,
+      "script": "acceptance/scripts/r4_review_ratios.py",
+      "evidence": "experiments/round-004/review_ratios.json",
+      "detail": "从逐卡整数纳秒独立复算 10 对有效测量。增量 8.343622%，累计 9.669925%，无显著回退，尚差约 8.445 毫秒/步。"
+    },
+    {
+      "id": "DSV41-007",
+      "passed": true,
+      "script": "acceptance/scripts/r4_test_ledger.py",
+      "evidence": "experiments/round-004/offline.json",
+      "detail": "历史台账与本轮四个判定入口复核通过。拒绝 12 类错误记录及三个不完整追加批次。"
+    },
+    {
+      "id": "DSV41-008",
+      "passed": true,
+      "script": "acceptance/scripts/r4_drift.py",
+      "evidence": "experiments/round-004/temporal.json",
+      "detail": "保留全部 20 次成对成功作业及慢步。一项设备繁忙退出后按整对恢复。两个 B0 作业出现可用显存波动，未发现进程 reserved 同步增长。"
+    },
+    {
+      "id": "DSV41-009",
+      "passed": true,
+      "script": "acceptance/scripts/r4_history.py",
+      "evidence": "experiments/round-004/round3/round2/history/resume/separation.json",
+      "detail": "复核九个预取锚点及中间预算分离分析。当前保持 0.25 GiB 预算，实测在途峰值 188907520 B。"
+    },
+    {
+      "id": "DSV41-010",
+      "passed": true,
+      "script": "acceptance/scripts/r4_unit_result.py",
+      "evidence": "experiments/round-004/unit.json",
+      "detail": "指定训练环境完整复跑 135 项单测，全部通过。实际配方、六批交替补齐及辅助掩码守卫均通过。"
+    },
+    {
+      "id": "DSV41-011",
+      "passed": true,
+      "script": "acceptance/scripts/r4_analyze.py",
+      "evidence": "experiments/round-004/mechanism.json",
+      "detail": "每步 64 次大表转换替换为 4 次紧凑表转换。KL 独占时间中位数由 177.119 降至 11.456 毫秒，固定父版增量达标。"
+    },
+    {
+      "id": "DSV41-012",
+      "passed": true,
+      "script": "acceptance/scripts/r4_replay_check.py",
+      "evidence": "experiments/round-004/dynamic.json",
+      "detail": "256 和 252 个压缩键双向交替共 12 批，每组仅编译一次。损失、KL、裁剪前后梯度及更新后参数摘要与 B0 一致。"
+    },
+    {
+      "id": "DSV41-013",
+      "passed": true,
+      "script": "acceptance/scripts/r4_layout.py",
+      "evidence": "experiments/round-004/layout.json",
+      "detail": "源码与独立部署布局分别通过三个正例，均检出五个配置反例及十二个后续掩码回放反例。"
+    },
+    {
+      "id": "DSV41-014",
+      "passed": true,
+      "script": "acceptance/scripts/r4_evidence.py",
+      "evidence": "experiments/round-004/evidence.json",
+      "detail": "完整保留历史版本链、第二轮未达标确认及第三轮原始记录。修复版重新核验图、训练状态与 KL 优化，阶段收益成立。"
+    },
+    {
+      "id": "DSV41-015",
+      "passed": true,
+      "script": "acceptance/scripts/r4_models.py",
+      "evidence": "experiments/round-004/compat.json",
+      "detail": "修复前四项模型测试均出现关键字参数错误。修复后原四项全部通过，实际记录 11 次默认调用和 6 次稳定归约调用。"
+    },
+    {
+      "id": "DSV41-016",
+      "passed": true,
+      "script": "acceptance/scripts/r4_stable.py",
+      "evidence": "experiments/round-004/stable_graph.json",
+      "detail": "真实 NPU 修复前五次检查均溢出，修复后各元素权重梯度为 2^68，输入梯度为零。四层实际归约链及五类反例通过。precision.json 核实第 1、4 步 rank 6、7 的目标梯度、更新和状态。"
+    },
+    {
+      "id": "DSV41-017",
+      "passed": true,
+      "script": "acceptance/scripts/r4_census.py",
+      "evidence": "experiments/round-004/compat_cpu.json",
+      "detail": "无设备环境复现两条路径缺少 NPU 反向算子的错误。修复后查询投影和完整 CSA2 的自动及 native 路径均完成前反向估算，梯度形状、类型与缓存恢复通过。"
+    },
+    {
+      "id": "DSV41-018",
+      "passed": true,
+      "script": "acceptance/scripts/r4_peaks.py",
+      "evidence": "experiments/round-004/peaks.json",
+      "detail": "第三轮最小可用量更正为 42794778624 B，定位至 846a43802d850e2ac961 的 rank 2 第 30 步。本轮候选最大 allocated 为 17573078016 B，最小可用量为 43971403776 B。各极值独立记录来源。"
+    },
+    {
+      "id": "DSV41-019",
+      "passed": true,
+      "script": "acceptance/scripts/r4_final.py",
+      "evidence": "experiments/round-004/final.json",
+      "detail": "冻结修复版相对 P 增量 8.343622%，直接累计 9.669925%，均超过对应噪声且两个次序为正。阶段达标，累计未达到 10%，未触发独立确认。"
+    }
+  ]
+}

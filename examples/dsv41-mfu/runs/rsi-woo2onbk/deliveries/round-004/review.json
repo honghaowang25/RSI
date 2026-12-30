@@ -1,0 +1,26 @@
+{
+  "report": "第 4 轮累计检视完成。基线与候选共 13 个差异文件，均可由累计补丁逐字还原。本轮发现 3 项问题，交由 Intake 裁决。\n\n重点核查了 16 专家训练配方、FSDP 预取与梯度通信配置、交替填充的辅助损失掩码、KL 键缓存与梯度散射、CSA2 查询归一化反向及无设备资源估算。60 项定向 CPU 测试和 22 个 FP32/BF16 精度用例通过。另完成 27 组 BF16 KL 差分验证，覆盖重复索引、负索引、非连续输入、分块尾部及回退路径。资源估算测试另有两项失败，详见本轮意见。\n\n历轮意见复核如下。\nR1-01 已解决。原测试无法识别专家数、预取和掩码回退。当前测试读取真实配方，逐项在内存中回退配置均能触发断言，交替输入自然对齐、中间填充和尾部填充样本通过。\nR2-01 已解决。原缓存阈值会特化动态压缩键数量。当前使用静态可证明条件选择缓存。按两种捕获顺序重放 256、252、254、253 个压缩键，联合图均可复用，损失及 15 项梯度与基线一致。\nR2-02 已解决。原配方测试依赖源码相对路径。当前通过包资源读取，在独立部署测试目录且候选包可导入的条件下，相关三项测试通过。\nR3-01 已解决。共享 CPU 参考实现已兼容 stable_weight_grad，原先失败的四项 DSV4.1 模型测试全部通过。\nR3-02 已解决。当前先归一化再计算权重梯度。使用输入 2^60、上游梯度 2^68、零权重的反例，CPU 内核替身及联合图均得到有限的 2^68 权重梯度，非连续输入及回退分支也通过。\nR3-03 原触发问题已解决。在仅模拟 NPU 设备名称的 CPU FakeTensor 环境中，查询投影和完整小型 CSA2 层使用 auto、torch_npu、native 均能完成估算，退出上下文后选择器和后端配置恢复。新增适配器仍存在本轮列出的问题。\n\n验证范围限于只读源码、CPU 小型实验和设备算子替身。FP16 精度用例受当前环境 cpuinfo 初始化失败限制。未执行真实 NPU 内核、训练或整网 MFU 验收，实际性能及设备峰值仍由 Intake 核查。",
+  "findings": [
+    {
+      "id": "R4-01",
+      "location": "hyper_parallel/auto_parallel/_npu_contracts.py:386-396",
+      "issue": "P2 新增 RMSNorm 资源估算适配器丢弃已解析的后端实现，直接调用模块全局函数。自动选择或显式选择 torch_npu 时，当前上下文提供的替身内核会被绕过，导致项目已有的后端契约回归测试失败。",
+      "evidence": "亲自复现。在隔离 CPU 进程中仅模拟 npu 设备名称，tests/ut/auto_parallel/test_op_select_contracts.py:29-47 的 test_op_select_contracts_do_not_leak_into_runtime 在基线通过，候选在第 41 行报告预期调用一次、实际零次。该用例使用普通二维 RMSNorm，未启用新增权重归约。源码显示第 386 行已解析 operation，第 390 行却返回独立函数，第 396 行直接调用全局 npu_rms_norm。在内存中改为调用当前 TORCH_NPU.npu_rms_norm 后，原测试和新增估算测试均通过。",
+      "suggestion": "让估算适配器委托当前解析出的 operation 或当前上下文实际提供的替身内核，同时保持设备专用反向隔离。保留并重跑原有测试，补充 stable_weight_grad 开关和显式 torch_npu 两种情况，验证替身调用次数、native 选择及退出后的缓存恢复。"
+    },
+    {
+      "id": "R4-02",
+      "location": "hyper_parallel/auto_parallel/_npu_contracts.py:387-396；hyper_parallel/components/ops/impl/rms_norm.py:76-79,125-146",
+      "issue": "P2 资源估算适配器使启用 stable_weight_grad 的 BF16 查询归一化完全跳过显式 FP32 权重归约，导致估算遗漏反向临时张量，在部分配置下低估激活工作内存。",
+      "evidence": "亲自复现。使用项目 _layer_census._measure 和 CPU FakeTensor，在相同前向替身下，仅将设备融合反向替换为同形状输出，以保留候选实际执行的 FP32 归约作为对照。对于 [1,4096,1280] 的 BF16 查询归一化，两者保存量均为 10,502,144 字节，候选反向激活峰值为 21,004,292 字节，对照为 83,905,028 字节。完整小型 CSA2 层在 hidden_size=16、q_lora_rank=64、序列长度 8 时分别为 4,552 和 10,312 字节。原始小层配置的整层峰值未变化。源码显示估算路径返回普通函数，使 isinstance(operation, _NpuRMSNorm) 恒为假，而替身反向仅构造两个梯度输出。以上为估算模型差异，尚未证实目标整网的实际峰值变化。",
+      "suggestion": "为估算后端提供配套的融合反向形状契约，让满足 BF16 三维输入及可训练权重条件的路径继续执行显式 FP32 归约，普通路径保持原契约。增加 _measure 差分测试，对比开关关闭、开启及仅替换融合内核的参考路径，检查保存量和反向工作内存。"
+    },
+    {
+      "id": "R4-03",
+      "location": "tests/ut/components/ops/test_rms_norm.py:64-76；hyper_parallel/auto_parallel/_npu_contracts.py:382-386",
+      "issue": "P3 新增 test_census_scale_gradient 在未注册 npu 设备类型的纯 CPU 环境中无法执行到反向断言，使新增无设备回归测试依赖可选加速器环境。",
+      "evidence": "亲自复现。在 PyTorch 2.14 CPU 环境禁用设备扩展自动加载后，该测试于第 72 行进入 _contract_select，因 torch.device(\"npu\") 抛出 RuntimeError。仅在隔离进程模拟设备名称后测试通过。设备名称假设在基线已经存在，本轮新增测试直接依赖该假设。npu_contracts 只替换 torch_npu 模块，未注册设备类型。tests/ut/conftest.py:191-194 允许环境未安装 torch_npu。",
+      "suggestion": "让契约解析在 CPU 环境按设备类型名称选择 NPU 替身，避免依赖真实设备类型注册，或在测试中局部模拟解析所需的设备类型。显式设置并恢复 auto 后端，在无 torch_npu 的独立 CPU 进程运行该用例，确认实际经过替身前反向并检查输出和梯度。"
+    }
+  ]
+}

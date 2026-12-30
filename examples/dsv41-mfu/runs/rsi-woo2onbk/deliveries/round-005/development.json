@@ -1,0 +1,167 @@
+{
+  "status": "passed",
+  "report": "第 5 轮全部 23 项阶段条件及历史回归通过自测，申请阶段核验。10% 总目标尚未达成。\n\n修复了 RMSNorm 估算适配器绕过当前后端、稳定权重梯度临时张量漏算及纯 CPU 测试的设备名称依赖。冻结候选摘要为 4aae3f278622ae16da987a04eb5380264e2c69630236381c902cbac968cbe246。144 项项目单测、4 项指定模型测试、动态回放、纯 CPU 差分检查及八卡训练精度审计均通过。\n\n相对固定父版 P，整网 MFU 增量为 8.343594%，超过 0.5% 门槛及 0.211224% 噪声带。相对 B0 的直接累计收益为 9.9989199364%，噪声带为 0.212633%，两种执行次序均为正。距总目标仍差 0.0010800636 个百分点，约 0.027562 毫秒/步。精确中位数低于 10%，未触发独立确认，未追加抽样。\n\n20 次正式作业全部完成真实八卡 30 步训练并正常退出。历史资源漂移和全部有效慢步均已保留。下一项可独立验证 sink 切片与 BF16 转换融合，本轮实测独占时间上界为 125.935 毫秒。\n\n完整报告见 experiments/round-005/report.md，交付核查见 experiments/round-005/delivery.json。复算与交付检查退出码均为 0。未提交或推送。",
+  "checks": [
+    {
+      "id": "DSV41-001",
+      "passed": true,
+      "script": "acceptance/scripts/r5_final.py",
+      "evidence": "experiments/round-005/round4/round3/round2/history/baseline.json",
+      "detail": "复核原始快照 2648 个文件摘要、共同适配、实际资产及八卡基线。未获得可独立核验的 upstream 提交号。"
+    },
+    {
+      "id": "DSV41-002",
+      "passed": true,
+      "script": "acceptance/scripts/r5_graph.py",
+      "evidence": "experiments/round-005/graph.json",
+      "detail": "联合图 14076 个节点、2470 个重算节点、102 个分片参数。确认完整训练分支、梯度累积、图复用及优化器更新。"
+    },
+    {
+      "id": "DSV41-003",
+      "passed": true,
+      "script": "acceptance/scripts/r5_history.py",
+      "evidence": "experiments/round-005/round4/round3/round2/history/mechanism.json",
+      "detail": "隔离复算历史八卡 Prof、通信暴露及首轮参数预取的优化依据。"
+    },
+    {
+      "id": "DSV41-004",
+      "passed": true,
+      "script": "acceptance/scripts/r5_history.py",
+      "evidence": "experiments/round-005/history.json",
+      "detail": "首轮固定父版收益 1.071565%，超过 0.432464% 噪声带。当前候选保留每微批前向 84 次、反向 88 次预取。"
+    },
+    {
+      "id": "DSV41-005",
+      "passed": true,
+      "script": "acceptance/scripts/r5_regression.py",
+      "evidence": "experiments/round-005/accuracy.json",
+      "detail": "八卡 30 步、60 微批审计通过。归一化损失最大绝对差 1.43634136e-6，全局梯度范数及受检梯度和更新样本差异为零。"
+    },
+    {
+      "id": "DSV41-006",
+      "passed": true,
+      "script": "acceptance/scripts/r5_review_ratios.py",
+      "evidence": "experiments/round-005/review_ratios.json",
+      "detail": "从逐卡整数纳秒独立复算 10 对有效测量。增量 8.343594%，累计 9.9989199364%，未显著回退。累计未达到 10%，未触发独立确认。"
+    },
+    {
+      "id": "DSV41-007",
+      "passed": true,
+      "script": "acceptance/scripts/r5_test_ledger.py",
+      "evidence": "experiments/round-005/offline.json",
+      "detail": "拒绝 18 类错误记录及三个不完整追加批次。遗漏后端检查、反向临时量或独立 CPU 用例均不能通过判定。"
+    },
+    {
+      "id": "DSV41-008",
+      "passed": true,
+      "script": "acceptance/scripts/r5_drift.py",
+      "evidence": "experiments/round-005/temporal.json",
+      "detail": "20 次正式作业全部正常退出，无样本排除。保留全部慢步，正式窗口最大可用显存极差 161538048 B。"
+    },
+    {
+      "id": "DSV41-009",
+      "passed": true,
+      "script": "acceptance/scripts/r5_history.py",
+      "evidence": "experiments/round-005/round4/round3/round2/history/resume/separation.json",
+      "detail": "复核九个预取锚点及中间预算分离分析，保留已接受的 0.25 GiB 预取预算。"
+    },
+    {
+      "id": "DSV41-010",
+      "passed": true,
+      "script": "acceptance/scripts/r5_unit_result.py",
+      "evidence": "experiments/round-005/unit.json",
+      "detail": "144 项项目测试全部通过，覆盖实际配方、六批交替补齐、辅助掩码、输入守卫和后端契约。"
+    },
+    {
+      "id": "DSV41-011",
+      "passed": true,
+      "script": "acceptance/scripts/r5_analyze.py",
+      "evidence": "experiments/round-005/mechanism.json",
+      "detail": "每步 64 次大张量转换替换为 4 次紧凑表转换。KL 独占时间中位数从 177.119 降至 11.407 毫秒，固定父版增量达标。"
+    },
+    {
+      "id": "DSV41-012",
+      "passed": true,
+      "script": "acceptance/scripts/r5_replay_check.py",
+      "evidence": "experiments/round-005/dynamic.json",
+      "detail": "256 和 252 个压缩键双向交替共 12 批，每组只编译一次。损失、梯度、裁剪及更新与 B0 联合图一致。"
+    },
+    {
+      "id": "DSV41-013",
+      "passed": true,
+      "script": "acceptance/scripts/r5_layout.py",
+      "evidence": "experiments/round-005/layout.json",
+      "detail": "源码与独立部署布局各通过三个正例，分别检出五项配置反例及十二项掩码回放反例。"
+    },
+    {
+      "id": "DSV41-014",
+      "passed": true,
+      "script": "acceptance/scripts/r5_evidence.py",
+      "evidence": "experiments/round-005/evidence.json",
+      "detail": "完整保留历史版本链及第二轮未达标的独立确认，重新核验修复版训练配置、图和 KL 优化。"
+    },
+    {
+      "id": "DSV41-015",
+      "passed": true,
+      "script": "acceptance/scripts/r5_models.py",
+      "evidence": "experiments/round-005/compat.json",
+      "detail": "原四项模型测试全部通过。参考路径记录 11 次默认调用及 6 次显式稳定归约调用。"
+    },
+    {
+      "id": "DSV41-016",
+      "passed": true,
+      "script": "acceptance/scripts/r5_stable.py",
+      "evidence": "experiments/round-005/stable_graph.json",
+      "detail": "真实 NPU 大数反例的直接、自定义反向及联合图检查全部通过，权重梯度为有限的 2^68。四层归约链及五类反例通过，重点梯度和更新见 precision.json。"
+    },
+    {
+      "id": "DSV41-017",
+      "passed": true,
+      "script": "acceptance/scripts/r5_census.py",
+      "evidence": "experiments/round-005/census.json",
+      "detail": "无设备查询投影及完整压缩层共八次前反向估算通过。核实输出、梯度、模块绑定、配置及缓存恢复。"
+    },
+    {
+      "id": "DSV41-018",
+      "passed": true,
+      "script": "acceptance/scripts/r5_peaks.py",
+      "evidence": "experiments/round-005/peaks.json",
+      "detail": "复核第三轮更正值 42794778624 B。本轮候选峰值 allocated 为 17573078016 B，最低可用量 41846374400 B，定位至 rank 2 第 3 步。"
+    },
+    {
+      "id": "DSV41-019",
+      "passed": true,
+      "script": "acceptance/scripts/r5_final.py",
+      "evidence": "experiments/round-005/final.json",
+      "detail": "冻结修复版重新完成八卡精度、资源、图及正式比较，原阶段门槛通过。保留第三、四轮全部历史记录。"
+    },
+    {
+      "id": "DSV41-020",
+      "passed": true,
+      "script": "acceptance/scripts/r5_checks.py",
+      "evidence": "experiments/round-005/checks.json",
+      "detail": "原 OpSelect 用例修复前替身调用零次并失败，修复后调用一次并通过。40 项后端与分支检查覆盖 auto、torch_npu、native 和重复进入退出。"
+    },
+    {
+      "id": "DSV41-021",
+      "passed": true,
+      "script": "acceptance/scripts/r5_memory.py",
+      "evidence": "experiments/round-005/memory.json",
+      "detail": "查询归一化反向峰值由 21004292 修正为 83905028 B，小型 CSA2 由 4552 修正为 10312 B，均与独立参考一致。省略归约的反例被拒绝。"
+    },
+    {
+      "id": "DSV41-022",
+      "passed": true,
+      "script": "acceptance/scripts/r5_pure.py",
+      "evidence": "experiments/round-005/checks.json",
+      "detail": "保留原设备解析失败。纯 CPU 单独运行一项、组合运行两项全部通过，初始及结束均为 privateuseone，无真实 NPU 反向算子。"
+    },
+    {
+      "id": "DSV41-023",
+      "passed": true,
+      "script": "acceptance/scripts/r5_delivery.py",
+      "evidence": "experiments/round-005/final.json",
+      "detail": "全部阶段条件及交付核查通过。相对 P 增量 8.343594%，直接累计 9.9989199364%。总目标仍差约 0.027562 毫秒/步。后续独立优化的 0.5% 门槛折算为 13.979245 毫秒/步。"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "round": 3,
+  "objective": "基于本次最新 upstream/master，在 HyperParallel GraphCompiler 上优化 DeepSeek V4.1（DSV4.1）16 个路由专家裁剪网络的整图训练。整网 MFU 相对原始基线提升至少 10%，每个优化小轮的接受阈值为整网 MFU 相对上一已接受版本提升至少 0.5%。在真实八卡 NPU 上完成验收。",
+  "delivery": "inbox/delivery/",
+  "accepted_findings": [
+    {
+      "round": 1,
+      "id": "R1-01",
+      "location": "tests/ut/models/fixtures/deepseek_v41_recipes.yaml:77-98；tests/ut/models/test_deepseek_v41_recipes.py:299-313",
+      "issue": "P3 本轮测试夹具只补充了 mHC 后端，未覆盖示例的 16 专家配置、FSDP 预取和固定输出有效 Token 掩码。上述三个配置发生回退时，现有配方单测仍可通过，导致目标网络或图复用行为的回归难以及时发现。",
+      "evidence": "亲自复现：在内存中用仅增加 mhc_post=native 的基线 YAML 替代候选配方，保留 96 个专家、关闭预取且不显式输出掩码，test_graph_recipes_keep_expert_dispatch_and_local_engram 仍通过。源码显示 _load_recipe 仅比较 accelerator、plan_overrides、ops。系统测试 _test_deepseek_v41_graph_training.py:75、133-150 又将模型替换为 8 专家小模型，使用等长文档，未覆盖交替补齐的反例。",
+      "suggestion": "增加针对训练示例 YAML 的 CPU 回归用例，解析实际配置并断言专家数为 16、预取开启、梯度通信重叠关闭。使用该配置构建 collator，连续输入自然对齐和需要补齐的样本，检查两个辅助掩码始终存在、填充值为 false 且图输入结构一致。"
+    },
+    {
+      "round": 2,
+      "id": "R2-01",
+      "location": "hyper_parallel/components/ops/impl/dsa/indexer_kl.py:511-519,558-559",
+      "issue": "P2 新增 KL 缓存选择分支对符号形状执行 Python 条件判断。在受支持的 Indexed 动态文档打包路径中，仅改变文档边界就可能使压缩键数量跨越缓存阈值，导致已编译的联合图拒绝后续批次，训练中断。",
+      "evidence": "亲自复现。使用项目 test_document_layout.py 中的完整 DSA 层、DeepseekV41Runtime 和 IndexedBoundaryResolver，设置 BF16、CP1、压缩比 2、序列长度 512、TopK 2、查询分块 256、KL 系数 0.001。单文档产生 256 个压缩键，边界 [0,63,126,189,252,315,378,441,512] 产生 252 个。基线联合图在两种捕获顺序下均可复用。候选分别生成 K≥254 和 K≤253 的形状约束，交换批次后均在 dynamic_shapes.py:165 抛出 ValueError。根因是第 519 行在该配置下等价于判断 K≥254。现有新增测试仅比较固定形状下的优化和回退结果，未覆盖跨调用阈值变化。目标示例的固定在线打包配置未证实触发此问题。",
+      "suggestion": "当缓存选择依赖无法静态确定的符号维度时，保留原分块路径，或使用不会特化动态维度的静态可证明条件选择优化。增加 BF16 Indexed 图复用测试，使用上述两组边界按相反顺序分别捕获，验证单次编译即可重放并与基线损失和梯度一致。"
+    },
+    {
+      "round": 2,
+      "id": "R2-02",
+      "location": "tests/ut/models/test_deepseek_v41_recipes.py:305,313",
+      "issue": "P2 两项新增配方测试直接从测试文件所在目录推导源码根路径。项目将单测与已安装 wheel 分开部署时，该路径不存在，两项测试都会在执行断言前失败。",
+      "evidence": "亲自复现。将测试模块及其夹具复制到隔离的独立测试目录，保持 hyper_parallel 包可正常导入，原 test_graph_recipes_keep_expert_dispatch_and_local_engram 通过，两项新增测试均抛出 FileNotFoundError。包资源接口可以找到对应 YAML。tests/ut/auto_models/test_import_boundaries.py:26-30 明确说明门禁使用此类分离布局，原 _load_recipe 在第 368-373 行也仅在源码存在时读取源码文件。",
+      "suggestion": "复用已导入的 importlib.resources.files，通过 hyper_parallel.compile 包资源读取 examples/dsv41_graph/train_demo_graph_muon.yaml，参照 tests/torch/compile/_test_deepseek_v41_graph_training.py:145-146。将读取逻辑提取为共享函数，并在独立部署测试目录、包可导入但源码根目录不存在的环境下运行两项用例，保留对真实配方和交替填充的断言。"
+    }
+  ]
+}

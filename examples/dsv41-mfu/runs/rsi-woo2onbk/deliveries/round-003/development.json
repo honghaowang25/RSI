@@ -1,0 +1,104 @@
+{
+  "status": "passed",
+  "report": "第 3 轮全部 14 项阶段条件及历史回归通过自测，申请阶段核验。10% 总目标尚未达成。\n\n修复了 Indexed 动态压缩键数量引起的图守卫特化、独立部署测试的 YAML 路径依赖，以及实测发现的 NPU RMSNorm 权重梯度归约波动。最终源码摘要为 067bb0867d2b6530337b87b15be051f5adf4cb2e44c3ae4207c9b3f5419a9c68。保留原有精度容差，133 项 CPU 测试和八卡完整精度审计通过。\n\n相对固定父版 P，整网 MFU 增量为 8.831570%，超过 0.5% 门槛及 0.253020% 噪声带。相对 B0 的直接累计收益为 9.801040%，噪声带为 0.247219%。两组的正反执行次序收益均为正。距总目标仍差 0.198960 个百分点，约 5.098 毫秒/步，未触发独立确认。\n\n32 次正式启动中，20 次组成有效配对，9 次 SIGKILL、1 次 HCCL 初始化失败，另有 2 次孤立成功。异常记录全部保留，宿主侧终止原因仍未确证。完整复算及 25 项交付检查通过。\n\n下一步可独立验证稀疏注意力 sink 切片与 BF16 转换融合。完整报告见 experiments/round-003/report.md，复核清单见 delivery.json。未提交或推送。",
+  "checks": [
+    {
+      "id": "DSV41-001",
+      "passed": true,
+      "script": "acceptance/scripts/r3_final.py",
+      "evidence": "experiments/round-003/round2/history/baseline.json",
+      "detail": "复核原始快照 2648 个文件摘要、资产、模型配置及八卡基线记录。没有可直接核验的 upstream 提交号。"
+    },
+    {
+      "id": "DSV41-002",
+      "passed": true,
+      "script": "acceptance/scripts/r3_graph.py",
+      "evidence": "experiments/round-003/graph.json",
+      "detail": "最终联合图 14076 个节点，2470 个重算节点，102 个分片参数。确认 full AC、专家替换、辅助分支、梯度累积及图外优化器更新。"
+    },
+    {
+      "id": "DSV41-003",
+      "passed": true,
+      "script": "acceptance/scripts/r3_history.py",
+      "evidence": "experiments/round-003/round2/history/mechanism.json",
+      "detail": "隔离复算 B0 的真实八卡 Prof 与通信暴露区间，确认参数收集、梯度归约及 EP 的历史归因。"
+    },
+    {
+      "id": "DSV41-004",
+      "passed": true,
+      "script": "acceptance/scripts/r3_history.py",
+      "evidence": "experiments/round-003/history.json",
+      "detail": "复核首轮固定父版增量 1.071565%，超过 0.432464% 噪声带。当前候选继续保留每微批前向 84 次、反向 88 次参数预取。"
+    },
+    {
+      "id": "DSV41-005",
+      "passed": true,
+      "script": "acceptance/scripts/r3_regression.py",
+      "evidence": "experiments/round-003/accuracy.json",
+      "detail": "最终八卡 30 步精度审计通过。最大归一化损失绝对差 9.581187e-7，全局梯度范数、受检梯度及更新样本差异为零。候选各卡峰值 allocated 与 P 相同。"
+    },
+    {
+      "id": "DSV41-006",
+      "passed": true,
+      "script": "acceptance/scripts/r3_review_ratios.py",
+      "evidence": "experiments/round-003/review_ratios.json",
+      "detail": "依据整数纳秒独立复算 10 对有效测量。增量 8.831570%，累计 9.801040%，未出现显著回退。距总目标约 5.098 毫秒/步，未触发独立确认。"
+    },
+    {
+      "id": "DSV41-007",
+      "passed": true,
+      "script": "acceptance/scripts/r3_test_ledger.py",
+      "evidence": "experiments/round-003/offline.json",
+      "detail": "历史中断序列及反例复核通过。本轮拒绝 12 类错误记录和三个未完成追加批次，ledger、measure、series、verdict 判定一致。"
+    },
+    {
+      "id": "DSV41-008",
+      "passed": true,
+      "script": "acceptance/scripts/r3_resources.py",
+      "evidence": "experiments/round-003/drift.json",
+      "detail": "复核历史资源漂移及本轮全部 32 次正式启动。10 次异常、2 次孤立成功按规则排除。20 次有效作业均八卡完成 30 步并正常退出，未删除慢步。"
+    },
+    {
+      "id": "DSV41-009",
+      "passed": true,
+      "script": "acceptance/scripts/r3_history.py",
+      "evidence": "experiments/round-003/round2/history/resume/separation.json",
+      "detail": "复核九个新增预取锚点及中间预算分离分析。保留已接受的 0.25 GiB 预算，最终实测在途峰值 188907520 B。"
+    },
+    {
+      "id": "DSV41-010",
+      "passed": true,
+      "script": "acceptance/scripts/r3_unit_result.py",
+      "evidence": "experiments/round-003/unit.json",
+      "detail": "133 项 CPU 测试全部通过。实际配方字段、连续六批交替补齐、两种辅助掩码及输入守卫回归通过。"
+    },
+    {
+      "id": "DSV41-011",
+      "passed": true,
+      "script": "acceptance/scripts/r3_analyze.py",
+      "evidence": "experiments/round-003/mechanism.json",
+      "detail": "最终版保留受限 FP32 键表优化。每步 64 次大张量转换替换为 4 次小表转换，KL 独占时间中位数从 177.119 降至 11.448 毫秒。相对固定 P 的正式增量达标。"
+    },
+    {
+      "id": "DSV41-012",
+      "passed": true,
+      "script": "acceptance/scripts/r3_replay_check.py",
+      "evidence": "experiments/round-003/dynamic.json",
+      "detail": "修复前两种捕获顺序均在第二批违反守卫。修复后 256／252 键双向交替共 12 批，每组只编译一次。损失、KL、裁剪前后梯度和更新后参数摘要均与 B0 联合图逐位一致，容量及量化缓存边界回归通过。"
+    },
+    {
+      "id": "DSV41-013",
+      "passed": true,
+      "script": "acceptance/scripts/r3_layout.py",
+      "evidence": "experiments/round-003/layout.json",
+      "detail": "使用可导入包资源加载真实 YAML。源码和独立部署布局各通过三项正例，分别识别五项配置反例和十二项后续掩码反例。"
+    },
+    {
+      "id": "DSV41-014",
+      "passed": true,
+      "script": "acceptance/scripts/r3_final.py",
+      "evidence": "experiments/round-003/final.json",
+      "detail": "冻结修复版本完整复验通过。P/C 增量 8.831570%，B0/C 累计 9.801040%，阶段达标。保留第二轮未达标确认及本轮所有失败记录。下一项 sink 切片与转换优化的实测独占区间中位数为 125.954 毫秒，尚未计入收益。"
+    }
+  ]
+}

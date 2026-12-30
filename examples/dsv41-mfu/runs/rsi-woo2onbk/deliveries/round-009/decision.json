@@ -1,0 +1,167 @@
+{
+  "completed": true,
+  "summary": "第九轮验收通过，全部 30 项有效需求及回归均满足。三项优化相对各自已接受父版的整网 MFU 增量分别为 1.071565%、8.597235%、2.465644%。最终 Cast 相对原始 B0 的直接累计收益为 11.918239%，独立八卡确认为 12.390935%，超过总目标 2.390935 个百分点。第九轮仅补充测试，训练源码、配方和计时入口与第八轮冻结版本一致，沿用其真实八卡实测并独立复算，未重新抽测。R8-01 已解决，本轮无新增代码意见。公开快照没有可独立核验的 upstream/master 提交号，版本身份以原始快照摘要为准。",
+  "acceptance_review": {
+    "objective_covered": true,
+    "summary": "已对照 public/objective.json、public/requirements_registry.json、交付 requirements.json 和实际快照核查全部目标、29 项回归及本轮 DSV41-030。需求覆盖目标网络、真实八卡联合图训练、逐项增量、累计比较、最终独立确认、数值及资源回归。独立复算正式逐卡原始记录，验证版本链、工作量、计时边界、配对顺序及退出状态。有效工作量与设备算力一致，采用完整窗口耗时反比核算相对 MFU，未推断绝对 MFU。以下证据路径相对 inbox/delivery，E 表示 evidence，R8 表示 evidence/round8，R7 至 R2 依次为上一目录下的对应 roundN 子目录，H 表示 R2/history，脚本位于 acceptance/scripts。Reviewer 隔离环境的 FP16 限制不影响目标 BF16 验收，交付中另有真实 NPU 精度记录。",
+    "checks": [
+      {
+        "id": "DSV41-001",
+        "passed": true,
+        "evidence": "r9_history.py、H/baseline.json、H/B0.diff 及 H/f167d032613d814e3f39 的配置和资产记录可追溯。复核原始 2648 个文件摘要 51453b83…，共同适配保留四层、宽度 5120、专家中间维 2304、长度 4096、全局 16 路由专家、共享专家 1、Top-6 和八卡布局。B0 完成 30 步，复算稳态平均 3.076396 秒。环境缺少 config.yaml，实际模型、tokenizer、Engram 和训练数据均有摘要。未虚构上游提交号。"
+      },
+      {
+        "id": "DSV41-002",
+        "passed": true,
+        "evidence": "r8_graph.py、r8_workload.py、R8/graph.json、R8/cc5bbabeb60c837d80ac 的 FX 记录及 R8/c4c94ce2c29448498752 逐卡审计相符。Cast 图含 14084 个节点、2474 个重算节点和 102 个分片参数。每卡一次编译、60 次联合图执行、30 次优化器更新。核实 EP 替换、学习路由、压缩布局、Engram、辅助分支及图外更新。各正式窗口有效监督量均为 653279。"
+      },
+      {
+        "id": "DSV41-003",
+        "passed": true,
+        "evidence": "H/mechanism.json、H/40a92f74b06623e0132c/timeline 和 r9_history.py 可交叉核查。复算八卡稳态通信暴露区间，参数收集、梯度归约和 EP 的中位数分别为 194.653、62.287、44.475 毫秒。基线首项所需节省约 15.305 毫秒，总目标步时上限约 2.796724 秒。原始图及时间线支持优先验证参数预取。"
+      },
+      {
+        "id": "DSV41-004",
+        "passed": true,
+        "evidence": "H/launches.json、H/ledger.json、H/7d253b96013e033f19a0 的通信图及 R8/history.json 保留首项完整比较。复算六对收益中位数 1.071565%，噪声 0.432464%，AC 和 CA 中位数分别为 1.207110%、0.554420%。Cast 仍每微批提前 84 次前向及 88 次反向收集，在途峰值 188907520 B，小于 0.25 GiB，八卡组内顺序和依赖检查通过。"
+      },
+      {
+        "id": "DSV41-005",
+        "passed": true,
+        "evidence": "r8_accuracy.py、r8_replicas.py、R8/accuracy.json 及作业 395c5793359d6ca88209、46dbf133cfab15afdbb0、027537a3faa5be39c84b、c4c94ce2c29448498752 的逐卡原始审计可复核。30 步、60 微批工作量对齐。Cast 相对 B0 最大归一化损失绝对差 9.57560902e-7，出现在第 23 步，低于冻结容差。梯度范数、受检梯度、更新和优化器状态一致，副本、分片、辅助损失、路由及显存检查通过。"
+      },
+      {
+        "id": "DSV41-006",
+        "passed": true,
+        "evidence": "r8_ledger.py、r9_delivery.py、R8/launches.json、confirmation_freeze.json 和 review_ratios.json 与原始逐卡纳秒记录一致。复算 30 次独立正式启动的 15 对，增量 2.465644%，累计 11.918239%，独立确认 12.390935%。确认精确收益为 3407171549/27497292195，噪声 0.353832%，AC、CA 中位数分别为 12.601526%、12.390935%。确认样本与累计样本独立，全部正常退出。"
+      },
+      {
+        "id": "DSV41-007",
+        "passed": true,
+        "evidence": "H/resume/offline.json、H/launches.json、R8/offline.json 和 r8_test_ledger.py 保留中断恢复及错误记录检验。复算首批 17 次启动中 8 次失败、1 次孤立成功、8 次组成有效配对。49a50989e3ae60f1f65b 虽完成 30 步，外层退出码为 1，已排除。原始 AC、CA 收益和噪声可复算。后续 32 项错误记录及三种追加批次不完整情形均被拒绝。"
+      },
+      {
+        "id": "DSV41-008",
+        "passed": true,
+        "evidence": "H/interruptions.json、H/resume/drift.json 和 H/6239d38edeeeb1457664/r0.jsonl 显示第 19、20、30 步 reserved 均为 19960692736 B，可用量依次为 38906294272、35976216576、35298557952 B。未将资源变动推断为确定的终止原因，慢步保留，恢复后配对完整。R8/temporal.json 与逐卡记录核对，最终 30 次正式启动正常退出，窗口最大单卡可用量极差为 2428928 B。"
+      },
+      {
+        "id": "DSV41-009",
+        "passed": true,
+        "evidence": "核对 H/7d253b96013e033f19a0、H/11f1ab197bc04d0d024a 的 fx_comm_FsdpOverlapPass.gz 及 H/resume/separation.json。较大预算新增四层 gate_up_proj 前反向及 lm_head 前向共九个锚点。专家同时在途 566231040 B、备选预算 603979776 B、输出权重 661913600 B 的分离依据成立。原 0.25 GiB 方案已正式通过，未采用精度失败的 1 GiB 方案。"
+      },
+      {
+        "id": "DSV41-010",
+        "passed": true,
+        "evidence": "项目 test_deepseek_v41_recipes.py、r9_units.py、E/94e16d6ba653031ef326/run.log 及 E/6cfd8f8c8defc93da028/recipe.jsonl 确认实际 YAML 字段、EP、后端和双辅助掩码均受检查。六批交替补齐保持输入结构，配置独立回退和后续掩码错误均能触发预期断言。"
+      },
+      {
+        "id": "DSV41-011",
+        "passed": true,
+        "evidence": "r9_history.py、R7/ledger.json、R8/mechanism.json 和对应 Prefetch、Axis、Cast 的 FX 及 Prof 记录可追溯。KL 大张量转换由每步 64 次改为紧凑键表转换 4 次，相关时间由约 177.119 降至 11.444 毫秒。复算固定预取父版至 Axis 增量 8.597235%，噪声 0.483657%，两种次序均为正，Axis 相对 B0 累计 9.589340%。当前版本保留优化与回退。"
+      },
+      {
+        "id": "DSV41-012",
+        "passed": true,
+        "evidence": "indexer_kl.py 使用可静态证明的缓存选择条件。r9_replay_check.py、R8/75f420a72535f704b6e9 的原失败、R8/74e6174a88d384aa204e 的基线及 E/910624ea811a48f9a34d/replay.jsonl 形成正反对照。256 与 252 个压缩键双向捕获共 12 批，每组一次编译，损失、15 项参数梯度、裁剪及更新与基线对齐。KL 边界和容量回退测试通过。"
+      },
+      {
+        "id": "DSV41-013",
+        "passed": true,
+        "evidence": "r9_layout.py、r9_unit_result.py、E/layout.json 和 E/6cfd8f8c8defc93da028/recipe.jsonl 确认通过可导入包资源读取真实 YAML。R8/211ddfdf2eccf61d5e6e 保留旧版独立部署失败。修复后两种布局各三项正例通过，五个配置反例和十二个回放反例被识别。"
+      },
+      {
+        "id": "DSV41-014",
+        "passed": true,
+        "evidence": "r9_history.py、R2/ledger.json、R3/chain.json 和 R7/ledger.json 保留第二项优化修复链。复算第二轮原候选增量 8.551472%、累计 10.155315%、独立确认 9.922190%，未将其视为达标或新父版。动态回放及后续修复均相对原固定预取父版复验，最终 Axis 满足阶段条件。"
+      },
+      {
+        "id": "DSV41-015",
+        "passed": true,
+        "evidence": "共享 CPU 参考实现兼容 stable_weight_grad。r9_compat.py、E/compat.json、E/cddd05c3c1de264c8502/run.log 及 R4/5f51c14e733f61f06929 的旧失败记录证明四项指定 DSV4.1 模型前反向测试恢复通过，保留默认调用和原结果断言。"
+      },
+      {
+        "id": "DSV41-016",
+        "passed": true,
+        "evidence": "r9_overflow.py、E/fedbd6b5534a7707db78/run.log、R8/stable_graph.json 及 R8/precision.json 可核查。真实 NPU 大数反例五次检查通过，权重梯度为有限的 2^68，适用反向输入梯度为零。复核四层 FX 链均先做 FP32 归一化再乘梯度并归约，错误来源和顺序反例被拒绝。第 1、4 步第 2 层 rank 6、7 的受检梯度及更新与基线一致。"
+      },
+      {
+        "id": "DSV41-017",
+        "passed": true,
+        "evidence": "r9_census.py、r9_checks.py 和 E/census.json 记录查询投影及完整小型 CSA2 的八次层级估算。FakeTensor 路径使用配套模拟反向，auto、torch_npu、native 各自选择正确，重复进入退出后配置和缓存恢复。R8/stable_graph.json 与本轮真机反例确认训练仍保留安全归约。"
+      },
+      {
+        "id": "DSV41-018",
+        "passed": true,
+        "evidence": "r8_peaks.py、R3/846a43802d850e2ac961/r2.jsonl、R8/peaks.json 和 R8/75e3515f67c323ccbde7/r2.jsonl 可复算。第三轮最低可用量为第 30 步 42794778624 B。最终 B0 最坏 allocated 为 17570478080 B，Axis、Cast 均为 17573078016 B。Cast 最大 reserved 为 19960692736 B，容量余量 45826965504 B，实测最低可用量为 rank 2 第 22 步 43973677056 B。各极值独立定位。"
+      },
+      {
+        "id": "DSV41-019",
+        "passed": true,
+        "evidence": "r9_history.py、R3 和 R4 的 chain.json、review_ratios.json、drift.json 及后续修复记录完整。复算 Stable 增量 8.831570%、累计 9.801040%，Safe 增量 8.343622%、累计 9.669925%。保留第四轮累计噪声 8.388343% 和原始资源变化，未跨环境拼接结果。后续修复及正式阶段核验均使用正确父版。"
+      },
+      {
+        "id": "DSV41-020",
+        "passed": true,
+        "evidence": "r9_original.py、r9_checks.py、E/checks.json 和 E/census.json 可追溯。原契约用例从 0de81f066443e82918f3 的退出码 1 恢复为 7d471c15e1732a98a6a8 的退出码 0。40 项分派检查包含普通、稳定梯度和不适用路径。适用三维 BF16 下 auto、torch_npu 均调用当前前反向替身，native 调用次数为零，原缓存及上下文隔离成立。"
+      },
+      {
+        "id": "DSV41-021",
+        "passed": true,
+        "evidence": "r9_memory.py、E/pre_memory.json 和 E/memory.json 保存临时张量生命周期。按出生和释放事件独立复算，查询归一化反向工作峰值从 21004292 增至 83905028 B，小型 CSA2 从 4552 增至 10312 B，均等于独立参考。故意漏算分支仍产生原较低值，能够检出遗漏。该结果属于层级估算，已与设备实测显存分开。"
+      },
+      {
+        "id": "DSV41-022",
+        "passed": true,
+        "evidence": "r9_pure.py、E/pre_single.log、single.log、both.log 和 checks.json 记录独立 CPU 进程。初始设备类型为 privateuseone，未加载真实 NPU 扩展。旧例失败，修复后单例及组合运行分别通过一项和两项，退出码均为 0，实际模拟前反向和退出后的状态恢复受断言检查。"
+      },
+      {
+        "id": "DSV41-023",
+        "passed": true,
+        "evidence": "r9_history.py、R5/chain.json、R5/review_ratios.json 及 R8/final.json 保留估算修复后的历史交付。复算 Census 增量 8.343594%，累计精确值 2806800976/28071041611，约 9.998919936%，确实低于 10%。当时未误判达标，后续版本继续按原阶段门槛及完整回归验证。"
+      },
+      {
+        "id": "DSV41-024",
+        "passed": true,
+        "evidence": "r9_fixcheck.py、E/fixcheck.json、E/census_local 和 E/fixed_local 中的 replay_pad.jsonl、oracle.jsonl 可交叉核查。原双向捕获失败保留。修复后实际配方 80、96 两种顺序共 12 批单次捕获重放，损失及 16 项梯度与参考一致。内部及尾部补齐、真实 token 的 CE 忽略、辅助掩码共享、无掩码和非法输入均有覆盖。"
+      },
+      {
+        "id": "DSV41-025",
+        "passed": true,
+        "evidence": "r9_lint.py、E/pre_lint.log、post_lint.log 和 post_lint.json 记录 Pylint 3.3.7 的累计检查。原四项 C0415 和一项 E0606 可定位，修复后 14 个变更 Python 文件零诊断、退出码 0。受影响的配方和 RMSNorm 项目测试及独立纯 CPU 用例均实际通过。"
+      },
+      {
+        "id": "DSV41-026",
+        "passed": true,
+        "evidence": "r9_history.py、R6/launches.json、R6/review_ratios.json 和 R6/confirmation_freeze.json 保留 Replay 的 34 次启动及 30 次有效正式作业。复算增量 8.790230%、直接累计 10.048117%、独立确认 9.867107%。该次未达标确认及异常记录完整保留，未作为当前最终确认或新父版。"
+      },
+      {
+        "id": "DSV41-027",
+        "passed": true,
+        "evidence": "r9_complexity.py、r9_lizard.py、E/lizard_pre.json、lizard_post.json 和 axes.json 证明使用实际累计差异。prepare_graph_inputs 从 43 NLOC、19 CCN 降至 38 NLOC、15 CCN，辅助函数为 8 NLOC、5 CCN。Lizard 1.25.0 检查 14 个 Python 文件，命中 43 个函数，最高 99 NLOC、15 CCN，退出码 0。动态轴、固定输入及非法边界回归通过。"
+      },
+      {
+        "id": "DSV41-028",
+        "passed": true,
+        "evidence": "R7/chain.json、review_ratios.json、temporal.json、opportunity.json 和 R7/29d6dce560d161226b34 的原图及设备记录可复核。Axis 的 20 次正式启动完整保留，包括 cd9d0fcff6a658715319 的慢样本。固定预取父版增量 8.597235%，直接累计 9.589340%，全部阶段回归成立。复算后续 sink 切片与转换的原独占时间约 125.977 毫秒，支持单独开展第三项优化。"
+      },
+      {
+        "id": "DSV41-029",
+        "passed": true,
+        "evidence": "r8_transition.py、R8/transition.json、24f4812a1851b2add3a3 和 cc5bbabeb60c837d80ac 的 FX、Prof 显示 FP32 softmax 后先转 BF16，再去除 sink 列，反向以 BF16 补零后转回 FP32。前向及重算每卡每步各命中八次，相关独占区间由 206.483934 降至 147.336466 毫秒。E/25f37a69c9a3e89f1890 的 12 组真机对照及 E/ffe83f86893f0bc052f5 的动态回放通过。复算 Cast 相对固定 Axis 增量 2.465644%，噪声 0.035168%，AC、CA 均为正，相对 B0 的累计及独立确认均超过 10%。"
+      },
+      {
+        "id": "DSV41-030",
+        "passed": true,
+        "evidence": "核对项目 test_deepseek_sparse_attention.py、r9_branch.py、r9_branch_check.py、r9_identity.py 和 r9_gate_test.py。旧测试在 082bb28283611029c281 错删首列时漏检，新测试在 2013081fa8b5566744cd 的零容差输出断言检出全部 12 个元素不符，恢复后 1f2afaf87c99d5390d89 三项通过。E/branch.json 和 values.json 确认生产优化分支的 BF16 切片及反向、FP32 回退、五项参考比较零误差、无效查询零输出及梯度、末列直接梯度为零，两个 sink 梯度分别为 −1.7578125、−0.4296875。152 项项目测试通过，16 项分支反例及五项完整入口缺测或失败反例均被拒绝。E/identity.json、archive_digest.json 和累计补丁复核确认仅该测试文件变化，1412 个运行文件与 Cast 逐字节一致，6643 个归档证据文件完整，最终 verify、delivery、gate_test 均退出 0。"
+      }
+    ]
+  },
+  "decisions": [],
+  "requirements": [],
+  "constraints": [
+    "总目标为本次 upstream/master 对应的 HyperParallel GraphCompiler DSV4.1 全局 16 路由专家裁剪网络，在真实八卡 NPU 上整网 MFU 相对原始 B0 提升至少 10%。每项新优化相对上一已接受完整版本提升至少 0.5%，均按未舍入相对收益判断。",
+    "维持已冻结的训练工作量、精度、联合图路径、并行拓扑、设备环境和完整步时口径。正式测量采用第 11 至 30 步逐步八卡最大耗时，独立校准噪声并纳入全部有效配对。",
+    "最终独立确认须达到总目标、严格超过对应噪声带且两种执行次序的中位收益均为正。第九轮仅补充测试，不另加性能门槛，正式性能证据对应第八轮冻结的 Cast 训练实现。"
+  ]
+}

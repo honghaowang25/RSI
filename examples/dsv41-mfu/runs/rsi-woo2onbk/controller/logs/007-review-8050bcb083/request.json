@@ -1,0 +1,103 @@
+{
+  "round": 7,
+  "objective": "基于本次最新 upstream/master，在 HyperParallel GraphCompiler 上优化 DeepSeek V4.1（DSV4.1）16 个路由专家裁剪网络的整图训练。整网 MFU 相对原始基线提升至少 10%，每个优化小轮的接受阈值为整网 MFU 相对上一已接受版本提升至少 0.5%。在真实八卡 NPU 上完成验收。",
+  "delivery": "inbox/delivery/",
+  "accepted_findings": [
+    {
+      "round": 1,
+      "id": "R1-01",
+      "location": "tests/ut/models/fixtures/deepseek_v41_recipes.yaml:77-98；tests/ut/models/test_deepseek_v41_recipes.py:299-313",
+      "issue": "P3 本轮测试夹具只补充了 mHC 后端，未覆盖示例的 16 专家配置、FSDP 预取和固定输出有效 Token 掩码。上述三个配置发生回退时，现有配方单测仍可通过，导致目标网络或图复用行为的回归难以及时发现。",
+      "evidence": "亲自复现：在内存中用仅增加 mhc_post=native 的基线 YAML 替代候选配方，保留 96 个专家、关闭预取且不显式输出掩码，test_graph_recipes_keep_expert_dispatch_and_local_engram 仍通过。源码显示 _load_recipe 仅比较 accelerator、plan_overrides、ops。系统测试 _test_deepseek_v41_graph_training.py:75、133-150 又将模型替换为 8 专家小模型，使用等长文档，未覆盖交替补齐的反例。",
+      "suggestion": "增加针对训练示例 YAML 的 CPU 回归用例，解析实际配置并断言专家数为 16、预取开启、梯度通信重叠关闭。使用该配置构建 collator，连续输入自然对齐和需要补齐的样本，检查两个辅助掩码始终存在、填充值为 false 且图输入结构一致。"
+    },
+    {
+      "round": 2,
+      "id": "R2-01",
+      "location": "hyper_parallel/components/ops/impl/dsa/indexer_kl.py:511-519,558-559",
+      "issue": "P2 新增 KL 缓存选择分支对符号形状执行 Python 条件判断。在受支持的 Indexed 动态文档打包路径中，仅改变文档边界就可能使压缩键数量跨越缓存阈值，导致已编译的联合图拒绝后续批次，训练中断。",
+      "evidence": "亲自复现。使用项目 test_document_layout.py 中的完整 DSA 层、DeepseekV41Runtime 和 IndexedBoundaryResolver，设置 BF16、CP1、压缩比 2、序列长度 512、TopK 2、查询分块 256、KL 系数 0.001。单文档产生 256 个压缩键，边界 [0,63,126,189,252,315,378,441,512] 产生 252 个。基线联合图在两种捕获顺序下均可复用。候选分别生成 K≥254 和 K≤253 的形状约束，交换批次后均在 dynamic_shapes.py:165 抛出 ValueError。根因是第 519 行在该配置下等价于判断 K≥254。现有新增测试仅比较固定形状下的优化和回退结果，未覆盖跨调用阈值变化。目标示例的固定在线打包配置未证实触发此问题。",
+      "suggestion": "当缓存选择依赖无法静态确定的符号维度时，保留原分块路径，或使用不会特化动态维度的静态可证明条件选择优化。增加 BF16 Indexed 图复用测试，使用上述两组边界按相反顺序分别捕获，验证单次编译即可重放并与基线损失和梯度一致。"
+    },
+    {
+      "round": 2,
+      "id": "R2-02",
+      "location": "tests/ut/models/test_deepseek_v41_recipes.py:305,313",
+      "issue": "P2 两项新增配方测试直接从测试文件所在目录推导源码根路径。项目将单测与已安装 wheel 分开部署时，该路径不存在，两项测试都会在执行断言前失败。",
+      "evidence": "亲自复现。将测试模块及其夹具复制到隔离的独立测试目录，保持 hyper_parallel 包可正常导入，原 test_graph_recipes_keep_expert_dispatch_and_local_engram 通过，两项新增测试均抛出 FileNotFoundError。包资源接口可以找到对应 YAML。tests/ut/auto_models/test_import_boundaries.py:26-30 明确说明门禁使用此类分离布局，原 _load_recipe 在第 368-373 行也仅在源码存在时读取源码文件。",
+      "suggestion": "复用已导入的 importlib.resources.files，通过 hyper_parallel.compile 包资源读取 examples/dsv41_graph/train_demo_graph_muon.yaml，参照 tests/torch/compile/_test_deepseek_v41_graph_training.py:145-146。将读取逻辑提取为共享函数，并在独立部署测试目录、包可导入但源码根目录不存在的环境下运行两项用例，保留对真实配方和交替填充的断言。"
+    },
+    {
+      "round": 3,
+      "id": "R3-01",
+      "location": "hyper_parallel/components/modules/common/rms_norm.py:108-110，hyper_parallel/components/modules/attention/compressed_sparse_attention2/compressed_sparse_attention2.py:217-220，tests/common/rms_norm_reference.py:20",
+      "issue": "P2 查询归一化无条件向模块级 RMSNorm 调用传入新增关键字 stable_weight_grad，项目现有 CPU 参考实现只接受三个参数，导致多项 DSV4.1 模型回归测试在前向阶段直接失败。",
+      "evidence": "亲自复现。test_modeling_deepseek_v41.py 的 test_router_aux_does_not_seed_padding_attention_gradients、test_shifted_mhc_preserves_dspark_targets_and_backbone_gradients，以及 test_modeling_deepseek_v41_aux_loss.py 的 test_native_forward_backward_preserves_logits_and_checkpoint_keys、test_packed_samples_reach_router_as_distinct_sequences，在基线全部通过，候选全部抛出 unexpected keyword argument 'stable_weight_grad'。仅在内存中为参考函数补充该可选关键字后，四项全部恢复通过。",
+      "suggestion": "让共享 CPU 参考实现兼容新增的仅关键字参数，或仅在适用的设备路径传递该参数。保留现有参考公式，重新运行上述四项模型测试，确保其能继续检查路由、填充、辅助损失和骨干梯度。"
+    },
+    {
+      "round": 3,
+      "id": "R3-02",
+      "location": "hyper_parallel/components/ops/impl/rms_norm.py:125-127,140-144",
+      "issue": "P2 新增权重梯度先计算未归一化输入与上游梯度的乘积，再乘逆 RMS。对于有限且可表示的 BF16 输入，前一个 FP32 乘积可能溢出，使本应有限的权重梯度变为 Inf，并进入后续梯度归约及更新。",
+      "evidence": "亲自复现。使用形状 [1,1,16]、输入各元素为 2^60、上游梯度为 2^68、权重为零以及示例配置的 eps=1e-20，逆 RMS 为 2^-60。独立归一化公式和基线算子替身得到有限权重梯度 2^68，候选 _affine_gradient 先形成 2^128，结果为 Inf。使用相同 CPU 内核替身运行候选自定义反向及联合图也得到 Inf。真实 NPU 内核未执行。新增随机小值测试未覆盖该反例。",
+      "suggestion": "先在 FP32 中计算 normalized = x.float() * inv_rms，再计算 (grad.float() * normalized).sum(dim=(0, 1))，最后转换回权重类型。增加上述有限大数回归用例，断言权重梯度有限且与独立参考公式一致，同时保留非连续输入覆盖。"
+    },
+    {
+      "round": 3,
+      "id": "R3-03",
+      "location": "hyper_parallel/components/ops/impl/rms_norm.py:75-80,130-144",
+      "issue": "P2 新增自定义反向直接调用全局 torch.ops.npu.npu_rms_norm_backward，绕过项目无设备资源估算所提供的 RMSNorm 反向契约。在 CPU FakeTensor 上使用自动后端估算 BF16 CSA2 时，前向成功但反向因缺少真实 NPU 算子而失败。",
+      "evidence": "亲自复现。使用项目 npu_contracts、FakeTensorMode 和 _layer_census._measure，在隔离 CPU 进程中模拟 NPU 后端名称，对查询投影及完整小型 CSA2 层分别执行估算。基线自动后端均完成，候选均在第 142 行抛出缺少 npu_rms_norm_backward 的 AttributeError，显式 native 后端均通过。源码中 _npu_contracts.py:90-97 已为替身注册反向，381-385 将 CPU 调用解析至模拟 NPU 实现，因此仅判断 _NpuRMSNorm 类型无法区分实际内核与替身。完整模型的 census_stack 另有基线同样存在的冻结参数注册限制，本项结论限定于已复现的层级路径。",
+      "suggestion": "将特殊反向限制在实际 NPU 执行路径，或让后端适配器同时提供与前向配套的反向能力，使无设备契约能够使用自身的梯度实现。增加 CPU FakeTensor 回归用例，在 npu_contracts 上下文中对 BF16、三维输入、可训练权重的 CSA2 查询归一化执行反向，并确认退出上下文后后端配置及缓存保持正常。"
+    },
+    {
+      "round": 4,
+      "id": "R4-01",
+      "location": "hyper_parallel/auto_parallel/_npu_contracts.py:386-396",
+      "issue": "P2 新增 RMSNorm 资源估算适配器丢弃已解析的后端实现，直接调用模块全局函数。自动选择或显式选择 torch_npu 时，当前上下文提供的替身内核会被绕过，导致项目已有的后端契约回归测试失败。",
+      "evidence": "亲自复现。在隔离 CPU 进程中仅模拟 npu 设备名称，tests/ut/auto_parallel/test_op_select_contracts.py:29-47 的 test_op_select_contracts_do_not_leak_into_runtime 在基线通过，候选在第 41 行报告预期调用一次、实际零次。该用例使用普通二维 RMSNorm，未启用新增权重归约。源码显示第 386 行已解析 operation，第 390 行却返回独立函数，第 396 行直接调用全局 npu_rms_norm。在内存中改为调用当前 TORCH_NPU.npu_rms_norm 后，原测试和新增估算测试均通过。",
+      "suggestion": "让估算适配器委托当前解析出的 operation 或当前上下文实际提供的替身内核，同时保持设备专用反向隔离。保留并重跑原有测试，补充 stable_weight_grad 开关和显式 torch_npu 两种情况，验证替身调用次数、native 选择及退出后的缓存恢复。"
+    },
+    {
+      "round": 4,
+      "id": "R4-02",
+      "location": "hyper_parallel/auto_parallel/_npu_contracts.py:387-396；hyper_parallel/components/ops/impl/rms_norm.py:76-79,125-146",
+      "issue": "P2 资源估算适配器使启用 stable_weight_grad 的 BF16 查询归一化完全跳过显式 FP32 权重归约，导致估算遗漏反向临时张量，在部分配置下低估激活工作内存。",
+      "evidence": "亲自复现。使用项目 _layer_census._measure 和 CPU FakeTensor，在相同前向替身下，仅将设备融合反向替换为同形状输出，以保留候选实际执行的 FP32 归约作为对照。对于 [1,4096,1280] 的 BF16 查询归一化，两者保存量均为 10,502,144 字节，候选反向激活峰值为 21,004,292 字节，对照为 83,905,028 字节。完整小型 CSA2 层在 hidden_size=16、q_lora_rank=64、序列长度 8 时分别为 4,552 和 10,312 字节。原始小层配置的整层峰值未变化。源码显示估算路径返回普通函数，使 isinstance(operation, _NpuRMSNorm) 恒为假，而替身反向仅构造两个梯度输出。以上为估算模型差异，尚未证实目标整网的实际峰值变化。",
+      "suggestion": "为估算后端提供配套的融合反向形状契约，让满足 BF16 三维输入及可训练权重条件的路径继续执行显式 FP32 归约，普通路径保持原契约。增加 _measure 差分测试，对比开关关闭、开启及仅替换融合内核的参考路径，检查保存量和反向工作内存。"
+    },
+    {
+      "round": 4,
+      "id": "R4-03",
+      "location": "tests/ut/components/ops/test_rms_norm.py:64-76；hyper_parallel/auto_parallel/_npu_contracts.py:382-386",
+      "issue": "P3 新增 test_census_scale_gradient 在未注册 npu 设备类型的纯 CPU 环境中无法执行到反向断言，使新增无设备回归测试依赖可选加速器环境。",
+      "evidence": "亲自复现。在 PyTorch 2.14 CPU 环境禁用设备扩展自动加载后，该测试于第 72 行进入 _contract_select，因 torch.device(\"npu\") 抛出 RuntimeError。仅在隔离进程模拟设备名称后测试通过。设备名称假设在基线已经存在，本轮新增测试直接依赖该假设。npu_contracts 只替换 torch_npu 模块，未注册设备类型。tests/ut/conftest.py:191-194 允许环境未安装 torch_npu。",
+      "suggestion": "让契约解析在 CPU 环境按设备类型名称选择 NPU 替身，避免依赖真实设备类型注册，或在测试中局部模拟解析所需的设备类型。显式设置并恢复 auto 后端，在无 torch_npu 的独立 CPU 进程运行该用例，确认实际经过替身前反向并检查输出和梯度。"
+    },
+    {
+      "round": 5,
+      "id": "R5-01",
+      "location": "hyper_parallel/compile/examples/dsv41_graph/train_demo_graph_muon.yaml:150-154；hyper_parallel/models/deepseek_v41/data/processor.py:734-746；hyper_parallel/data/batching/build_collate_fn.py:213-223",
+      "issue": "P2 新增始终输出有效 Token 掩码的配方配置与受支持的动态补齐选项组合时，两个辅助掩码的序列轴仍为静态。使用 --dataloader.collate_fn.pad_to_length=false 后，即使连续批次均自然对齐，仅改变序列长度也会导致已捕获联合图拒绝重放，训练中断。默认固定补齐路径未触发。",
+      "evidence": "亲自复现。分别在基线和候选使用实际配方、TextParallelBatch、BaseTrainer._prepare_micro_batch、DeepseekV41Runtime 和小型 BF16 CSA2 联合图，输入长度 80、96 的两组自然对齐文档，按相反顺序捕获。基线均可重放。候选的 input_ids 和标签已标记动态，但 kl_token_valid_mask、router_token_mask 均未标记，生成序列长度固定为首次样本的约束，第二批在 dynamic_shapes.py:165 抛出 ValueError。仅在内存中对两个掩码执行 mark_dynamic(tensor, 1) 后，两种顺序均恢复通过。新增配方测试始终补到固定长度，无法识别该反例。",
+      "suggestion": "在 DeepseekV41Runtime.prepare_graph_inputs 的 dynamic_sequence 分支中，将 kl_token_valid_mask 和 router_token_mask 加入动态序列字段，保留固定补齐行为。增加实际配方覆盖动态补齐的回归测试，按 80→96 和 96→80 两种顺序复用同一联合图，检查掩码、损失及梯度，并补充包含内部填充的样本。"
+    },
+    {
+      "round": 5,
+      "id": "R5-02",
+      "location": "tests/ut/components/ops/test_rms_norm.py:66-69；tests/ut/models/test_deepseek_v41_recipes.py:336,359-363",
+      "issue": "P3 新增测试触发项目提交前 Pylint 检查，导致累计改动无法通过现有静态检查。涉及四处函数内导入和一处 first_spec 可能未赋值的诊断。",
+      "evidence": "亲自复现。使用项目 scripts/pre-commit/run_pylint.py、.pylintrc 和指定版本 Pylint 3.3.7 检查累计改动涉及的 11 个 Python 文件，基线返回 0，候选返回 18。新增 RMSNorm 测试产生四条 C0415，配方测试产生一条 E0606。当前循环的实际执行未出现未赋值异常。在内存中将导入移到模块顶部并在循环前初始化 first_spec，两个文件通过同配置检查。",
+      "suggestion": "将 patch、FakeTensorMode、估算契约模块和 ops 的导入移至文件顶部，在 guard 初始化处同时初始化 first_spec。保留现有测试断言，重跑两个测试文件及项目 Pylint 检查。"
+    },
+    {
+      "round": 6,
+      "id": "R6-01",
+      "location": "hyper_parallel/models/deepseek_v41/data/processor.py:695-748，尤其是 741-743 行",
+      "issue": "P3 本轮新增辅助掩码动态标记修改了复杂度已超限的 prepare_graph_inputs，触发项目 Lizard 增量检查失败。该函数的复杂度在基线中已为 19，本轮修改使其进入增量检查范围。",
+      "evidence": "亲自复现。使用两个快照生成零上下文差异，将变更范围交给项目 scripts/pre-commit/run_lizard.py 的增量判定逻辑，并执行实际 Lizard 分析。累计 12 个 Python 文件仅报告 prepare_graph_inputs，结果为 43 NLOC、19 CCN，返回码为 1。排除本轮新增修改的 processor.py 后返回码为 0。脚本第 29、100-110 行规定复杂度上限为 15，并按变更行与函数体是否相交判定。在内存中提取动态标记逻辑后，原函数及辅助函数的复杂度分别降至 15 和 5。",
+      "suggestion": "将第 740-746 行的动态序列字段标记逻辑提取为独立辅助函数，保留两个辅助掩码、共享张量以及固定长度输入的现有行为。重新执行增量 Lizard 检查，并保留序列轴标记测试及长度 80、96 双向图重放回归用例。"
+    }
+  ]
+}

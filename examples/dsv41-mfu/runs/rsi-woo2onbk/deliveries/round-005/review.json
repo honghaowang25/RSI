@@ -1,0 +1,19 @@
+{
+  "report": "第 5 轮累计检视完成。基线与候选共 14 个差异文件，均可由累计补丁逐字还原。发现 2 项问题，交由 Intake 裁决。\n\n重点核查了训练配方、动态补齐与掩码、FSDP 预取、KL 缓存、查询归一化反向及资源估算。使用临时 Engram 元数据在 meta 设备构建示例模型，确认四层均为 16 个路由专家、Top6，查询归一化启用显式权重归约。62 项定向 CPU 单测及 24 个 FP32/BF16 精度用例通过。90 组 KL 差分用例与基线一致，覆盖重复索引、负索引、非连续输入、分块尾部和混合类型回退。动态补齐另有可复现的图复用回归。项目 Pylint 检查在候选失败，Lizard 检查通过。\n\n历轮已采纳意见复核如下。\nR1-01 已解决。专家数、预取、梯度通信重叠和掩码配置分别回退均能触发断言，固定长度下交替自然对齐、内部填充和尾部填充通过。动态补齐涉及本轮独立问题 R5-01。\nR2-01 已解决。原 KL 缓存阈值特化动态键数量的问题未再出现。双向捕获并重放 256、252、254、253 个压缩键，损失及 15 项梯度均与基线一致。\nR2-02 已解决。配方改用包资源读取，独立部署测试目录且源码相对路径不存在时，相关三项测试通过。\nR3-01 已解决。共享参考实现兼容新增关键字，原先失败的四项模型前反向测试通过。\nR3-02 已解决。极值输入 2^60、上游梯度 2^68 时，CPU 内核替身及联合图得到有限权重梯度 2^68。非连续输入和空序列的权重梯度也与参考一致。不同 CPU 输入梯度公式存在 BF16 舍入差异，已单独验证候选原样返回融合内核替身的输入梯度。\nR3-03 已解决。估算后端注入配套反向契约，auto、torch_npu 和 native 均能完成小型 CSA2 层估算，嵌套上下文和异常退出后选择器及缓存恢复正常。\nR4-01 已解决。适配器保留已解析的前向内核，原替身调用次数和缓存隔离测试通过。显式 native 未调用融合替身。\nR4-02 已解决。估算保留显式 FP32 归约。[1,4096,1280] 查询归一化的反向激活峰值为 83,905,028 字节，小型 CSA2 层在查询宽度 64 时为 10,312 字节，均与仅替换融合内核的对照一致。\nR4-03 已解决。注册表支持设备类型字符串，未注册 npu 设备名的纯 CPU 进程可以完成新增估算测试。\n\n验证限于只读源码、CPU 小型实验、meta 构建和算子替身。FP16 精度用例受当前环境 cpuinfo 初始化失败限制。另有五项资源估算测试在隔离未使用的评估器依赖后通过，完整评估器因缺少 matplotlib 未执行。未启动训练或访问真实 NPU，整网性能和设备验收由 Intake 核查。",
+  "findings": [
+    {
+      "id": "R5-01",
+      "location": "hyper_parallel/compile/examples/dsv41_graph/train_demo_graph_muon.yaml:150-154；hyper_parallel/models/deepseek_v41/data/processor.py:734-746；hyper_parallel/data/batching/build_collate_fn.py:213-223",
+      "issue": "P2 新增始终输出有效 Token 掩码的配方配置与受支持的动态补齐选项组合时，两个辅助掩码的序列轴仍为静态。使用 --dataloader.collate_fn.pad_to_length=false 后，即使连续批次均自然对齐，仅改变序列长度也会导致已捕获联合图拒绝重放，训练中断。默认固定补齐路径未触发。",
+      "evidence": "亲自复现。分别在基线和候选使用实际配方、TextParallelBatch、BaseTrainer._prepare_micro_batch、DeepseekV41Runtime 和小型 BF16 CSA2 联合图，输入长度 80、96 的两组自然对齐文档，按相反顺序捕获。基线均可重放。候选的 input_ids 和标签已标记动态，但 kl_token_valid_mask、router_token_mask 均未标记，生成序列长度固定为首次样本的约束，第二批在 dynamic_shapes.py:165 抛出 ValueError。仅在内存中对两个掩码执行 mark_dynamic(tensor, 1) 后，两种顺序均恢复通过。新增配方测试始终补到固定长度，无法识别该反例。",
+      "suggestion": "在 DeepseekV41Runtime.prepare_graph_inputs 的 dynamic_sequence 分支中，将 kl_token_valid_mask 和 router_token_mask 加入动态序列字段，保留固定补齐行为。增加实际配方覆盖动态补齐的回归测试，按 80→96 和 96→80 两种顺序复用同一联合图，检查掩码、损失及梯度，并补充包含内部填充的样本。"
+    },
+    {
+      "id": "R5-02",
+      "location": "tests/ut/components/ops/test_rms_norm.py:66-69；tests/ut/models/test_deepseek_v41_recipes.py:336,359-363",
+      "issue": "P3 新增测试触发项目提交前 Pylint 检查，导致累计改动无法通过现有静态检查。涉及四处函数内导入和一处 first_spec 可能未赋值的诊断。",
+      "evidence": "亲自复现。使用项目 scripts/pre-commit/run_pylint.py、.pylintrc 和指定版本 Pylint 3.3.7 检查累计改动涉及的 11 个 Python 文件，基线返回 0，候选返回 18。新增 RMSNorm 测试产生四条 C0415，配方测试产生一条 E0606。当前循环的实际执行未出现未赋值异常。在内存中将导入移到模块顶部并在循环前初始化 first_spec，两个文件通过同配置检查。",
+      "suggestion": "将 patch、FakeTensorMode、估算契约模块和 ops 的导入移至文件顶部，在 guard 初始化处同时初始化 first_spec。保留现有测试断言，重跑两个测试文件及项目 Pylint 检查。"
+    }
+  ]
+}

@@ -1,0 +1,216 @@
+{
+  "status": "passed",
+  "report": "第 9 轮全部 30 项需求及历史回归通过自测，申请阶段及总目标核验。\n\n项目仅修改 test_deepseek_sparse_attention.py，补齐 BF16 优化分支及反向梯度覆盖。旧测试对错删首列的实现仍然通过，新测试正确检出全部 12 个输出元素不符。恢复正确实现后，152 项项目测试、4 项指定模型测试、12 组真实 NPU 注意力对照、动态联合图回放及静态检查全部通过。\n\n本轮含测试的交付树摘要为 ed1425bd6e0bfd9bc79ee80bfebfcd8df1928bad36602cb4f8f709fd732fdce4。训练源码、配方、有效工作量和计时入口与第 8 轮实测 Cast 完全一致。已隔离复算历史原始记录，未新增正式性能样本，未将旧作业标记为新版本实测。\n\n第 8 轮 Cast 相对固定 Axis 的整网 MFU 增量为 2.465644%，直接累计为 11.918239%，独立确认为 12.390935%，超过 10% 总目标及 0.353832% 确认噪声带，两个执行次序均为正。\n\n完整验收入口拒绝全部五种缺测或失败记录，恢复原始记录后通过。完整报告见 experiments/round-009/report.md，交付索引见 delivery.json。未提交或推送。",
+  "checks": [
+    {
+      "id": "DSV41-001",
+      "passed": true,
+      "script": "acceptance/scripts/r9_history.py",
+      "evidence": "experiments/round-009/round8/round7/round6/round5/round4/round3/round2/history/baseline.json",
+      "detail": "复核原始快照 2648 个文件摘要、共同适配、资产及真实八卡基线。未获得可独立核验的 upstream 提交号。"
+    },
+    {
+      "id": "DSV41-002",
+      "passed": true,
+      "script": "acceptance/scripts/r9_history.py",
+      "evidence": "experiments/round-009/round8/graph.json",
+      "detail": "复算 Cast 联合图 14084 个节点、2474 个重算节点及 102 个分片参数，确认图复用和优化器更新。"
+    },
+    {
+      "id": "DSV41-003",
+      "passed": true,
+      "script": "acceptance/scripts/r9_history.py",
+      "evidence": "experiments/round-009/round8/round7/round6/round5/round4/round3/round2/history/mechanism.json",
+      "detail": "隔离复核原始八卡 Prof、通信暴露区间及首轮参数预取优化依据。"
+    },
+    {
+      "id": "DSV41-004",
+      "passed": true,
+      "script": "acceptance/scripts/r9_history.py",
+      "evidence": "experiments/round-009/round8/history.json",
+      "detail": "首轮六对收益中位数为 1.071565%，超过 0.432464% 噪声带。Cast 保留每微批前向 84 次和反向 88 次预取。"
+    },
+    {
+      "id": "DSV41-005",
+      "passed": true,
+      "script": "acceptance/scripts/r9_history.py",
+      "evidence": "experiments/round-009/round8/accuracy.json",
+      "detail": "复算八卡 30 步、60 微批精度审计。归一化损失最大绝对差为 9.57560902e-7，受检梯度和更新样本一致。"
+    },
+    {
+      "id": "DSV41-006",
+      "passed": true,
+      "script": "acceptance/scripts/r9_delivery.py",
+      "evidence": "experiments/round-009/round8/review_ratios.json",
+      "detail": "由逐卡整数纳秒重新核算全部 15 对。增量 2.465644%，累计 11.918239%，独立确认 12.390935%，总目标达标。"
+    },
+    {
+      "id": "DSV41-007",
+      "passed": true,
+      "script": "acceptance/scripts/r9_history.py",
+      "evidence": "experiments/round-009/round8/offline.json",
+      "detail": "历史台账、32 项错误记录或缺失检查及三个不完整追加批次的拒绝结果复核通过。"
+    },
+    {
+      "id": "DSV41-008",
+      "passed": true,
+      "script": "acceptance/scripts/r9_history.py",
+      "evidence": "experiments/round-009/round8/temporal.json",
+      "detail": "复核 30 次正式启动全部正常退出，保留全部慢步。计时窗口最大单卡可用显存极差为 2428928 B。"
+    },
+    {
+      "id": "DSV41-009",
+      "passed": true,
+      "script": "acceptance/scripts/r9_history.py",
+      "evidence": "experiments/round-009/round8/round7/round6/round5/round4/round3/round2/history/resume/separation.json",
+      "detail": "复核九个预取锚点及预算分离分析。保留 0.25 GiB 预算，实测在途峰值为 188907520 B。"
+    },
+    {
+      "id": "DSV41-010",
+      "passed": true,
+      "script": "acceptance/scripts/r9_unit_result.py",
+      "evidence": "experiments/round-009/unit.json",
+      "detail": "本轮重新执行 152 项项目测试，全部通过，覆盖真实配方、固定补齐六批交替、辅助掩码及输入守卫。"
+    },
+    {
+      "id": "DSV41-011",
+      "passed": true,
+      "script": "acceptance/scripts/r9_history.py",
+      "evidence": "experiments/round-009/round8/mechanism.json",
+      "detail": "复核 KL 每步四次紧凑键表转换，Cast 独占时间中位数为 11.445 毫秒，已接受优化保持有效。"
+    },
+    {
+      "id": "DSV41-012",
+      "passed": true,
+      "script": "acceptance/scripts/r9_replay_check.py",
+      "evidence": "experiments/round-009/dynamic.json",
+      "detail": "Indexed 的 256 和 252 个压缩键双向交替共 12 批，每组只编译一次。损失、梯度、裁剪及更新与 B0 一致。"
+    },
+    {
+      "id": "DSV41-013",
+      "passed": true,
+      "script": "acceptance/scripts/r9_unit_result.py",
+      "evidence": "experiments/round-009/layout.json",
+      "detail": "源码和独立部署布局各通过三个正例，分别检出五项配置错误及十二项后续掩码回放错误。"
+    },
+    {
+      "id": "DSV41-014",
+      "passed": true,
+      "script": "acceptance/scripts/r9_history.py",
+      "evidence": "experiments/round-009/round8/evidence.json",
+      "detail": "保留并复核完整历史版本链、第二轮未达标的独立确认、训练配置、联合图及 KL 键表。"
+    },
+    {
+      "id": "DSV41-015",
+      "passed": true,
+      "script": "acceptance/scripts/r9_compat.py",
+      "evidence": "experiments/round-009/compat.json",
+      "detail": "原四项指定模型前反向测试全部通过，参考实现记录 11 次默认调用及 6 次稳定权重梯度调用。"
+    },
+    {
+      "id": "DSV41-016",
+      "passed": true,
+      "script": "acceptance/scripts/r9_compat.py",
+      "evidence": "experiments/round-009/compat.json",
+      "detail": "本轮真实 NPU 大数反例五次检查通过，权重梯度为有限的 2^68，输入梯度为零。历史四层安全归约和精度记录复核通过。"
+    },
+    {
+      "id": "DSV41-017",
+      "passed": true,
+      "script": "acceptance/scripts/r9_checks.py",
+      "evidence": "experiments/round-009/census.json",
+      "detail": "无设备查询投影及完整压缩层八次前反向估算通过，输出、梯度、后端配置及缓存恢复符合契约。"
+    },
+    {
+      "id": "DSV41-018",
+      "passed": true,
+      "script": "acceptance/scripts/r9_history.py",
+      "evidence": "experiments/round-009/round8/peaks.json",
+      "detail": "复核第三轮更正值 42794778624 B。Cast 最大 allocated 为 17573078016 B，最低可用量为 43973677056 B，位于 rank 2 第 22 步。"
+    },
+    {
+      "id": "DSV41-019",
+      "passed": true,
+      "script": "acceptance/scripts/r9_history.py",
+      "evidence": "experiments/round-009/round8/final.json",
+      "detail": "复核冻结训练版本的精度、资源、联合图和正式比较，保留第三、四轮历史记录及资源漂移证据。"
+    },
+    {
+      "id": "DSV41-020",
+      "passed": true,
+      "script": "acceptance/scripts/r9_checks.py",
+      "evidence": "experiments/round-009/checks.json",
+      "detail": "原 OpSelect 测试及 40 项后端分支检查通过，覆盖 auto、torch_npu、native、稳定归约开关及上下文恢复。"
+    },
+    {
+      "id": "DSV41-021",
+      "passed": true,
+      "script": "acceptance/scripts/r9_checks.py",
+      "evidence": "experiments/round-009/memory.json",
+      "detail": "查询归一化反向工作峰值为 83905028 B，小型 CSA2 为 10312 B，均与独立参考一致。遗漏归约临时量的反例被拒绝。"
+    },
+    {
+      "id": "DSV41-022",
+      "passed": true,
+      "script": "acceptance/scripts/r9_checks.py",
+      "evidence": "experiments/round-009/checks.json",
+      "detail": "纯 CPU 独立运行一项和组合运行两项均通过。设备名称保持 privateuseone，未加载真实 NPU 反向算子。"
+    },
+    {
+      "id": "DSV41-023",
+      "passed": true,
+      "script": "acceptance/scripts/r9_history.py",
+      "evidence": "experiments/round-009/round8/final.json",
+      "detail": "保留第五轮精确累计 2806800976/28071041611 低于 10% 的结果，复核完整训练精度、资源及收益记录。"
+    },
+    {
+      "id": "DSV41-024",
+      "passed": true,
+      "script": "acceptance/scripts/r9_fixcheck.py",
+      "evidence": "experiments/round-009/fixcheck.json",
+      "detail": "80 和 96 双向交替各六批，每组仅编译一次。12 批损失及每批 16 个参数梯度与独立 B0 参考一致，补齐和 CE 忽略反例通过。"
+    },
+    {
+      "id": "DSV41-025",
+      "passed": true,
+      "script": "acceptance/scripts/r9_fixcheck.py",
+      "evidence": "experiments/round-009/post_lint.json",
+      "detail": "Pylint 3.3.7 按项目原配置检查累计修改的全部 14 个 Python 文件，零诊断，退出码 0。"
+    },
+    {
+      "id": "DSV41-026",
+      "passed": true,
+      "script": "acceptance/scripts/r9_history.py",
+      "evidence": "experiments/round-009/round8/final.json",
+      "detail": "复核第六轮增量 8.790230%、累计 10.048117% 和未达标的独立确认 9.867107%，保留历史异常样本。"
+    },
+    {
+      "id": "DSV41-027",
+      "passed": true,
+      "script": "acceptance/scripts/r9_complexity.py",
+      "evidence": "experiments/round-009/lizard_post.json",
+      "detail": "Lizard 1.25.0 检查真实累计差异，14 个文件命中 43 个函数，最高 15 CCN、99 NLOC，退出码 0。"
+    },
+    {
+      "id": "DSV41-028",
+      "passed": true,
+      "script": "acceptance/scripts/r9_history.py",
+      "evidence": "experiments/round-009/round8/history.json",
+      "detail": "隔离复核已接受 Axis 版本，相对首轮预取增量 8.597235%，相对 B0 累计 9.589340%，保留全部历史配对及资源变化记录。"
+    },
+    {
+      "id": "DSV41-029",
+      "passed": true,
+      "script": "acceptance/scripts/r9_delivery.py",
+      "evidence": "experiments/round-009/identity.json",
+      "detail": "仅项目测试发生变化，原 Cast 摘要可精确重建，1412 个运行文件、配方和计时入口一致。第八轮独立确认收益为 12.390935%，本轮新增 12 组真实 NPU 精度比较和双向动态回放均通过。"
+    },
+    {
+      "id": "DSV41-030",
+      "passed": true,
+      "script": "acceptance/scripts/r9_delivery.py",
+      "evidence": "experiments/round-009/branch.json",
+      "detail": "确认实际 FP32 softmax、BF16 切片及 BF16 切片反向。旧测试漏检错删首列，新测试在零容差输出断言检出 12/12 个元素错误。恢复后三项通过，五组数值对照最大绝对差均为零。16 个分支反例及五项完整入口反例全部被拒绝。"
+    }
+  ]
+}

@@ -1,0 +1,183 @@
+{
+  "completed": false,
+  "summary": "第八轮 Cast 的八卡性能验收通过。独立复算相对 Axis 的整网 MFU 增量为 2.465644%，相对 B0 的直接累计提升为 11.918239%，全新独立确认提升为 12.390935%，超过总目标 2.390935 个百分点。全部 29 项现有需求及回归通过。采纳 R8-01，仓库新增单测尚未实际覆盖 NPU BF16 优化分支，需补齐测试后再完成交付。保留本轮真实性能结论，修复不新增提速门槛。",
+  "acceptance_review": {
+    "objective_covered": true,
+    "summary": "原始目标、有效需求登记表及交付需求一致，覆盖真实八卡、16 个路由专家、GraphCompiler 联合图训练、逐轮增量、累计收益及最终独立确认。只读复核了 2648 个文件的版本摘要、17 个累计差异文件、历史版本链、验收入口和原始记录，重新计算了八轮共 186 次有效正式启动的配对结果。当前版本的训练工作量、精度、资源和性能均满足既定判据。公开快照未提供可独立核验的 upstream/master 提交号，版本核验以本次提供的原始源码摘要为限。绝对 MFU 缺少完整 FLOPs 和峰值依据，采用同工作量、同设备的相对 MFU。真实 NPU 边界用例已有通过证据，仓库内对应单测的分支覆盖仍需修正。以下历史首轮证据根目录 H 为 evidence/round7/round6/round5/round4/round3/round2/history。",
+    "checks": [
+      {
+        "id": "DSV41-001",
+        "passed": true,
+        "evidence": "复算 public/baseline 与 H/baseline.json 的 2648 个文件摘要均为 51453b83ea771d71fa68a4d91ef26a0bd056e2e62e9b297734404940b16adc6a。H/B0.diff、f167d032613d814e3f39/resolved.json 和 verify_assets.json 记录专家裁剪、共同适配及资产匹配。八卡原始记录确认四层、宽度 5120、专家中间维 2304、16 路由专家、Top-6、长度 4096 和既定并行布局，30 步正常退出。复算基线平均步时为 3.07639608155 秒。"
+      },
+      {
+        "id": "DSV41-002",
+        "passed": true,
+        "evidence": "核对 round8_train.py、r8_graph.py、r8_workload.py 及 c4c94ce2c29448498752/r0.jsonl 至 r7.jsonl。每卡一次编译、60 次联合图执行、30 次优化器更新，四层实际绑定 deepseek_v41_ep_compute_fn，保留学习路由、共享专家、Engram 和压缩布局。cc5bbabeb60c837d80ac 的正式结构图有 14084 节点、2474 个重算节点和 102 个分片参数。复算窗口监督量 653279，Cast 每卡有效标签吞吐中位数为 1482.45/s。"
+      },
+      {
+        "id": "DSV41-003",
+        "passed": true,
+        "evidence": "从 H/40a92f74b06623e0132c/timeline/r*s*.json.gz 的 16 份记录重新计算暴露区间并集，参数收集、梯度归约及 EP 中位数分别为 194.652865、62.287350、44.474631 毫秒。H/mechanism.json 和 baseline.json 的首轮节省需求 15.305453 毫秒及总目标步时上限 2.796724 秒与基线实测相符。"
+      },
+      {
+        "id": "DSV41-004",
+        "passed": true,
+        "evidence": "依据 H/launches.json、ledger.json 和各作业逐卡纳秒记录重建首轮六对有效比较。相对 B0 的收益中位数为 1.071565422%，噪声为 0.432463545%，AC、CA 中位数为 1.207109796%、0.554419648%。H/7d253b96013e033f19a0 与当前候选的 FX 通信记录均有前向 84 次、反向 88 次预取，依赖和在途预算满足要求。"
+      },
+      {
+        "id": "DSV41-005",
+        "passed": true,
+        "evidence": "独立对照 395c5793359d6ca88209、46dbf133cfab15afdbb0、027537a3faa5be39c84b 和 c4c94ce2c29448498752 的审计记录。八卡 60 个微批的输入、文档、双掩码、路由统计和偏置一致。相对 B0、Axis 的最大损失绝对差分别为 9.57560902e-7、1.43717807e-6，均低于冻结的 8e-6。梯度范数及首四步 34 项代表性梯度、更新和受检状态一致。复算 336 项副本检查及分片差异通过。151 项项目测试和四项指定模型测试正常退出。"
+      },
+      {
+        "id": "DSV41-006",
+        "passed": true,
+        "evidence": "核对 r8_ledger.py、r8_review_ratios.py、freeze.json、confirmation_freeze.json、启动回执和原始逐卡数据。三组各有全新 AA、AA、AC、CA、AC，30 次正式启动全部有效。复算增量 678919151/27535165803，累计 6601770729/55392165346，独立确认 3407171549/27497292195，即 12.390934805%。确认噪声 0.353831992%，AC、CA 中位收益分别为 12.601526260%、12.390934805%，满足总目标。"
+      },
+      {
+        "id": "DSV41-007",
+        "passed": true,
+        "evidence": "复核 H/resume/offline.json、H/ledger.json 和原始启动顺序，首批 17 次含 8 次失败、1 次孤立成功和 8 次有效启动。49a50989e3ae60f1f65b 已写入 done 但外层退出码为 1，正确排除。r8_test_ledger.py 及 evidence/offline.json 保留 32 项异常或缺证反例和三个不完整追加批次的拒绝结果。"
+      },
+      {
+        "id": "DSV41-008",
+        "passed": true,
+        "evidence": "重读 H/6239d38edeeeb1457664/r0.jsonl，第 19、20、30 步 reserved 均为 19960692736 B，free 分别为 38906294272、35976216576、35298557952 B。H/resume/drift.json 和 interruptions.json 保留异常及原始慢步。首轮最终合并六对，第八轮 temporal.json 和 crossjob.json 对应的 30 次正式运行均正常退出，未剔除慢步。"
+      },
+      {
+        "id": "DSV41-009",
+        "passed": true,
+        "evidence": "重新对照 H/7d253b96013e033f19a0 与 H/11f1ab197bc04d0d024a 的 fx_comm_FsdpOverlapPass.gz，确认新增四层 gate_up_proj 前后向及 lm_head 前向共九个锚点。H/resume/separation.json 和 budget.md 的中间预算分析与张量大小一致。原 0.25 GiB 候选已通过，无须接受额外替代版本。"
+      },
+      {
+        "id": "DSV41-010",
+        "passed": true,
+        "evidence": "核对项目 test_deepseek_v41_recipes.py、r8_layout.py 和 ce0a8a2e25e520df7196/recipe.jsonl。真实配方 16 专家、预取开启、梯度通信重叠关闭及持续掩码断言保留。两种布局各通过三个正例，并检测五项配置反例和十二项掩码回放反例。17b99a0acb0e54f6d6b6/run.log 包含固定补齐交替测试通过记录。"
+      },
+      {
+        "id": "DSV41-011",
+        "passed": true,
+        "evidence": "复算 evidence/round7 的 Axis 相对首轮预取版本六次性能启动，增量中位数为 8.597234729%，噪声 0.483657319%，累计 9.589339605%。复核 7d253b96013e033f19a0、29d6dce560d161226b34 及 cc5bbabeb60c837d80ac 的 FX 和 Prof，原每步 64 次大转换由四次紧凑键表转换替代，当前 KL 独占时间中位数为 11.444638 毫秒。"
+      },
+      {
+        "id": "DSV41-012",
+        "passed": true,
+        "evidence": "indexer_kl.py 的 _prepare_kl_gathers 使用 statically_known_true 判断缓存条件。复核 75f420a72535f704b6e9 的两次旧守卫失败及 74e6174a88d384aa204e、19d4cf908909b23e369e 的 replay.jsonl。两种捕获顺序共 12 批，256、252 键交替重放，除图标识外结果一致，覆盖 15 项梯度、裁剪及更新。KL 容量、重复索引及回退测试通过。"
+      },
+      {
+        "id": "DSV41-013",
+        "passed": true,
+        "evidence": "项目配方测试通过包资源读取实际 YAML。r8_unit_result.py、211ddfdf2eccf61d5e6e 和 ce0a8a2e25e520df7196 的 recipe.jsonl 对照显示旧版分离部署失败，当前独立部署和源码布局各三项测试通过，配置及掩码错误均被检出。"
+      },
+      {
+        "id": "DSV41-014",
+        "passed": true,
+        "evidence": "核对 chain.json、snapshots 和历史正式记录。第二轮未修复候选的增量为 8.551471888%，累计为 10.155314716%，独立确认仅 9.922189577%，该结果完整保留。修复后由 Axis 满足原阶段门槛，当前 Cast 继续通过动态回放、训练正确性及资源回归。"
+      },
+      {
+        "id": "DSV41-015",
+        "passed": true,
+        "evidence": "核对 tests/common/rms_norm_reference.py、r8_models.py、compat.json 及 12b3e95d20d47fd1a25b/run.log。原四项 DSV4.1 模型前反向测试全部通过，退出码 0，实际调用包含 11 次默认参数和 6 次 stable_weight_grad=True，原参考公式及结果断言保留。"
+      },
+      {
+        "id": "DSV41-016",
+        "passed": true,
+        "evidence": "核对 rms_norm.py、r8_stable.py、9012e6092140248734be/run.log 和 stable_graph.json。大数反例的直接、自定义反向及联合图均得到有限的 2^68 权重梯度，适用路径输入梯度为零。逐项校对两份真实 FX 中四层 FP32 先归一化再乘上游梯度、归约及 reduce-scatter 链。第 1、4 步第 2 层 rank 6、7 的受检梯度及更新与 B0 一致。precision.json 保留旧版本 23 个 BF16 差异元素。"
+      },
+      {
+        "id": "DSV41-017",
+        "passed": true,
+        "evidence": "_npu_contracts.py 为当前解析的 RMSNorm 内核配套模拟反向。r8_census.py、census.json 和 census.exit 记录八次查询投影及完整小型 CSA2 估算通过，覆盖 auto、torch_npu 和 native。真实训练的独立审计和 Prof 仍命中安全归约。"
+      },
+      {
+        "id": "DSV41-018",
+        "passed": true,
+        "evidence": "从全部有效作业的逐卡记录复算第三轮候选最低 free 为 42794778624 B，位于 846a43802d850e2ac961/r2.jsonl 第 30 步。第八轮 B0、Axis、Cast 最大 allocated 分别为 17570478080、17573078016、17573078016 B。Cast 最低 free 为 43973677056 B，位于 75e3515f67c323ccbde7/r2.jsonl 第 22 步。最大 reserved 为 19960692736 B，容量余量为 45826965504 B，与 peaks.json 一致。"
+      },
+      {
+        "id": "DSV41-019",
+        "passed": true,
+        "evidence": "核对 r8_history.py、history.json 和第三、四轮嵌套证据。复算 Stable 增量 8.831570237%、累计 9.801039661%，Safe 增量 8.343621982%、累计 9.669924663%。第四轮累计噪声 8.388343263% 及慢作业记录保留。当前完整版本通过 RMSNorm 安全归约、动态回放、配置、资源和精度回归。"
+      },
+      {
+        "id": "DSV41-020",
+        "passed": true,
+        "evidence": "核对 r8_checks.py、_npu_contracts.py、0de81f066443e82918f3 与 95af783ba802a3687515 的原始日志。旧版替身调用零次导致退出 1，当前原用例退出 0。census.json 的 40 项分支记录覆盖普通二维、可训练三维、冻结权重和无梯度等情况，选中 NPU 契约时使用当前替身，native 保持独立。"
+      },
+      {
+        "id": "DSV41-021",
+        "passed": true,
+        "evidence": "依据 pre_memory.json 和 memory.json 的存储创建、释放及反向起始事件重新计算工作峰值。查询归一化由 21004292 B 修复为 83905028 B，小型 CSA2 由 4552 B 修复为 10312 B，均与独立参考一致。省略显式归约的反例仍返回较低峰值。该结果属于层级估算，八卡实际容量另行核对。"
+      },
+      {
+        "id": "DSV41-022",
+        "passed": true,
+        "evidence": "核对 r8_pure.py、pre_single.log、single.log、both.log 及对应退出码。旧版退出 1，当前独立单项及组合运行分别通过一项和两项，退出 0。运行前后均记录 privateuseone、未加载真实设备扩展及无真实反向算子，模拟前反向断言实际执行。"
+      },
+      {
+        "id": "DSV41-023",
+        "passed": true,
+        "evidence": "从第五轮原始计时复算 Census 增量 8.343593816%，直接累计为 2806800976/28071041611，即 9.998919936%，保留未达标结论。当前 r8_checks.py、r8_verdict.py 及 offline.json 覆盖后端调用、反向内存和纯 CPU 缺证拒绝路径，当前完整版本通过。"
+      },
+      {
+        "id": "DSV41-024",
+        "passed": true,
+        "evidence": "核对 processor.py、r8_fixcheck.py、census_local/replay_pad.jsonl、fixed_local/replay_pad.jsonl 和 oracle.jsonl。旧版双向捕获均有守卫失败。当前 80、96 两种顺序各六批只捕获一次，逐批损失、辅助损失及 16 项梯度摘要与独立参考一致，覆盖内部补齐、尾部补齐、CE 忽略位置和合法无掩码路径。"
+      },
+      {
+        "id": "DSV41-025",
+        "passed": true,
+        "evidence": "pre_lint.log 有四项 C0415 和一项 E0606，退出 18。post_lint.json 使用 Pylint 3.3.7 和项目原入口，累计 14 个 Python 文件及配置摘要与交付一致，post_lint.log 无上述诊断，退出 0。相关项目单测及纯 CPU 回归通过。"
+      },
+      {
+        "id": "DSV41-026",
+        "passed": true,
+        "evidence": "依据第六轮 launches.json 和原始逐卡记录复算，34 次正式启动形成 30 次有效启动，增量 8.790229575%，直接累计 10.048116610%，独立确认 9.867106857%。保留确认失败和异常记录，当前完整交付继续通过动态补齐、静态检查及设备回归。"
+      },
+      {
+        "id": "DSV41-027",
+        "passed": true,
+        "evidence": "核对 processor.py、r8_complexity.py、lizard_pre.json、lizard_post.json 与两端源码摘要。旧函数为 43 NLOC、19 CCN，当前为 38 NLOC、15 CCN，辅助函数为 8 NLOC、5 CCN。Lizard 1.25.0 对累计 14 文件命中 39 个函数，最大 99 NLOC、15 CCN，退出 0。axes.json 保留八组字段标记和四类非法输入拒绝证据。"
+      },
+      {
+        "id": "DSV41-028",
+        "passed": true,
+        "evidence": "从 evidence/round7 的 20 次正式启动复核 Axis 的历史增量和累计结果，确认固定父版摘要为 6ecf19d20d95cd8619bc11d4e0b99580f72a071ca99d78aa84e2f8ae1e617029。cd9d0fcff6a658715319 的资源漂移和偏慢窗口保留。重新计算 29d6dce560d161226b34 的切片及转换独占并集中位数为 125.977057 毫秒，符合下一项优化依据。"
+      },
+      {
+        "id": "DSV41-029",
+        "passed": true,
+        "evidence": "核对 evidence/candidate.patch、r8_transition.py、24f4812a1851b2add3a3 和 cc5bbabeb60c837d80ac 的 FX 及八卡 Prof。确认 FP32 softmax 保留，随后 BF16 转换、切片、连续化及 BF16 矩阵乘，反向先 BF16 补零再转 FP32。每步前向和重算各八次，重算改动区间独占中位数由 206.483934 降至 147.336466 毫秒。0a442328f73b1dbd5efd/results.json 的 12 组真机边界对照误差为零，a586b7f1e3e87843108c/replay.jsonl 双向各六批只编译一次。预取峰值 188907520 B，未超过 268435456 B。独立复算增量 2.465643955%，噪声 0.035167688%，AC、CA 均为正。累计及最终确认均达标。仓库单测的分支覆盖问题另由 R8-01 处理。"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "id": "R8-01",
+      "accept": true,
+      "reason": "项目 test_deepseek_sparse_attention.py 的新增用例默认构造 CPU 张量，sparse_attention.py 第 481 行要求 NPU 且为 BF16，因而该用例始终走原回退路径。Reviewer 的删错概率列反例说明现有断言无法发现优化分支的错误。独立真机验收脚本已经验证当前实现的数值正确性，但该保护尚未进入仓库可持续执行的回归测试。采纳测试覆盖修复，保留已核实的八卡性能结果。"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "DSV41-030",
+      "description": "补齐 tests/ut/components/ops/test_deepseek_sparse_attention.py 对 reference_sparse_attention 中 BF16 概率转换前移及 sink 切片优化分支的项目回归覆盖。第八轮 Cast 完整摘要为 2e319bbb6df9e098341eb706769aed33f8949cb18d193c80d5bbaf1c8c3d6074，相对固定 Axis 增量 2.465644%，相对 B0 累计 11.918239%，独立确认 12.390935%。真实性能和真机边界验收已通过，尚需解决项目单测无法捕获优化分支错误的问题。保留 evidence/chain.json、candidate.patch、confirmation_freeze.json、review_ratios.json、transition.json 和全部历史原始证据。",
+      "acceptance_criteria": [
+        "使仓库内的 BF16 边界用例实际执行与目标训练相同的概率转换及去除末列逻辑。可采用测试内隔离设备分派、可独立调用的共享实现或等价方法。提供分支命中及算子或图记录，确认 FP32 softmax、BF16 切片及 BF16 切片反向，保留原回退路径覆盖。",
+        "覆盖重复索引、负索引、全无效查询和非连续共享键值输入。使用独立参考公式逐项核对输出、查询梯度、共享键值梯度及 sink 梯度，验证无效查询输出与相应查询梯度为零，末列概率的直接上游梯度为零且可学习 sink 获得正确梯度。",
+        "保留修改前单测无法检出优化分支删错概率列的证据。修复后仅将优化分支的去末列变为去首列时，新增用例须在预期数值或梯度断言处失败。恢复正确实现后全部通过，不能通过在测试中复制待测实现、跳过分支或放宽容差通过。",
+        "重跑受影响的项目测试、相关注意力精度和动态联合图回放，保留源码、实际版本、执行环境、结果和退出状态。累计修改继续通过项目 Pylint 和增量 Lizard 检查，阶段验收入口能够识别新增分支测试未执行或失败。",
+        "明确本次差异与已验证 Cast 的对应关系。优先限定为测试补充，核实训练源码、实际导入、配方、有效工作量及计时入口是否变化，保留第八轮全部有效比较和独立确认。若最终冻结版本发生变化，按既有规则重新核验受影响的正确性、资源及性能比较，并在最终版本上完成相应的独立确认。不得将旧作业标记为新版本的实测，不对未修改版本重复抽测。"
+      ],
+      "sources": [
+        "R8-01"
+      ]
+    }
+  ],
+  "constraints": [
+    "总目标保持为本次 upstream/master 对应的 HyperParallel GraphCompiler DSV4.1 全局 16 路由专家裁剪网络，在真实八卡 NPU 上整网 MFU 相对原始 B0 提升至少 10%。每项新优化相对上一已接受完整版本提升至少 0.5%，均按未舍入相对收益判断。",
+    "本次为测试覆盖修复，复验既有门槛，不追加新的 0.5% 增量要求。第三项优化的固定比较父版仍为 Axis，保留原有 B0、训练负载、精度、设备、计时窗口、噪声校准、配对及异常排除规则。",
+    "最终完成须有冻结最终版本相对 B0 的独立八卡确认达到 10%，严格超过对应噪声带且两种执行次序中位收益均为正，并通过全部有效需求、回归和代码意见复核。"
+  ]
+}

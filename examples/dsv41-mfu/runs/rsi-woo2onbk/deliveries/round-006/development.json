@@ -1,0 +1,188 @@
+{
+  "status": "passed",
+  "report": "第 6 轮全部 26 项阶段条件及历史回归通过自测，申请阶段核验。10% 总目标尚未通过独立确认。\n\n已修复动态补齐时两种辅助掩码的联合图重放回归，以及新增测试的 Pylint 诊断。冻结版本摘要为 1551f8145d4ef0a2bfd99e04ee2b2d54415df76d73540c018c04c3638cd3d7bf。149 项项目测试、4 项指定模型测试、双向动态捕获、独立 CPU 检查及真实八卡精度审计通过。\n\n相对固定父版 P，整网 MFU 增量为 8.790230%，超过 0.5% 门槛和 0.402108% 噪声带。相对 B0 的直接累计收益为 10.048117%，触发全新独立确认。确认收益为 9.867107%，噪声带为 0.359286%，两个执行次序均为正。距总目标仍差 0.132893 个百分点，约 3.394446 毫秒/步。未追加抽取有利样本。\n\n34 次正式启动中，30 次组成 15 对有效测量，3 次 SIGKILL、1 次孤立成功按原规则排除。全部异常及慢步记录均已保留，宿主侧终止来源仍未确证。\n\n下一项可独立验证稀疏注意力 sink 切片与 BF16 转换优化，实测独占时间上界为 126.001 毫秒，下一阶段 0.5% 门槛约需节省 13.972137 毫秒/步。\n\n完整报告见 experiments/round-006/report.md，交付核查见 experiments/round-006/delivery.json。全部复算及交付检查退出码为 0。未提交或推送。",
+  "checks": [
+    {
+      "id": "DSV41-001",
+      "passed": true,
+      "script": "acceptance/scripts/r6_final.py",
+      "evidence": "experiments/round-006/round5/round4/round3/round2/history/baseline.json",
+      "detail": "复核原始快照 2648 个文件摘要、共同适配、实际资产及八卡基线。未获得可独立核验的 upstream 提交号。"
+    },
+    {
+      "id": "DSV41-002",
+      "passed": true,
+      "script": "acceptance/scripts/r6_graph.py",
+      "evidence": "experiments/round-006/graph.json",
+      "detail": "联合图 14076 个节点、2470 个重算节点、102 个分片参数。确认完整训练分支、梯度累积、图复用及优化器更新。"
+    },
+    {
+      "id": "DSV41-003",
+      "passed": true,
+      "script": "acceptance/scripts/r6_history.py",
+      "evidence": "experiments/round-006/round5/round4/round3/round2/history/mechanism.json",
+      "detail": "隔离复算历史八卡 Prof、通信暴露区间及首轮参数预取的优化依据。"
+    },
+    {
+      "id": "DSV41-004",
+      "passed": true,
+      "script": "acceptance/scripts/r6_history.py",
+      "evidence": "experiments/round-006/history.json",
+      "detail": "首轮固定父版收益 1.071565%，超过 0.432464% 噪声带。修复版保留每微批前向 84 次、反向 88 次参数预取。"
+    },
+    {
+      "id": "DSV41-005",
+      "passed": true,
+      "script": "acceptance/scripts/r6_regression.py",
+      "evidence": "experiments/round-006/accuracy.json",
+      "detail": "真实八卡 30 步、60 微批审计通过。归一化损失最大绝对差 1.4338370243e-6，全局梯度范数、受检梯度和更新样本差异为零。"
+    },
+    {
+      "id": "DSV41-006",
+      "passed": true,
+      "script": "acceptance/scripts/r6_review_ratios.py",
+      "evidence": "experiments/round-006/review_ratios.json",
+      "detail": "由逐卡整数纳秒独立复算全部 15 对。增量 8.790230%，累计 10.048117%，独立确认 9.867107%。阶段增量成立，总目标尚差 0.132893 个百分点。"
+    },
+    {
+      "id": "DSV41-007",
+      "passed": true,
+      "script": "acceptance/scripts/r6_test_ledger.py",
+      "evidence": "experiments/round-006/offline.json",
+      "detail": "拒绝 23 项错误记录或缺失检查及三个未完成追加批次。缺少独立确认、动态回放、静态检查或历史必要回归时不能通过阶段判定。"
+    },
+    {
+      "id": "DSV41-008",
+      "passed": true,
+      "script": "acceptance/scripts/r6_drift.py",
+      "evidence": "experiments/round-006/temporal.json",
+      "detail": "保留全部有效慢步和中断记录。30 次有效作业均八卡完成 30 步并正常退出，计时窗口最大可用显存极差为 3293184 B。"
+    },
+    {
+      "id": "DSV41-009",
+      "passed": true,
+      "script": "acceptance/scripts/r6_history.py",
+      "evidence": "experiments/round-006/round5/round4/round3/round2/history/resume/separation.json",
+      "detail": "复核九个预取锚点及中间预算分离分析。保持已接受的 0.25 GiB 预取预算，实际在途峰值为 188907520 B。"
+    },
+    {
+      "id": "DSV41-010",
+      "passed": true,
+      "script": "acceptance/scripts/r6_unit_result.py",
+      "evidence": "experiments/round-006/unit.json",
+      "detail": "149 项项目测试全部通过，覆盖实际配方、默认固定补齐六批交替输入、辅助掩码、输入守卫及后端契约。"
+    },
+    {
+      "id": "DSV41-011",
+      "passed": true,
+      "script": "acceptance/scripts/r6_analyze.py",
+      "evidence": "experiments/round-006/mechanism.json",
+      "detail": "每步 64 次大张量转换替换为 4 次紧凑表转换。KL 独占时间中位数从 177.119 降至 11.448 毫秒，固定父版增量达标。"
+    },
+    {
+      "id": "DSV41-012",
+      "passed": true,
+      "script": "acceptance/scripts/r6_replay_check.py",
+      "evidence": "experiments/round-006/dynamic.json",
+      "detail": "Indexed 的 256 和 252 个压缩键双向交替共 12 批，每组只编译一次。损失、梯度、裁剪及更新与 B0 联合图一致。"
+    },
+    {
+      "id": "DSV41-013",
+      "passed": true,
+      "script": "acceptance/scripts/r6_layout.py",
+      "evidence": "experiments/round-006/layout.json",
+      "detail": "源码与独立部署布局各通过三个正例，分别检出五项配置错误及十二项后续掩码回放错误。"
+    },
+    {
+      "id": "DSV41-014",
+      "passed": true,
+      "script": "acceptance/scripts/r6_evidence.py",
+      "evidence": "experiments/round-006/evidence.json",
+      "detail": "保留完整历史版本链和第二轮未达标的独立确认，重新核验修复版训练配置、联合图及 KL 键表优化。"
+    },
+    {
+      "id": "DSV41-015",
+      "passed": true,
+      "script": "acceptance/scripts/r6_models.py",
+      "evidence": "experiments/round-006/compat.json",
+      "detail": "原四项指定模型测试全部通过，保留参考实现的默认调用及显式稳定权重梯度调用记录。"
+    },
+    {
+      "id": "DSV41-016",
+      "passed": true,
+      "script": "acceptance/scripts/r6_stable.py",
+      "evidence": "experiments/round-006/stable_graph.json",
+      "detail": "真实 NPU 大数反例的直接调用、自定义反向与联合图回放全部通过。权重梯度为有限的 2^68，输入梯度为零。四层实际归约链及五类反例通过。"
+    },
+    {
+      "id": "DSV41-017",
+      "passed": true,
+      "script": "acceptance/scripts/r6_census.py",
+      "evidence": "experiments/round-006/census.json",
+      "detail": "无设备查询投影及完整压缩层共八次前反向估算通过，核实输出、梯度、模块绑定、后端配置及缓存恢复。"
+    },
+    {
+      "id": "DSV41-018",
+      "passed": true,
+      "script": "acceptance/scripts/r6_peaks.py",
+      "evidence": "experiments/round-006/peaks.json",
+      "detail": "复核第三轮更正值 42794778624 B。本轮候选最大 allocated 为 17573078016 B，与 P 相同。最小可用量为 43969654784 B，定位至 8e1948d0419cbe5da42a 的 rank 2 第 5 步。"
+    },
+    {
+      "id": "DSV41-019",
+      "passed": true,
+      "script": "acceptance/scripts/r6_final.py",
+      "evidence": "experiments/round-006/final.json",
+      "detail": "冻结修复版重新完成八卡精度、资源、图及正式比较，原阶段门槛通过。保留第三、四轮全部必要原始记录和异常归因。"
+    },
+    {
+      "id": "DSV41-020",
+      "passed": true,
+      "script": "acceptance/scripts/r6_checks.py",
+      "evidence": "experiments/round-006/checks.json",
+      "detail": "原 OpSelect 用例及 40 项后端分支检查通过，覆盖 auto、torch_npu、native、稳定归约开关及重复进入退出上下文。"
+    },
+    {
+      "id": "DSV41-021",
+      "passed": true,
+      "script": "acceptance/scripts/r6_memory.py",
+      "evidence": "experiments/round-006/memory.json",
+      "detail": "查询归一化反向工作峰值为 83905028 B，小型 CSA2 为 10312 B，均与独立参考一致。遗漏显式归约临时张量的反例被拒绝。"
+    },
+    {
+      "id": "DSV41-022",
+      "passed": true,
+      "script": "acceptance/scripts/r6_pure.py",
+      "evidence": "experiments/round-006/checks.json",
+      "detail": "纯 CPU 独立运行一项及组合运行两项均通过。初始和结束设备名称均为 privateuseone，未加载真实 NPU 反向算子，模拟前反向断言保留。"
+    },
+    {
+      "id": "DSV41-023",
+      "passed": true,
+      "script": "acceptance/scripts/r6_final.py",
+      "evidence": "experiments/round-006/final.json",
+      "detail": "保留第五轮精确累计 2806800976/28071041611 低于 10% 的原始结果。完整修复版通过原阶段收益、训练精度和资源回归。"
+    },
+    {
+      "id": "DSV41-024",
+      "passed": true,
+      "script": "acceptance/scripts/r6_fixcheck.py",
+      "evidence": "experiments/round-006/fixcheck.json",
+      "detail": "修复前两种捕获顺序均在第二批违反静态形状守卫。修复后 80/96 双向交替各六批，每组仅编译一次。两种共享布尔掩码保持动态轴，12 批损失及每批 16 个参数梯度与独立 B0 参考逐位一致。无掩码、补齐及 CE 忽略反例通过。"
+    },
+    {
+      "id": "DSV41-025",
+      "passed": true,
+      "script": "acceptance/scripts/r6_lint.py",
+      "evidence": "experiments/round-006/post_lint.json",
+      "detail": "Pylint 3.3.7 修复前复现四项 C0415 和一项 E0606，退出码 18。修复后按原项目配置检查累计改动的全部 12 个 Python 文件，零诊断，退出码 0。受影响测试及独立 CPU 场景通过。"
+    },
+    {
+      "id": "DSV41-026",
+      "passed": true,
+      "script": "acceptance/scripts/r6_delivery.py",
+      "evidence": "experiments/round-006/final.json",
+      "detail": "冻结 Replay 版本通过全部阶段及交付核查。P/C 增量 8.790230%，B0/C 直接累计 10.048117%，全新独立确认 9.867107%。阶段可送审，总目标未通过。下一项独立优化的实测独占区间上界为 126.001 毫秒。"
+    }
+  ]
+}
