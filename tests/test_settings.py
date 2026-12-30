@@ -26,18 +26,27 @@ class Options(unittest.TestCase):
 
     def test_file_defaults_role_overrides_and_cli_precedence(self):
         data = dict(model="base-v1", effort="medium", roles={"reviewer": {"effort": "high"},
-                                                            "intake": {"model": "plan"}})
+                                                            "leader": {"model": "plan"}})
         flow.save(self.cfg, data)
         profile = rsi.runtime_options(self.args("task.json", "--config", self.cfg))
         self.assertEqual(profile["roles"]["developer"], {"model": "base-v1", "effort": "medium"})
         self.assertEqual(profile["roles"]["reviewer"]["effort"], "high")
-        self.assertEqual(profile["roles"]["intake"]["model"], "plan")
+        self.assertEqual(profile["roles"]["leader"]["model"], "plan")
         for item in settings.models(self.cfg, model="all", effort="low").values():
             self.assertEqual(item, dict(model="all", effort="low"))
 
+    def test_legacy_role_config_resolves_to_leader_and_rejects_ambiguity(self):
+        legacy = {"intake": {"model": "planner", "effort": "high"}}
+        flow.save(self.cfg, {"roles": legacy})
+        roles = settings.models(self.cfg)
+        self.assertEqual(set(roles), {"leader", "developer", "reviewer"})
+        self.assertEqual(roles["leader"], legacy["intake"])
+        with self.assertRaisesRegex(ValueError, "both leader and intake"):
+            settings.models({"roles": dict(legacy, leader={})})
+
     def test_reject_typos_empty_tokens_and_duplicate_keys(self):
         for raw in ('{"model":"a","model":"b"}', 'null', '[]', '{"roles":false}', '{"api_key":"secret"}',
-                    '{"roles":{"owner":{}}}', '{"roles":{"intake":{"reasoning":"high"}}}',
+                    '{"roles":{"owner":{}}}', '{"roles":{"leader":{"reasoning":"high"}}}',
                     '{"effort":null}', '{"model":"--invalid"}', '{"effort":"foo\\nbar"}'):
             with self.subTest(raw=raw), self.assertRaises(ValueError):
                 self.cfg.write_text(raw)

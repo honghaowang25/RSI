@@ -27,7 +27,7 @@ class SessionEvents(TemporaryCase):
     def test_only_reviewer_has_baseline_only_public_mount(self):
         public = self.root / "public"
         (public / "baseline").mkdir(parents=True)
-        for role in ("reviewer", "intake", "developer"):
+        for role in ("reviewer", "leader", "developer"):
             root = self.root / "agents" / role
             (root / "public").mkdir(parents=True)
             with self.subTest(role=role), patch("agents.shutil.which", return_value=sys.executable), \
@@ -47,7 +47,7 @@ class SessionEvents(TemporaryCase):
         bundle = Path("rsi-reviewer/independent-code-review")
         source = agents.SKILLS / bundle
         guide = (source / "SKILL.md").read_text(encoding="utf-8")
-        for role in ("intake", "developer", "reviewer"):
+        for role in ("leader", "developer", "reviewer"):
             root = self.root / role
             instructions = agents._role_instructions(root)
             local = root / ".agents/skills" / bundle
@@ -65,7 +65,7 @@ class SessionEvents(TemporaryCase):
 
     def test_all_roles_pin_model_and_effort_on_start_and_resume(self):
         ask = agents.Codex(timeout=10)
-        for role, stages in (("intake", ("analyze", "triage", "decide")),
+        for role, stages in (("leader", ("analyze", "triage", "decide")),
                              ("developer", ("develop", "develop")),
                              ("reviewer", ("review", "review")),
                              ("developer", ("preflight",))):

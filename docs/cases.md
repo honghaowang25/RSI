@@ -2,7 +2,7 @@
 
 [返回快速启动](../README.md)
 
-两个案例均保留运行时的相对路径、文件名和 JSON 原文。相同内容只收录一次，点击案例名称可按调用顺序查看输入和输出。
+两个案例均保留运行时的相对路径、文件名和 JSON 原文。案例中的 Intake 即当前的 Leader，历史路径仍为 `agents/intake/`。相同内容只收录一次，点击案例名称可按调用顺序查看输入和输出。
 
 | 案例 | 覆盖范围 | 不同输入 | 不同输出 | 验收或测量结果 | 文件总数 |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -25,10 +25,10 @@ RSI/
     ├── task.json                                     用户提交的 Host Engram 整图混精训练需求
     └── runs/rsi-cet0fi7b/
         ├── agents/intake/outbox/
-        │   └── 001-analyze-fac1f41cde.json           Intake 最初提出的 13 项需求和验收条件
+        │   └── 001-analyze-fac1f41cde.json           Leader 最初提出的 13 项需求和验收条件
         ├── controller/logs/
         │   ├── 001-analyze-fac1f41cde/request.json   第 1 轮首次需求分析请求和固定目标
-        │   ├── 001-triage-cd764ff3e9/request.json    第 1 轮的两项阻塞及 Intake 裁决请求
+        │   ├── 001-triage-cd764ff3e9/request.json    第 1 轮的两项阻塞及 Leader 裁决请求
         │   ├── 001-review-0bc765be8b/request.json    第 1 轮首轮独立检视请求
         │   ├── 001-decide-46deb4bd34/request.json    第 1 轮裁决请求、本轮要求与检视意见
         │   ├── 002-review-6cfd829994/request.json    第 2 轮复审请求及历轮已采纳意见
@@ -89,7 +89,7 @@ RSI/
         │       ├── requirements.json                 R035 和 34 项回归
         │       ├── development.json                  CPU 容量修复和最终回归结果
         │       ├── review.json                       无新增意见，记录扩展测试限制
-        │       └── decision.json                     35 项通过，Intake 确认完成
+        │       └── decision.json                     35 项通过，Leader 确认完成
         └── final/evidence/
             ├── main.json                             八卡 20 步的精度、梯度、显存及搬运记录
             ├── recompute.json                        3 组重计算开关对照
@@ -115,7 +115,7 @@ RSI/
     └── runs/rsi-woo2onbk/
         ├── agents/
         │   ├── intake/outbox/
-        │   │   └── 001-analyze-bcc13dde90.json       Intake 首次分析、验收条件及约束
+        │   │   └── 001-analyze-bcc13dde90.json       Leader 首次分析、验收条件及约束
         │   └── developer/outbox/
         │       └── 002-develop-b5111594bc.json       第二轮首次答复，保留快照报错前的自测结果
         ├── controller/logs/
@@ -142,7 +142,7 @@ RSI/
         ├── blockers/round-001/attempt-001/
         │   ├── requirements.json                     首次开发收到的 6 项需求
         │   ├── development.json                      训练作业中断前的自测记录和阻塞报告
-        │   └── triage.json                           Intake 继续本轮的依据和 3 项追加要求
+        │   └── triage.json                           Leader 继续本轮的依据和 3 项追加要求
         ├── deliveries/
         │   ├── round-001/
         │   │   ├── requirements.json                 9 项需求和首轮阻塞裁决
@@ -196,7 +196,7 @@ RSI/
         │       ├── requirements.json                 1 项新需求和 29 项回归
         │       ├── development.json                  新增 NPU BF16 测试及历史数据复算
         │       ├── review.json                       复核 R8-01，无新增意见
-        │       └── decision.json                     30 项通过，Intake 确认完成
+        │       └── decision.json                     30 项通过，Leader 确认完成
         └── final/evidence/
             ├── identity.json                         实测版与测试补充版的源码、配方和作业身份核对
             └── delivery.json                         30 项验收索引、测试覆盖和最终收益复算
@@ -234,7 +234,7 @@ RSI/
 │   ├── test_settings.py                模型配置、参数和运行锁
 │   └── test_tools.py                   验证会话、训练命令和预检工具
 └── .agents/skills/
-    ├── rsi-intake/                     Intake，3 个文件
+    ├── rsi-leader/                     Leader，3 个文件
     │   ├── SKILL.md                    需求分析、阻塞处理、验收和裁决规则
     │   ├── performance-planning/SKILL.md   性能基线、阶段门槛和总目标确认
     │   └── graph-opportunities/SKILL.md    从计算图和 Prof 设计优化实验

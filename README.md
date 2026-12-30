@@ -1,6 +1,6 @@
 # RSI · 从一个目标到可检视的代码交付
 
-在 Linux 上给 RSI 一份本地 Git 仓库和一条任务目标。Intake 拆解需求与验收条件，Developer 编写测试、开发和实测，Reviewer 独立检视代码。Intake 根据原始目标裁决，决定继续迭代、等待外部条件或导出 `final/`。开发使用独立副本，源仓库保持原样。
+在 Linux 上给 RSI 一份本地 Git 仓库和一条任务目标。Leader 拆解需求与验收条件，Developer 编写测试、开发和实测，Reviewer 独立检视代码。Leader 根据原始目标裁决，决定继续迭代、等待外部条件或导出 `final/`。开发使用独立副本，源仓库保持原样。
 
 [安装](#安装) · [运行第一个任务](#运行第一个任务) · [配置模型](#配置模型) · [状态与恢复](#状态与恢复) · [Ascend 八卡训练](#ascend-八卡训练) · [角色隔离与交付记录](docs/workflow.md) · [案例索引](docs/cases.md)
 
@@ -58,7 +58,7 @@ rsi "$DEMO/task.json" --repo "$REPO" --runs "$RUNS" --rounds 5
   "model": "your-default-model",
   "effort": "high",
   "roles": {
-    "intake": {"effort": "medium"},
+    "leader": {"effort": "medium"},
     "developer": {"model": "your-development-model"},
     "reviewer": {"model": "your-review-model", "effort": "high"}
   }
@@ -76,6 +76,12 @@ rsi task.json --repo "$REPO" --runs "$RUNS" --model your-model --effort high
 
 `--doctor` 检查本机登录、CLI 能力和隔离后的可执行性，打印解析出的角色配置。它不会发送模型请求，也不能确认远端模型权限、配额或网络连通性。实际调用不会静默切换模型。每次角色调用的最终配置记在 `controller/logs/<调用编号>/model.json`。
 
+## 从旧版升级
+
+原来的 Intake 已更名为 **Leader**，负责需求分析、阻塞裁决和最终验收。新任务使用 `roles.leader`、`agents/leader/` 和 `rsi-leader`。旧配置仍可使用 `roles.intake`，同一份配置不能同时指定两个名称。
+
+先确认旧控制器和训练作业已结束。首次用新版 `--resume` 继续未完成的角色调用时，控制器会在运行目录锁内迁移旧角色工作区、技能缓存、Codex 会话目录及线程标识，保留原记忆和历史交付。遇到新旧目录或会话键并存时会报错，防止覆盖。查询状态、检查已完成的任务和单独恢复导出不会迁移角色目录。
+
 ## 状态与恢复
 
 把第一次运行输出的目录赋给 `RUN`。状态查询不启动角色，不要求重新登录。
@@ -92,12 +98,12 @@ rsi --resume "$RUN" --rounds 10
 |状态|下一步|
 |---|---|
 |`ready` / `running`|查看 `controller/logs/`。原进程意外退出后可在同目录恢复。目录锁阻止两个控制器同时写入。|
-|`paused`|阅读 `blockers/round-*/attempt-*/triage.json`。补齐 Intake 指明的外部条件后显式恢复。|
+|`paused`|阅读 `blockers/round-*/attempt-*/triage.json`。补齐 Leader 指明的外部条件后显式恢复。|
 |`round_limit`|提高 `--rounds`，保留原有轮次、会话和记录。|
 |`error`|先查 `controller/state.json`、最近一次 `stderr.log`、`events.jsonl` 和训练作业回执。修复环境后继续。|
 |`completed`|检查 `final/summary.md`、`accepted.patch`、`project/`、`acceptance/`、`evidence/` 和 `review_history/`。再次恢复不会重跑角色。|
 
-**自动重试有明确边界。** 在还没有工具活动、训练请求或答复时，CLI 报告可识别的临时断流、连接失败或部分 429/5xx 响应，控制器默认额外尝试两次。首次等待 5 秒，随后加倍，上限 300 秒。每次调用有独立日志，重试写入 `controller/retries.jsonl`。认证和配额错误、角色超时、无效答复、证据缺失、验收失败或 Intake 暂停不会被当成临时故障自动重试。训练结果继续由 Developer 与 Intake 处理。
+**自动重试有明确边界。** 在还没有工具活动、训练请求或答复时，CLI 报告可识别的临时断流、连接失败或部分 429/5xx 响应，控制器默认额外尝试两次。首次等待 5 秒，随后加倍，上限 300 秒。每次调用有独立日志，重试写入 `controller/retries.jsonl`。认证和配额错误、角色超时、无效答复、证据缺失、验收失败或 Leader 暂停不会被当成临时故障自动重试。训练结果继续由 Developer 与 Leader 处理。
 
 **恢复使用同一个运行目录。** `controller/runtime.json` 记录生效的模型、后端、资产位置和预算。正常恢复无需再提供模型配置文件、任务文件或目标仓库。禁止中途改换角色模型、后端、资产目录或设备顺序。旧版运行没有这份配置时，须重新传入原后端、资产参数和足够的总轮数。原始资产内容应保持一致。
 
@@ -139,7 +145,7 @@ rsi task.json --repo "$REPO" "${opts[@]}" --rounds 10 --timeout 43200
 
 ## 如何检查交付
 
-初审和复审自动加载内置独立检视技能。Reviewer 只读原始目标、基线、候选项目、累计补丁与历轮采纳意见。Intake 另行核对验收脚本和实测证据，即使 Reviewer 没有意见也会逐项裁决。[角色可见范围及记录目录](docs/workflow.md) 说明了完整信息流。每个角色复用独立会话，使用同一启动用户的 CLI 登录。整个运行目录包含私有记录，分享前请检查交付内容。
+初审和复审自动加载内置独立检视技能。Reviewer 只读原始目标、基线、候选项目、累计补丁与历轮采纳意见。Leader 另行核对验收脚本和实测证据，即使 Reviewer 没有意见也会逐项裁决。[角色可见范围及记录目录](docs/workflow.md) 说明了完整信息流。每个角色复用独立会话，使用同一启动用户的 CLI 登录。整个运行目录包含私有记录，分享前请检查交付内容。
 
 - [Host Engram 整图混精训练](examples/dsv41-host-engram/README.md) 记录 8 轮开发和 35 项需求验收。
 - [DSV4.1 整网 MFU 优化](examples/dsv41-mfu/README.md) 记录 9 轮开发与 30 项验收。第 8 轮八卡独立确认相对提升 12.390935%，第 9 轮只修改测试。

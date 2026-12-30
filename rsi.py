@@ -14,6 +14,7 @@ import tempfile
 from agents import Codex, HERE
 import doctor
 import flow
+from recovery import migrate_leader
 import settings
 
 
@@ -210,6 +211,7 @@ def execute(args, out=None):
     if out:
         if resources != flow.load(out / "public/resources.json"):
             raise ValueError("Use the same execution profile and device allocation when resuming")
+        migrate_leader(out)
         flow.save(config_path, profile)
         print(out, flush=True)
         code = flow.resume(out, ask, profile["rounds"])

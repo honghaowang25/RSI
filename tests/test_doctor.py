@@ -36,7 +36,7 @@ class Doctor(unittest.TestCase):
         shutil.copytree(doctor.SKILLS, copy)
         with patch("doctor.SKILLS", copy):
             self.assertEqual(self.check()["skills"], "ok")
-            for name in ("rsi-intake/performance-planning/SKILL.md",
+            for name in ("rsi-leader/performance-planning/SKILL.md",
                          "rsi-developer/ascend-profiling/SKILL.md", "rsi-reviewer/SKILL.md",
                          "rsi-reviewer/independent-code-review/references/domains/compiler.md"):
                 with self.subTest(name=name):

@@ -14,6 +14,8 @@ def fake_codex(root, call, args):
     request = json.loads((root / "inbox/request.json").read_text(encoding="utf-8"))
     prompt = sys.stdin.buffer.read().decode()
     assert request["objective"] in prompt
+    assert f"name: rsi-{root.name}" in prompt
+    assert {d.name for d in (root / ".agents/skills").iterdir()} == {"rsi-" + root.name}
     assert ("name: independent-code-review" in prompt) == (root.name == "reviewer")
     assert args[args.index("--output-schema") + 1] == "/call/schema.json"
     assert args[args.index("-o") + 1] == "/call/answer.json"
@@ -46,6 +48,12 @@ def fake_codex(root, call, args):
 @unittest.skipUnless(sys.platform.startswith("linux"), "Linux CLI")
 class PortableCLI(unittest.TestCase):
     def test_frozen_role_options_across_round_limit_and_completed_resume(self):
+        self.run_two_rounds(legacy=False)
+
+    def test_legacy_run_keeps_leader_session_memory_and_frozen_model(self):
+        self.run_two_rounds(legacy=True)
+
+    def run_two_rounds(self, *, legacy):
         import flow
         import rsi
 
@@ -58,7 +66,7 @@ class PortableCLI(unittest.TestCase):
         (repo / "value").write_text("initial")
         flow.git(repo, "add", "value")
         flow.git(repo, "-c", "user.name=test", "-c", "user.email=test@example.org", "commit", "-qm", "base")
-        roles = dict(intake=dict(model="model-i", effort="high"),
+        roles = dict(leader=dict(model="model-i", effort="high"),
                      developer=dict(model="model-d", effort="medium"),
                      reviewer=dict(model="model-r", effort="low"))
         flow.save(config, dict(roles=roles))
@@ -80,14 +88,42 @@ class PortableCLI(unittest.TestCase):
         out, = runs.glob("rsi-*")
         state = out / "controller/state.json"
         self.assertEqual(flow.load(state)["status"], "round_limit")
+        private = out / "controller"
+        original_sessions = flow.load(private / "sessions.json")
+        if legacy:
+            # Reproduce the old layout without reading or modifying a real run.
+            leader = out / "agents/leader"
+            (leader / "memory/note").write_text("remember")
+            skills = leader / ".agents/skills"
+            (skills / "rsi-leader").rename(skills / "rsi-intake")
+            leader.rename(out / "agents/intake")
+            home = private / "homes/intake"
+            home.mkdir(parents=True)
+            (home / "thread").write_text(original_sessions["leader"])
+            saved = flow.load(private / "runtime.json")
+            saved["roles"]["intake"] = saved["roles"].pop("leader")
+            flow.save(private / "runtime.json", saved)
+            old_ids = original_sessions.copy()
+            old_ids["intake"] = old_ids.pop("leader")
+            flow.save(private / "sessions.json", old_ids)
+            self.assertEqual(run("--status", out), 0)
+            self.assertTrue(home.is_dir())
+            self.assertFalse(leader.exists())
         config.unlink()
         self.assertEqual(run("--resume", out, "--rounds", 2), 0)
         self.assertEqual(flow.load(state)["status"], "completed")
         self.assertEqual((out / "final/project/value").read_text(), "2")
         self.assertEqual((repo / "value").read_text(), "initial")
         self.assertEqual(run("--resume", out, "--rounds", 2), 0)
-        self.assertEqual([role for role, _ in calls], ["intake"] + ["developer", "reviewer", "intake"] * 2)
+        self.assertEqual([role for role, _ in calls], ["leader"] + ["developer", "reviewer", "leader"] * 2)
         sessions = flow.load(out / "controller/sessions.json")
+        self.assertEqual(sessions, original_sessions)
+        self.assertEqual(flow.load(private / "runtime.json")["roles"], roles)
+        if legacy:
+            self.assertEqual((leader / "memory/note").read_text(), "remember")
+            self.assertEqual((private / "homes/leader/thread").read_text(), sessions["leader"])
+            self.assertFalse(home.exists())
+            self.assertFalse((out / "agents/intake").exists())
         self.assertEqual(len(set(sessions.values())), 3)
         seen = set()
         for role, call in calls:

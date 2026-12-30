@@ -1,6 +1,6 @@
 ---
 name: graph-opportunities
-description: RSI Intake 为 HyperParallel GraphCompiler 训练设计具体优化需求。根据真实调用链和 Prof 在融合、分块、通信调度、重算和内存复用之间选择可证伪的方案。
+description: RSI Leader 为 HyperParallel GraphCompiler 训练设计具体优化需求。根据真实调用链和 Prof 在融合、分块、通信调度、重算和内存复用之间选择可证伪的方案。
 ---
 
 # 从执行路径推导性能需求
@@ -33,6 +33,6 @@ description: RSI Intake 为 HyperParallel GraphCompiler 训练设计具体优化
 
 > **PERF-01**　保持已核实的 16 专家联合图负载。比较最慢 rank 的 FSDP 参数等待、EP A2A 暴露和专家逐点链。若参数等待占首位且存在独立计算窗口，定位 `FsdpOverlapPass.run` 到首个真实消费者，在显存预算内改进 gather 调度。若已充分掩盖，记录反证，改测最有潜力的专家算子融合或 EP 调度。
 >
-> **验收**　给出同形状前后图、关键时间线和反向正确性。主路径若为预取，给出 launch、wait、首个消费者、暴露时间及在途峰值，验证预算不足时的退化路径。若转向，提供对应的命中和边界证据。无 Prof 配对实测相对 B0 提升至少 0.5% 且超过噪声，报告相对 B0 的累计结果和距 10% 的差距。下一轮由 Intake 按新瓶颈下发。
+> **验收**　给出同形状前后图、关键时间线和反向正确性。主路径若为预取，给出 launch、wait、首个消费者、暴露时间及在途峰值，验证预算不足时的退化路径。若转向，提供对应的命中和边界证据。无 Prof 配对实测相对 B0 提升至少 0.5% 且超过噪声，报告相对 B0 的累计结果和距 10% 的差距。下一轮由 Leader 按新瓶颈下发。
 
 可按需查 `.agent/skills/mfu-riser/references/planner.md` 与 `perf-playbook/references/` 中的 `training-rsi.md`、`fusion-methodology.md`、`hierarchical-performance-diagnosis.md`。先验证它们与当前仓库、硬件及任务的适用性。

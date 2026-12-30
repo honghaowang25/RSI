@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 
-ROLES = ("intake", "developer", "reviewer")
+ROLES = ("leader", "developer", "reviewer")
 DEFAULT_MODEL = "gpt-6.3-astra"
 DEFAULT_EFFORT = "ultra"
 
@@ -35,7 +35,12 @@ def models(config=None, *, model=None, effort=None):
     data = {} if config is None else config
     _fields(data, ("model", "effort", "roles"), "config")
     roles = data.get("roles", {})
-    _fields(roles, ROLES, "roles")
+    _fields(roles, (*ROLES, "intake"), "roles")
+    if "intake" in roles:
+        if "leader" in roles:
+            raise ValueError("Specify only roles.leader, not both leader and intake")
+        roles = dict(roles)
+        roles["leader"] = roles.pop("intake")
     defaults = dict(model=data.get("model", DEFAULT_MODEL), effort=data.get("effort", DEFAULT_EFFORT))
     overrides = {k: v for k, v in (("model", model), ("effort", effort)) if v is not None}
     result = {}

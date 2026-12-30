@@ -1,4 +1,4 @@
-"""Persistent Intake -> Developer -> Reviewer -> Intake workflow."""
+"""Persistent Leader -> Developer -> Reviewer -> Leader workflow."""
 import errno
 import json
 import os
@@ -34,7 +34,7 @@ SCHEMAS = {
     "decide": obj(completed=BOOL, summary=STR, acceptance_review=ACCEPTANCE_REVIEW,
                   decisions=many(obj(id=STR, accept=BOOL, reason=STR)), **PLAN),
 }
-ROLES = dict(analyze="intake", develop="developer", triage="intake", review="reviewer", decide="intake")
+ROLES = dict(analyze="leader", develop="developer", triage="leader", review="reviewer", decide="leader")
 
 
 def validate(value, schema, key="response"):
@@ -146,7 +146,7 @@ def snapshot(dev, folder, number, base, answer, active):
 
 
 def accepted_findings(deliveries, current_round):
-    """Carry forward only prior code findings accepted by Intake, scoped by round."""
+    """Carry forward only prior code findings accepted by Leader, scoped by round."""
     history = []
     for n in range(1, current_round):
         folder = deliveries / f"round-{n:03d}"
@@ -162,10 +162,10 @@ def schedule(state, answer, findings=None, *, extend=False):
     if findings is not None:
         audit = answer["acceptance_review"]
         if ids(audit["checks"]) != ids(state["registry"]):
-            raise ValueError("Intake must review every active requirement, including regressions")
+            raise ValueError("Leader must review every active requirement, including regressions")
         passed = audit["objective_covered"] and all(c["passed"] for c in audit["checks"])
         if answer["completed"] and not passed:
-            raise ValueError("Completion requires full objective coverage and passing Intake checks")
+            raise ValueError("Completion requires full objective coverage and passing Leader checks")
         if ids(answer["decisions"]) != ids(findings):
             raise ValueError("Every finding needs exactly one decision")
         accepted = {row["id"] for row in answer["decisions"] if row["accept"]}
@@ -187,9 +187,9 @@ def schedule(state, answer, findings=None, *, extend=False):
 
 
 def apply_triage(state, answer):
-    """Intake can pause only for external dependencies, or extend the current task."""
+    """Leader can pause only for external dependencies, or extend the current task."""
     if not answer["blockers"]:
-        raise ValueError("Intake must identify the blocking issues and cite evidence")
+        raise ValueError("Leader must identify the blocking issues and cite evidence")
     if answer["action"] == "pause":
         if (answer["requirements"] or answer["constraints"]
                 or any(row["kind"] == "implementation" for row in answer["blockers"])):
@@ -249,7 +249,7 @@ def check_final(out, number):
     if (decision.get("completed") is not True
             or decision != load(out / "deliveries" / number / "decision.json")
             or (final / "summary.md").read_text(encoding="utf-8").strip() != decision["summary"].strip()):
-        raise ValueError("Final export does not match the Intake decision")
+        raise ValueError("Final export does not match the Leader decision")
 
 
 def _publish(out, folder, summary):
@@ -324,7 +324,7 @@ def resume(out, ask, rounds):
                 save(folder / "requirements.json", request)
             elif stage in ("triage", "review", "decide"):
                 if stage == "triage":
-                    # Preserve the complete interrupted snapshot even on a failed Intake call.
+                    # Preserve the complete interrupted snapshot even on a failed Leader call.
                     archive = out / "blockers" / number / f"attempt-{state['attempt']:03d}"
                     if not archive.exists():
                         archive.parent.mkdir(parents=True, exist_ok=True)

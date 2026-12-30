@@ -1,9 +1,48 @@
-"""Bounded retries for Codex transport failures, never for role decisions or tests."""
+"""Resume older runs and retry transient Codex transport failures."""
 import json
+import os
 from pathlib import Path
 import re
 import sys
 import time
+
+from flow import check_directory, load, save
+
+
+def migrate_leader(out: Path):
+    """Rename private role state under the run lock. Re-entry after each move is safe."""
+    private = out / "controller"
+    old = out / "agents/intake"
+    current = out / "agents/leader"
+    home = private / "homes/intake"
+    sessions = private / "sessions.json"
+    ids = load(sessions) if sessions.exists() else {}
+    if "intake" in ids and "leader" in ids:
+        raise ValueError("Conflicting intake and leader sessions")
+
+    # Move the workspace last so the cached skill is never exposed under two names.
+    moves = []
+    for src, dst in ((home, home.with_name("leader")), (old, current)):
+        if os.path.lexists(src):
+            check_directory(src.parent)
+            check_directory(src)
+            if os.path.lexists(dst):
+                raise ValueError(f"Conflicting role directories: {src} and {dst}")
+            moves.append((src, dst))
+    if os.path.lexists(old):
+        skills = old / ".agents/skills"
+        cached = skills / "rsi-intake"
+        if os.path.lexists(cached):
+            for path in (skills.parent, skills, cached):
+                check_directory(path)
+            if os.path.lexists(skills / "rsi-leader"):
+                raise ValueError("Conflicting cached leader skills")
+            moves.insert(0, (cached, skills / "rsi-leader"))
+    for src, dst in moves:
+        src.rename(dst)
+    if "intake" in ids:
+        ids["leader"] = ids.pop("intake")
+        save(sessions, ids)
 
 
 class TransportError(RuntimeError):

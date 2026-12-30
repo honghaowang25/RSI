@@ -11,12 +11,51 @@ import flow
 import recovery
 
 
+class Upgrade(unittest.TestCase):
+    def test_conflicting_leader_records_never_overwrite_each_other(self):
+        for conflict in ("sessions", "workspace", "homes", "skills"):
+            with self.subTest(conflict=conflict), tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp)
+                old = out / "agents/intake"
+                home = out / "controller/homes/intake"
+                skills = old / ".agents/skills"
+                sessions = out / "controller/sessions.json"
+                (skills / "rsi-intake").mkdir(parents=True)
+                home.mkdir(parents=True)
+                ids = {"intake": "one"}
+                if conflict == "sessions":
+                    ids["leader"] = "two"
+                else:
+                    {"workspace": old.with_name("leader"), "homes": home.with_name("leader"),
+                     "skills": skills / "rsi-leader"}[conflict].mkdir()
+                flow.save(sessions, ids)
+                with self.assertRaisesRegex(ValueError, "Conflicting"):
+                    recovery.migrate_leader(out)
+                self.assertTrue((skills / "rsi-intake").is_dir())
+                self.assertTrue(home.is_dir())
+                self.assertEqual(flow.load(sessions), ids)
+
+    def test_interrupted_migration_can_be_retried(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            (out / "agents/intake/.agents/skills/rsi-leader").mkdir(parents=True)
+            (out / "controller/homes/leader").mkdir(parents=True)
+            sessions = out / "controller/sessions.json"
+            flow.save(sessions, {"intake": "one"})
+            with patch("recovery.save", side_effect=OSError), self.assertRaises(OSError):
+                recovery.migrate_leader(out)
+            recovery.migrate_leader(out)
+            recovery.migrate_leader(out)
+            self.assertEqual(flow.load(sessions), {"leader": "one"})
+            self.assertTrue((out / "agents/leader/.agents/skills/rsi-leader").is_dir())
+
+
 class Transport(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.run = Path(tmp.name)
-        self.root = self.run / "agents/intake"
+        self.root = self.run / "agents/leader"
         (self.root / "outbox").mkdir(parents=True)
         self.session = str(uuid4())
         self.attempts = []
@@ -62,7 +101,7 @@ class Transport(unittest.TestCase):
         self.assertEqual(len(set(self.logs)), 3)
         for cmd in self.attempts[1:]:
             self.assertEqual(cmd[-3:], ["resume", self.session, "-"])
-        self.assertEqual(flow.load(self.run / "controller/sessions.json"), {"intake": self.session})
+        self.assertEqual(flow.load(self.run / "controller/sessions.json"), {"leader": self.session})
         self.assertEqual(len((self.run / "controller/retries.jsonl").read_text().splitlines()), 2)
 
     def test_budget_is_finite(self):

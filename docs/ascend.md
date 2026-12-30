@@ -19,5 +19,5 @@ python /npu.py --baseline --ranks 8 --timeout 1800 train.py
 
 在 `requirement` 中写明目标网络、比较基线、整网目标和每轮接受阈值即可。[DSV4.1 性能案例](../examples/dsv41-mfu/README.md)展示三个角色如何处理训练中断、复核收益、修复回归并完成九轮验收。案例保留逐次调用的输入输出、八轮配对测量和最终复核记录。
 
-- Intake 用[性能需求与裁决](../.agents/skills/rsi-intake/performance-planning/SKILL.md)明确比较口径，结合[计算图与 Prof 分析](../.agents/skills/rsi-intake/graph-opportunities/SKILL.md)给出可验证的阶段需求。
+- Leader 用[性能需求与裁决](../.agents/skills/rsi-leader/performance-planning/SKILL.md)明确比较口径，结合[计算图与 Prof 分析](../.agents/skills/rsi-leader/graph-opportunities/SKILL.md)给出可验证的阶段需求。
 - Developer 按[性能实验与实现](../.agents/skills/rsi-developer/training-optimization/SKILL.md)开展对照实验，按需使用 [Ascend Prof 采集与分析](../.agents/skills/rsi-developer/ascend-profiling/SKILL.md)和[显存诊断与优化](../.agents/skills/rsi-developer/memory-optimization/SKILL.md)。

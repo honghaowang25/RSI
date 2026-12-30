@@ -11,8 +11,8 @@ import sys
 SKILLS = Path(__file__).resolve().parent / ".agents/skills"
 REVIEW = "rsi-reviewer/independent-code-review"
 SKILL_FILES = (
-    "rsi-intake/SKILL.md", "rsi-intake/performance-planning/SKILL.md",
-    "rsi-intake/graph-opportunities/SKILL.md", "rsi-developer/SKILL.md",
+    "rsi-leader/SKILL.md", "rsi-leader/performance-planning/SKILL.md",
+    "rsi-leader/graph-opportunities/SKILL.md", "rsi-developer/SKILL.md",
     "rsi-developer/training-optimization/SKILL.md", "rsi-developer/ascend-profiling/SKILL.md",
     "rsi-developer/memory-optimization/SKILL.md", "rsi-reviewer/SKILL.md", f"{REVIEW}/SKILL.md",
     f"{REVIEW}/agents/openai.yaml", f"{REVIEW}/scripts/collect-review-context.py",
