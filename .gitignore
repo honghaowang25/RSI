@@ -5,3 +5,5 @@ __pycache__/
 runs/
 *.log
 task.json
+config.json
+*.local.json

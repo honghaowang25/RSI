@@ -1,4 +1,4 @@
-"""Developer's Python/torchrun command in wln. No acceptance decisions."""
+"""Developer's Python/torchrun command in the Ascend backend. No acceptance decisions."""
 import argparse
 import fcntl
 import json
@@ -50,10 +50,30 @@ def settings():
     return ids
 
 
+def board_ids(ids, mapping):
+    """Resolve the actual boards. Never infer a fixed chip count per board."""
+    result = {}
+    for row in mapping.splitlines():
+        fields = row.split()
+        # npu-smi info -m: NPU ID, chip ID, logic ID, physical ID, name.
+        if len(fields) < 4 or not all(x.isdecimal() for x in fields[:4]):
+            continue  # Includes non-compute MCU rows.
+        board, _, logical, physical = fields[:4]
+        if logical not in ids:
+            continue
+        if logical in result or logical != physical:
+            raise ValueError("Ambiguous or remapped Ascend device IDs")
+        result[logical] = int(board)
+    if set(result) != set(ids):
+        raise ValueError("npu-smi info -m does not cover the allocated devices")
+    return [result[i] for i in ids]
+
+
 @contextmanager
 def lease(ids, wait):
     deadline = time.monotonic() + wait
-    boards = {int(i) // 2 for i in ids}
+    mapping = subprocess.check_output(["npu-smi", "info", "-m"], text=True, timeout=30)
+    boards = set(board_ids(ids, mapping))
     while True:
         with ExitStack() as locks:
             try:
@@ -65,11 +85,13 @@ def lease(ids, wait):
                         raise ValueError("Unsafe device lock")
                     fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 state = subprocess.check_output(["npu-smi", "info"], text=True, timeout=30)
-                if all(f"No running processes found in NPU {b} " in state for b in boards):
-                    yield
-                    return
+                idle = all(re.search(rf"No running processes found in NPU\s+{b}\b", state)
+                           for b in boards)
             except BlockingIOError:
-                pass
+                idle = False
+            if idle:
+                yield
+                return
         if time.monotonic() >= deadline:
             raise TimeoutError("Allocated devices are busy")
         time.sleep(15)
@@ -106,8 +128,9 @@ def launch(root, assets, jobs, job, options):
            {"LANG", "LD_LIBRARY_PATH", "LIBRARY_PATH", "PYTHONPATH", "ASCEND_HOME_PATH",
             "ASCEND_OPP_PATH", "ASCEND_TOOLKIT_HOME", "ASCEND_AICPU_PATH", "ASCEND_TOOLKIT_LATEST_HOME",
             "HCCL_DETERMINISTIC", "HCCL_OP_EXPANSION_MODE", "HCCL_EXEC_TIMEOUT"}}
-    env.update(ASCEND_RT_VISIBLE_DEVICES=",".join(ids),
-               PATH=f"{sys.base_prefix}/bin:/usr/local/bin:/usr/bin:/usr/sbin:/bin:/sbin")
+    # The isolated bootstrap runs with -S. Pass the original venv location explicitly.
+    env.update(ASCEND_RT_VISIBLE_DEVICES=",".join(ids), RSI_PYTHON_PREFIX=sys.prefix,
+               PATH=f"{sys.prefix}/bin:{sys.base_prefix}/bin:/usr/local/bin:/usr/bin:/usr/sbin:/bin:/sbin")
     box = Path(__file__).resolve().with_name("training_box.py")
     cmd = ["/usr/bin/unshare", "--mount", "--ipc", "--net", "--pid", "--fork", "--kill-child",
            "--mount-proc", sys.executable, "-I", "-S", str(box), str(jobs), str(tree),

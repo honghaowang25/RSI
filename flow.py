@@ -1,4 +1,5 @@
-"""Persistent Intake -> Developer -> Reviewer -> Intake workflow."""
+"""Persistent Leader -> Developer -> Reviewer -> Leader workflow."""
+import errno
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -33,7 +34,7 @@ SCHEMAS = {
     "decide": obj(completed=BOOL, summary=STR, acceptance_review=ACCEPTANCE_REVIEW,
                   decisions=many(obj(id=STR, accept=BOOL, reason=STR)), **PLAN),
 }
-ROLES = dict(analyze="intake", develop="developer", triage="intake", review="reviewer", decide="intake")
+ROLES = dict(analyze="leader", develop="developer", triage="leader", review="reviewer", decide="leader")
 
 
 def validate(value, schema, key="response"):
@@ -145,7 +146,7 @@ def snapshot(dev, folder, number, base, answer, active):
 
 
 def accepted_findings(deliveries, current_round):
-    """Carry forward only prior code findings accepted by Intake, scoped by round."""
+    """Carry forward only prior code findings accepted by Leader, scoped by round."""
     history = []
     for n in range(1, current_round):
         folder = deliveries / f"round-{n:03d}"
@@ -161,10 +162,10 @@ def schedule(state, answer, findings=None, *, extend=False):
     if findings is not None:
         audit = answer["acceptance_review"]
         if ids(audit["checks"]) != ids(state["registry"]):
-            raise ValueError("Intake must review every active requirement, including regressions")
+            raise ValueError("Leader must review every active requirement, including regressions")
         passed = audit["objective_covered"] and all(c["passed"] for c in audit["checks"])
         if answer["completed"] and not passed:
-            raise ValueError("Completion requires full objective coverage and passing Intake checks")
+            raise ValueError("Completion requires full objective coverage and passing Leader checks")
         if ids(answer["decisions"]) != ids(findings):
             raise ValueError("Every finding needs exactly one decision")
         accepted = {row["id"] for row in answer["decisions"] if row["accept"]}
@@ -186,9 +187,9 @@ def schedule(state, answer, findings=None, *, extend=False):
 
 
 def apply_triage(state, answer):
-    """Intake can pause only for external dependencies, or extend the current task."""
+    """Leader can pause only for external dependencies, or extend the current task."""
     if not answer["blockers"]:
-        raise ValueError("Intake must identify the blocking issues and cite evidence")
+        raise ValueError("Leader must identify the blocking issues and cite evidence")
     if answer["action"] == "pause":
         if (answer["requirements"] or answer["constraints"]
                 or any(row["kind"] == "implementation" for row in answer["blockers"])):
@@ -201,12 +202,14 @@ def apply_triage(state, answer):
     state["stage"] = "develop"
 
 
-def start(source, task, out, rounds, resources, ask):
+def start(source, task, out, rounds, resources, ask, *, runtime=None):
     source, out = Path(source).resolve(), Path(out).resolve()
     if rounds < 1 or any(out.iterdir()):
         raise ValueError("Use a positive round limit and an empty output directory")
     validate(task, obj(requirement=STR))
     (out / "controller").mkdir(mode=0o700)
+    if runtime is not None:
+        save(out / "controller/runtime.json", runtime)
     (out / "deliveries").mkdir()
     public = out / "public"
     public.mkdir()
@@ -232,9 +235,27 @@ def start(source, task, out, rounds, resources, ask):
     return resume(out, ask, rounds)
 
 
+def check_final(out, number):
+    """A stopped export may have completed the atomic rename before saving state."""
+    final = out / "final"
+    check_directory(final)
+    for name in ("project", "acceptance", "acceptance/scripts", "acceptance/configs",
+                 "evidence", "review_history", f"review_history/{number}"):
+        check_directory(final / name)
+    for name in ("accepted.patch", "summary.md", f"review_history/{number}/decision.json"):
+        if not stat.S_ISREG((final / name).lstat().st_mode):
+            raise ValueError("Invalid final export")
+    decision = load(final / "review_history" / number / "decision.json")
+    if (decision.get("completed") is not True
+            or decision != load(out / "deliveries" / number / "decision.json")
+            or (final / "summary.md").read_text(encoding="utf-8").strip() != decision["summary"].strip()):
+        raise ValueError("Final export does not match the Leader decision")
+
+
 def _publish(out, folder, summary):
     final = out / "final"
     if final.exists():
+        check_final(out, folder.name)
         return
     tmp = out / "controller" / uuid4().hex
     tmp.mkdir()
@@ -279,8 +300,11 @@ def resume(out, ask, rounds):
             return 1
         number = f"round-{n:03d}"
         folder = deliveries / number
+        ticket = state.pop("pending", None) or uuid4().hex
+        if not isinstance(ticket, str) or len(ticket) != 32 or not all(c in "0123456789abcdef" for c in ticket):
+            raise ValueError("Invalid pending role call")
         try:
-            save(path, dict(state, status="running"))
+            save(path, dict(state, status="running", pending=ticket))
             state.pop("error", None)
             state["status"] = "ready"
             if stage == "export":
@@ -300,7 +324,7 @@ def resume(out, ask, rounds):
                 save(folder / "requirements.json", request)
             elif stage in ("triage", "review", "decide"):
                 if stage == "triage":
-                    # Preserve the complete interrupted snapshot even on a failed Intake call.
+                    # Preserve the complete interrupted snapshot even on a failed Leader call.
                     archive = out / "blockers" / number / f"attempt-{state['attempt']:03d}"
                     if not archive.exists():
                         archive.parent.mkdir(parents=True, exist_ok=True)
@@ -324,8 +348,19 @@ def resume(out, ask, rounds):
                 if stage == "decide":
                     request["review"] = load(folder / "review.json")
             save(inbox / "request.json", request)
-            answer = ask(stage, root, load(inbox / "request.json"), SCHEMAS[stage])
+            # A disk interruption after a validated answer must not repeat the role
+            # (in particular, a potentially expensive Developer training turn).
+            receipt = out / "controller" / f"reply-{ticket}.json"
+            if receipt.exists():
+                record = load(receipt)
+                if record["stage"] != stage or record["request"] != request:
+                    raise ValueError("Pending reply does not match the current stage")
+                answer = record["answer"]
+            else:
+                answer = ask(stage, root, load(inbox / "request.json"), SCHEMAS[stage])
             validate(answer, SCHEMAS[stage])
+            if not receipt.exists():
+                save(receipt, dict(stage=stage, request=request, answer=answer))
             if stage == "analyze":
                 schedule(state, answer)
                 state["stage"] = "develop"
@@ -351,6 +386,11 @@ def resume(out, ask, rounds):
             if state["status"] == "paused":
                 return 1
         except (Exception, KeyboardInterrupt) as exc:
-            save(path, dict(before, status="error", error=str(exc)))
+            # Rejected outputs must be corrected by the role on an explicit resume.
+            before.pop("pending", None)
+            if isinstance(exc, KeyboardInterrupt) or (isinstance(exc, OSError) and exc.errno in {
+                    errno.ENOSPC, getattr(errno, "EDQUOT", errno.ENOSPC), errno.EIO, errno.EINTR}):
+                before["pending"] = ticket
+            save(path, dict(before, status="error", error=str(exc) or type(exc).__name__))
             raise
     return 0

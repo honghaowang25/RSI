@@ -9,12 +9,12 @@ import sys
 from uuid import UUID, uuid4
 
 from flow import load, save
+import recovery
+import settings
 
 
 HERE = Path(__file__).resolve().parent
 SKILLS = HERE / ".agents/skills"
-MODEL = "gpt-6.3-astra"
-REASONING_EFFORT = "ultra"
 POLICY = {
     "analyze": "INITIAL。只输出文字需求和验收条件，sources 一律为空数组。不要编写验收脚本。",
     "develop": "每个有效需求 ID（含回归）恰好一个 checks 项。脚本和证据必须是已存在的非空普通文件。"
@@ -22,15 +22,15 @@ POLICY = {
                "把必要的原始证据复制到上述目录，勿复制模型、缓存、大文件或符号链接。"
                "发现现有框架缺少目标所需能力时，继续实现并验证，不能仅定位限制或关闭校验。"
                "确需裁决时返回 blocked，附已有检查，暂无可用脚本或证据才用 checks=[]。"
-               "report 逐项列明阻塞、已尝试的代码修复、证据和仍可推进的工作。是否暂停由 Intake 决定。"
+               "report 逐项列明阻塞、已尝试的代码修复、证据和仍可推进的工作。是否暂停由 Leader 决定。"
                "若 previous_result.triage 已给出裁决，沿用当前工作区和脚本，优先执行裁决要求，不能原样重复上报。",
-    "triage": "BLOCKER。你是本任务的 Intake。检查部分交付和实际证据，分开裁决所有阻塞，"
+    "triage": "BLOCKER。你是本任务的 Leader。检查部分交付和实际证据，分开裁决所有阻塞，"
               "现有源码缺少所需能力归为 implementation。即使外部资源或信息不全，仍有能推进的工作必须 continue，"
               "新增具体任务、唯一 ID 和文字验收条件，sources=[]。原任务和回归继续有效，不重复下发旧 ID。"
               "只有全部剩余阻塞都依赖外部资源或不可推导信息时才可 pause，明确恢复所需条件，"
               "此时 requirements=[]、constraints=[]。两种裁决都必须填写非空 blockers，每项包含事实依据和下一步。",
     "review": "只做独立代码检视。对照原始目标、基线、候选项目和累计补丁，追踪高风险路径，复核 accepted_findings。"
-              "不要索取或评判 Developer 的验收材料。每个问题有唯一编号，零意见也返回 Intake。",
+              "不要索取或评判 Developer 的验收材料。每个问题有唯一编号，零意见也返回 Leader。",
     "decide": "REVIEW。独立核查原始目标及全部有效需求（含回归）的验收脚本、配置和实测证据，填写 acceptance_review。"
               "Reviewer 零意见时也必须核验。存在验收缺口时追加需求，纯验收问题用 sources=[]。"
               "逐条裁决代码意见。采纳的 ID 必须全部在新需求的 sources 中出现，不得引用拒绝的 ID。"
@@ -48,13 +48,17 @@ python /npu.py --ranks 8 --timeout 1800 train.py [脚本参数]。填文件名�
 若有资源说明请读取 /work/public/resources.json，训练设备仅在本命令的子进程中可见。"""
 
 
-def thread_id(events):
+def thread_id(events, *, allow_missing=False):
     ids = []
     with events.open(encoding="utf-8") as stream:
         for line in stream:
             event = json.loads(line)
+            if not isinstance(event, dict):
+                raise ValueError("Invalid Codex event")
             if event.get("type") == "thread.started":
-                ids.append(str(UUID(event["thread_id"])))
+                ids.append(str(UUID(str(event.get("thread_id")))))
+    if not ids and allow_missing:
+        return None
     if len(ids) != 1:
         raise ValueError("Missing or ambiguous Codex session")
     return ids[0]
@@ -84,6 +88,15 @@ def _role_instructions(root):
     return instructions
 
 
+def system_paths():
+    """Runtime files shared by the isolated CLI and its offline startup check."""
+    paths = ["/usr", "/bin", "/lib", "/lib64", "/sbin", "/etc/ld.so.cache", "/etc/hosts",
+             "/etc/passwd", "/etc/group", "/etc/ssl", "/etc/pki", "/etc/localtime",
+             "/etc/ca-certificates", "/etc/resolv.conf", "/etc/nsswitch.conf",
+             sys.base_prefix, sys.prefix, os.getenv("ASCEND_HOME_PATH")]
+    return [p for p in dict.fromkeys(paths) if p and Path(p).exists() and not p.startswith("/usr/")]
+
+
 def _mounts(root, call, assets, npu):
     cli = Path(shutil.which("codex") or "codex").resolve(strict=True)
     resources = cli.parent.parent / "codex-resources"
@@ -102,12 +115,8 @@ def _mounts(root, call, assets, npu):
             raise ValueError("Unsafe role mount")
         args.extend(["--bind" if write else "--ro-bind", str(path), str(dst)])
 
-    for path in dict.fromkeys(["/usr", "/bin", "/lib", "/lib64", "/sbin", "/etc/ld.so.cache",
-                              "/etc/hosts", "/etc/passwd", "/etc/group", "/etc/ssl", "/etc/pki",
-                              "/etc/localtime", "/etc/ca-certificates", "/etc/resolv.conf",
-                              "/etc/nsswitch.conf", sys.base_prefix, sys.prefix, os.getenv("ASCEND_HOME_PATH")]):
-        if path and Path(path).exists() and not path.startswith("/usr/"):
-            mount(path, path)
+    for path in system_paths():
+        mount(path, path)
     mount(cli, "/tools/bin/codex")
     if resources.is_dir():
         mount(resources, "/tools/codex-resources")
@@ -142,10 +151,17 @@ def _mounts(root, call, assets, npu):
 
 
 class Codex:
-    def __init__(self, timeout, assets=None, npu=False):
+    def __init__(self, timeout, assets=None, npu=False, *, roles=None, retries=2, retry_delay=5):
         self.timeout, self.assets, self.npu = timeout, assets, npu
+        self.roles = settings.models({"roles": roles} if roles is not None else {})
+        self.retries, self.retry_delay = retries, retry_delay
 
     def __call__(self, stage, root, request, schema):
+        return recovery.invoke(lambda: self._run(stage, root, request, schema),
+                               stage=stage, private=root.parents[1] / "controller",
+                               retries=self.retries, delay=self.retry_delay)
+
+    def _run(self, stage, root, request, schema):
         role = root.name
         private = root.parents[1] / "controller"
         key = f"{request.get('round', 0):03d}-{stage}-{uuid4().hex[:10]}"
@@ -174,8 +190,9 @@ class Codex:
         save(call / "schema.json", schema)
         save(log / "request.json", request)
         cmd = _mounts(root, call, self.assets, npu)
-        # Pin both settings on every invocation, including role session resumes.
-        cmd.extend(["exec", "--model", MODEL, "-c", f'model_reasoning_effort="{REASONING_EFFORT}"',
+        profile = self.roles[role]
+        save(log / "model.json", profile)
+        cmd.extend(["exec", "--model", profile["model"], "-c", f'model_reasoning_effort="{profile["effort"]}"',
                     "--json", "--sandbox", "workspace-write", "--skip-git-repo-check",
                     "--output-schema", "/call/schema.json", "-o", "/call/answer.json"])
         if previous:
@@ -183,7 +200,7 @@ class Codex:
         env = {k: v for k, v in os.environ.items() if k.lower() in
                {"lang", "http_proxy", "https_proxy", "all_proxy", "no_proxy", "ld_library_path"}}
         env.update(CODEX_HOME="/cli", CODEX_SQLITE_HOME="/cli", HOME="/tmp", TMPDIR="/tmp",
-                   PATH=f"/tools/bin:{sys.base_prefix}/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+                   PATH=f"/tools/bin:{sys.prefix}/bin:{sys.base_prefix}/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
                    PYTHONDONTWRITEBYTECODE="1", OMP_NUM_THREADS="1")
         events = log / "events.jsonl"
         broker = process = None
@@ -195,12 +212,24 @@ class Codex:
                                               cwd="/", stdin=subprocess.DEVNULL, stdout=stderr, stderr=stderr)
                 process = subprocess.Popen(cmd + ["-"], env=env, stdin=subprocess.PIPE,
                                            stdout=stdout, stderr=stderr)
-                process.communicate(prompt.encode(), timeout=self.timeout)
+                try:
+                    process.communicate(prompt.encode(), timeout=self.timeout)
+                except subprocess.TimeoutExpired:
+                    raise TimeoutError(f"Role {role} exceeded {self.timeout}s. Check {log}") from None
             finally:
                 terminate(process)
                 terminate(broker)
+                # Preserve a unique session after a broken stream or graceful stop.
+                if process is not None and (process.returncode or sys.exc_info()[0] is not None):
+                    stdout.flush()
+                    started = thread_id(events, allow_missing=True)
+                    if started:
+                        if (previous and started != previous) or (not previous and started in ids.values()):
+                            raise ValueError("Role session mismatch")
+                        save(sessions, dict(ids, **{role: started}))
         if process.returncode:
-            raise RuntimeError(f"Codex exited {process.returncode}. Check {log}")
+            error = recovery.TransportError if recovery.transient(log) else RuntimeError
+            raise error(f"Codex exited {process.returncode}. Check {log}")
         current = thread_id(events)
         if previous and current != previous or not previous and current in ids.values():
             raise ValueError("Role session mismatch")

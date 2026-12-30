@@ -1,0 +1,9 @@
+{
+  "model": "gpt-6.3-astra",
+  "effort": "ultra",
+  "roles": {
+    "leader": {},
+    "developer": {},
+    "reviewer": {}
+  }
+}

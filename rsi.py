@@ -1,34 +1,39 @@
 """Three-role RSI. The Developer owns all development and verification."""
 import argparse
-import fcntl
+from contextlib import contextmanager
 import json
 import math
 import os
 from pathlib import Path
 import shutil
+import signal
+import subprocess
 import sys
 import tempfile
 
 from agents import Codex, HERE
+import doctor
 import flow
-import npu
+from recovery import migrate_leader
+import settings
 
 
-def environment(args):
-    if args.wln:
-        if not args.assets or not args.assets.is_dir():
-            raise ValueError("Specify a dedicated read-only --assets directory for wln")
+def environment(ascend, assets):
+    if ascend:
+        import npu
         return dict(devices=npu.settings(), command="python /npu.py", assets="/resources",
                     instructions="Read /resources/config.yaml and listed assets if present. "
                                  "Use /output for caches and logs inside training jobs.")
-    return dict(assets="/resources" if args.assets else None, devices=[])
+    return dict(assets="/resources" if assets else None, devices=[])
 
 
-def preflight(out, resources, ask):
+def preflight(out, resources, ask, *, runtime=None):
     """Run a separate developer session on known training code before a production task."""
     root = out / "agents/developer"
     for path in ("controller", "public/baseline", "agents/developer"):
         (out / path).mkdir(mode=0o700, parents=True)
+    if runtime is not None:
+        flow.save(out / "controller/runtime.json", runtime)
     for path in ("workspace/project", "public", "memory", "inbox", "outbox",
                  "acceptance/scripts", "acceptance/configs", "experiments/round-000"):
         (root / path).mkdir(parents=True)
@@ -66,53 +71,193 @@ def preflight(out, resources, ask):
     return 1
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("task", nargs="?", type=Path)
-    parser.add_argument("--repo", type=Path, default=Path.cwd())
-    parser.add_argument("--resume", type=Path)
-    parser.add_argument("--rounds", type=int, default=5)
-    parser.add_argument("--timeout", type=int, default=7200)
-    parser.add_argument("--assets", type=Path)
-    parser.add_argument("--wln", action="store_true", help="Enable the Developer wln command")
-    parser.add_argument("--preflight", action="store_true", help="Run only the eight-rank Developer probe")
-    parser.add_argument("--runs", type=Path, default=Path("runs"))
+def arguments():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("task", nargs="?", type=Path, help="JSON with one requirement field")
+    action.add_argument("--resume", type=Path, metavar="RUN", help="continue from the same run")
+    action.add_argument("--preflight", action="store_true", help="run the real eight-rank Ascend probe")
+    action.add_argument("--doctor", action="store_true", help="check prerequisites without starting a role")
+    action.add_argument("--status", type=Path, metavar="RUN", help="read the current checkpoint")
+    parser.add_argument("--json", action="store_true", help="machine output for --doctor or --status")
+    parser.add_argument("--repo", type=Path, help="target Git root (default: current directory for a task)")
+    parser.add_argument("--runs", type=Path, default=Path("runs"), help="output parent for new runs")
+    parser.add_argument("--backend", choices=("local", "ascend"), help="default: local, or reuse saved backend")
+    parser.add_argument("--wln", action="store_const", const="ascend", dest="legacy", help=argparse.SUPPRESS)
+    parser.add_argument("--assets", type=Path, help="read-only task inputs, required for Ascend")
+    parser.add_argument("--config", type=Path, help="explicit JSON model configuration")
+    parser.add_argument("--model", help="override the model for all three roles")
+    parser.add_argument("--effort", help="override reasoning effort for all three roles")
+    parser.add_argument("--rounds", type=int, help="total review rounds (default: 5)")
+    parser.add_argument("--timeout", type=int, help="timeout in seconds per role invocation (default: 7200)")
+    parser.add_argument("--retries", type=int, help="temporary transport retries, 0-5 (default: 2)")
+    parser.add_argument("--retry-delay", type=int, help="initial backoff in seconds, 1-300 (default: 5)")
+    parser.add_argument("--min-free-gib", type=float, help="minimum free GiB at startup (default: 0)")
     args = parser.parse_args()
-    if min(args.rounds, args.timeout) < 1 or sum(map(bool, (args.task, args.resume, args.preflight))) != 1:
-        parser.error("Specify task.json, --resume DIR or --preflight, and positive limits")
-    if args.preflight and not args.wln:
-        parser.error("Preflight requires --wln")
-    if args.assets:
-        args.assets = args.assets.resolve(strict=True)
-    resources = environment(args)
-    ask = Codex(args.timeout, args.assets, args.wln)
-    if args.resume:
-        out = args.resume.resolve(strict=True)
-        if resources != flow.load(out / "public/resources.json"):
-            parser.error("Use the same execution profile and allocation when resuming")
+    if args.legacy:
+        if args.backend and args.backend != args.legacy:
+            parser.error("Conflicting backends")
+        print("Deprecated backend alias. Use --backend ascend.", file=sys.stderr)
+        args.backend = args.legacy
+    if args.preflight and args.backend != "ascend":
+        parser.error("--preflight requires --backend ascend")
+    if args.json and not (args.doctor or args.status):
+        parser.error("--json requires --doctor or --status")
+    if args.repo and (args.resume or args.status or args.preflight):
+        parser.error("--repo is only used for new tasks and --doctor")
+    return args
+
+
+def runtime_options(args, saved=None):
+    previous = saved or {}
+    roles = settings.models(args.config, model=args.model, effort=args.effort)
+    if saved is not None:
+        if previous.get("version") != 1:
+            raise ValueError("Unknown runtime configuration version")
+        frozen = settings.models({"roles": previous["roles"]})
+        if args.config is None and args.model is None and args.effort is None:
+            roles = frozen
+        if roles != frozen:
+            raise ValueError("Cannot switch role models on resume. Omit overrides or start a new run.")
+    backend = args.backend or previous.get("backend", "local")
+    if backend not in ("ascend", "local"):
+        raise ValueError("Invalid backend")
+    assets = args.assets or previous.get("assets")
+    if assets is not None:
+        assets = str(Path(assets).resolve())
+    if saved is not None and (backend != saved["backend"] or assets != saved["assets"]):
+        raise ValueError("Cannot change the backend or asset directory on resume")
+    opts = dict(version=1, roles=roles, backend=backend, assets=assets)
+    for name, default in dict(rounds=5, timeout=7200, retries=2, retry_delay=5, min_free_gib=0).items():
+        value = getattr(args, name)
+        opts[name] = previous.get(name, default) if value is None else value
+    if (min(opts["rounds"], opts["timeout"]) < 1 or not 0 <= opts["retries"] <= 5
+            or not 1 <= opts["retry_delay"] <= 300 or not math.isfinite(opts["min_free_gib"])
+            or opts["min_free_gib"] < 0):
+        raise ValueError("Require positive rounds/timeout, 0–5 retries, 1–300s delay and non-negative free GiB")
+    return opts
+
+
+def status(out, as_json):
+    state = flow.load(out / "controller/state.json")
+    fields = {k: state.get(k) for k in ("status", "stage", "round", "attempt", "base")}
+    fields["final"] = (out / "final/summary.md").is_file()
+    if state.get("error"):
+        fields["error"] = state["error"]
+    print(json.dumps(fields, ensure_ascii=False) if as_json else
+          "\n".join(f"{k}: {v}" for k, v in fields.items()))
+    return 0
+
+
+@contextmanager
+def run_lock(out):
+    import fcntl
+    descriptor = os.open(out, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise ValueError("Another controller is already using this run") from None
+        yield
+    finally:
+        os.close(descriptor)
+
+
+def execute(args, out=None):
+    previous = None
+    if out:
+        config_path = out / "controller/runtime.json"
+        if config_path.exists():
+            previous = flow.load(config_path)
+        state = flow.load(out / "controller/state.json")
+        if state["status"] == "completed":
+            flow.check_final(out, f"round-{state['round']:03d}")
+            print(out, "completed", sep="\n")
+            return 0
+    profile = runtime_options(args, previous)
+    if out and previous is None and profile["roles"] != settings.models():
+        raise ValueError("Legacy runs use the built-in role settings")
+    if out and profile["rounds"] < state["round"]:
+        raise ValueError(f"Resume with --rounds {state['round']} or higher")
+    if out and state["stage"] == "export":
+        # An already approved delivery only needs local files, even after releasing devices.
+        print(out, flush=True)
+        code = flow.resume(out, None, profile["rounds"])
+        print(flow.load(out / "controller/state.json")["status"])
+        return code
+    ascend = profile["backend"] == "ascend"
+    assets = Path(profile["assets"]) if profile["assets"] else None
+    repo = args.repo or (Path.cwd() if args.task else None)
+    runs = out.parent if out else args.runs.resolve()
+    checks = doctor.check(ascend=ascend, repo=repo, assets=assets, runs=runs,
+                          min_free_gib=profile["min_free_gib"])
+    ok = not any(row["level"] == "error" for row in checks)
+    if args.json:
+        print(json.dumps(dict(ok=ok, backend=profile["backend"], roles=profile["roles"],
+                              checks=checks), ensure_ascii=False))
     else:
-        runs = args.runs.resolve()
+        for row in checks:
+            if args.doctor or row["level"] != "ok":
+                print("[{level}] {name}: {message}".format(**row), file=sys.stderr)
+        if args.doctor:
+            for role, item in profile["roles"].items():
+                print(f"{role}: {item['model']} / {item['effort']}")
+    if args.doctor or not ok:
+        return 0 if ok else 2
+
+    resources = environment(ascend, assets)
+    ask = Codex(profile["timeout"], assets, ascend, roles=profile["roles"],
+                retries=profile["retries"], retry_delay=profile["retry_delay"])
+    if out:
+        if resources != flow.load(out / "public/resources.json"):
+            raise ValueError("Use the same execution profile and device allocation when resuming")
+        migrate_leader(out)
+        flow.save(config_path, profile)
+        print(out, flush=True)
+        code = flow.resume(out, ask, profile["rounds"])
+    else:
+        if args.task:
+            task = json.loads(args.task.read_text(encoding="utf-8-sig"))
+            flow.validate(task, flow.obj(requirement=flow.STR))
         runs.mkdir(parents=True, exist_ok=True)
         out = Path(tempfile.mkdtemp(prefix="probe-" if args.preflight else "rsi-", dir=runs))
-    if args.assets and (out.is_relative_to(args.assets) or args.assets.is_relative_to(out)):
-        parser.error("Run directories and assets must be disjoint")
-    print(out, flush=True)
-    lock = os.open(out, os.O_RDONLY)
+        print(out, flush=True)
+        with run_lock(out):
+            if args.preflight:
+                return preflight(out, resources, ask, runtime=profile)
+            code = flow.start(repo, task, out, profile["rounds"], resources, ask, runtime=profile)
+    print(flow.load(out / "controller/state.json")["status"])
+    return code
+
+
+def main():
+    args = arguments()
     try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if args.preflight:
-            return preflight(out, resources, ask)
+        if args.status:
+            return status(args.status, args.json)
         if args.resume:
-            code = flow.resume(out, ask, args.rounds)
+            if not sys.platform.startswith("linux"):
+                raise ValueError("Resuming RSI requires Linux")
+            out = args.resume.resolve(strict=True)
+            with run_lock(out):
+                return execute(args, out)
+        return execute(args)
+    except KeyboardInterrupt:
+        print("Interrupted. Use --status RUN and --resume RUN for an initialized task.", file=sys.stderr)
+        return 130
+    except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as exc:
+        if args.json:
+            print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False))
         else:
-            task = json.loads(args.task.read_text(encoding="utf-8-sig"))
-            code = flow.start(args.repo, task, out, args.rounds, resources, ask)
-        print(flow.load(out / "controller/state.json")["status"], flush=True)
-        return code
-    finally:
-        os.close(lock)
+            print(f"RSI: {exc}", file=sys.stderr)
+        return 2
+
+
+def interrupt(*_):
+    raise KeyboardInterrupt
 
 
 if __name__ == "__main__":
     os.umask(0o077)
+    signal.signal(signal.SIGTERM, interrupt)
     sys.exit(main())
